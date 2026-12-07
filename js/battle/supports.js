@@ -2,6 +2,7 @@ import {state,clamp} from '../state.js';
 import {tx} from '../localization.js';
 import {FRIENDS} from '../../data/characters.js';
 import {playSupportSummon, popFx} from './vfx.js';
+import {stage3d} from './stage3d.js';
 
 export function supportMenu(){
   return Object.values(FRIENDS).map(f => ({id:f.id, label:`${tx('Call','呼ぶ')} ${state.lang==='ja'?f.jaName:f.name}`}));
@@ -25,6 +26,7 @@ export function useSupport(id, battle, done){
     battle.patternClarity = Math.min(100, (battle.patternClarity||0)+14);
     battle.log(whispers[id] || tx('A friend’s voice reaches Amy.','友だちの声がエイミーに届く。'));
     popFx(tx('FRIEND WHISPER','友だちの声'));
+    stage3d.summon(`assets/sprites/clean/fullbody/${id}.png`, '#b9a6ff');
     return done&&done(true);
   }
   if(battle.enemy.id === 'normal_fake' && battle.enemyHp > battle.enemyMaxHp - 50){
@@ -33,6 +35,7 @@ export function useSupport(id, battle, done){
     return done&&done(true);
   }
   state.groupChat = clamp(state.groupChat - 10);
+  stage3d.summon(`assets/sprites/clean/fullbody/${id}.png`);
   playSupportSummon(state.lang==='ja'?friend.jaName:friend.name, ()=>{
     let damage = 12;
     if(battle.enemy.id === 'algorithm') damage = 6;

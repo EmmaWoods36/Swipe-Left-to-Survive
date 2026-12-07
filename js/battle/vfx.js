@@ -181,22 +181,22 @@ const CUTIN_SPRITES = {
     'assets/cutins/red_flag_guys/normal_fake/evan_generated_option_06.png'
   ],
   algorithm: [
-    'assets/cutins/bosses/algorithm/digital_reaper_of_hearts.png',
-    'assets/cutins/bosses/algorithm/neon_rogue_with_digital_heart_attack.png',
-    'assets/cutins/bosses/algorithm/neon_sorcery_and_cyberpunk_magic.png',
-    'assets/cutins/bosses/algorithm/neon_cyberpunk_avatar_with_glitch_effects.png',
-    'assets/cutins/bosses/algorithm/digital_sorcerer_of_love_and_chaos.png'
+    'assets/cutins/bosses/clean/algorithm_digital_reaper_of_hearts.webp',
+    'assets/cutins/bosses/clean/algorithm_neon_rogue_with_digital_heart_attack.webp',
+    'assets/cutins/bosses/clean/algorithm_neon_sorcery_and_cyberpunk_magic.webp',
+    'assets/cutins/bosses/clean/algorithm_neon_cyberpunk_avatar_with_glitch_effects.webp',
+    'assets/cutins/bosses/clean/algorithm_digital_sorcerer_of_love_and_chaos.webp'
   ],
   pattern: [
-    'assets/cutins/bosses/pattern/dark_heart_of_chains_and_smoke.png',
-    'assets/cutins/bosses/pattern/shadowed_figure_with_glowing_chains_and_spirits.png',
-    'assets/cutins/bosses/pattern/shadowy_spirit_with_heart_chains.png',
-    'assets/cutins/bosses/pattern/shadowed_heart_of_chains_and_fire.png',
-    'assets/cutins/bosses/pattern/ethereal_figure_with_glowing_chains_and_mist.png',
-    'assets/cutins/bosses/pattern/heartbroken_shadow_warrior_in_chaos.png',
-    'assets/cutins/bosses/pattern/shadowed_goddess_with_a_ghostly_trail.png',
-    'assets/cutins/bosses/pattern/shadowy_figure_with_energy_blast.png',
-    'assets/cutins/bosses/pattern/defender_of_broken_hearts_and_chains.png'
+    'assets/cutins/bosses/clean/pattern_dark_heart_of_chains_and_smoke.webp',
+    'assets/cutins/bosses/clean/pattern_shadowed_figure_with_glowing_chains_and_spirits.webp',
+    'assets/cutins/bosses/clean/pattern_shadowy_spirit_with_heart_chains.webp',
+    'assets/cutins/bosses/clean/pattern_shadowed_heart_of_chains_and_fire.webp',
+    'assets/cutins/bosses/clean/pattern_ethereal_figure_with_glowing_chains_and_mist.webp',
+    'assets/cutins/bosses/clean/pattern_heartbroken_shadow_warrior_in_chaos.webp',
+    'assets/cutins/bosses/clean/pattern_shadowed_goddess_with_a_ghostly_trail.webp',
+    'assets/cutins/bosses/clean/pattern_shadowy_figure_with_energy_blast.webp',
+    'assets/cutins/bosses/clean/pattern_defender_of_broken_hearts_and_chains.webp'
   ],
   ivy_mercer: [
     'assets/cutins/red_flag_girls/Ivy_Mercer/ivy_special_cutin.png',

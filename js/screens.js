@@ -6,6 +6,7 @@ import {SAFE_AREAS, pickAndrewConversation} from '../data/conversationBank.js';
 import {playScene,stopDialogue} from './dialogueEngine.js';
 import {showBoutique as openBoutique} from './closet/closetEngine.js';
 import {AudioManager} from './audioManager.js';
+import {disposeStage3D} from './battle/stage3d.js';
 import {GREEN_FLAGS} from '../data/greenFlags.js';
 import {
   MAP_PINS, LOCATION_BACKGROUNDS, getLocationBg, getMapDaypart,
@@ -55,7 +56,7 @@ const dialogueLayer = () => document.getElementById('dialogueLayer');
 
 export function clearStage(){
   stopDialogue();
-  document.body.classList.remove('in-battle');
+  document.body.classList.remove('in-battle'); disposeStage3D();
   // Remove any leftover map resize listener before wiping the screen
   if(state._mapResizeHandler){
     window.removeEventListener('resize', state._mapResizeHandler);

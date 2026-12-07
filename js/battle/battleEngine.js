@@ -10,6 +10,7 @@ import {supportMenu,useSupport} from './supports.js';
 import {playBossCutscene} from '../scenes/bossScenes.js';
 import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatScene} from '../scenes/redFlagScenes.js';
 import {AudioManager} from '../audioManager.js';
+import {mountStage3D,stage3d} from './stage3d.js';
 
 let onMapHandlers = {};
 
@@ -52,9 +53,9 @@ function enemyBattleSprite(enemy){
 
 // Attack pose sprites — shown briefly when enemy attacks
 const ATTACK_SPRITES = {
-  love_bomber: 'assets/sprites/enemies/red_flag_guys/love_bomber/adrian_vale_attack.png',
-  algorithm: 'assets/sprites/enemies/bosses/the_algorithm/algorithm_attack.png',
-  pattern: 'assets/sprites/enemies/bosses/the_pattern/pattern_attack_chain.png'
+  love_bomber: 'assets/sprites/clean/battle/love_bomber_attack.png',
+  algorithm: 'assets/cutins/bosses/clean/algorithm_neon_rogue_with_digital_heart_attack.webp',
+  pattern: 'assets/cutins/bosses/clean/pattern_shadowed_heart_of_chains_and_fire.webp'
 };
 
 function swapEnemyAttackPose(enemyId, duration=800){
@@ -146,6 +147,9 @@ function renderBattle({green=false}={}){
   document.getElementById('amyFighter').append(imageWithFallback(Asset.sprites.amy.idle, 'Amy'));
   document.getElementById('enemyFighter').classList.add(b.type==='greenFlag'?'green':'villain');
   document.getElementById('enemyFighter').append(imageWithFallback(enemyBattleSprite(b.enemy), name));
+  // 2.5D stage: the room becomes 3D and the fighters stand in it (flat battle stays as the fallback)
+  const bgUrl = (getComputedStyle(document.getElementById('sceneBg')).backgroundImage.match(/url\(["']?(.*?)["']?\)/)||[])[1];
+  if(bgUrl) mountStage3D({stage: document.getElementById('stage'), bgUrl, amyEl: document.getElementById('amyFighter'), enemyEl: document.getElementById('enemyFighter'), enemyColor: b.type==='greenFlag' ? '#4ee875' : '#ff4060', enemyScale: (b.enemy.id==='algorithm'||b.enemy.id==='pattern') ? 1.3 : 1});
   setBattleLog(green ? tx('Green flag encounter. This is not a trauma boss rush.','グリーンフラッグ遭遇。これはトラウマボスラッシュではない。') : tx(`${name} appeared.`,`${name}が現れた。`));
   updateBattleUi();
   green ? setGreenActions() : setAmyActions();
@@ -183,11 +187,33 @@ function setSupportActions(){
   setActions(actions);
 }
 
+// --- Amy's animation: each move shows its own pose, then she returns to her stance ---
+const AMY_ART = 'assets/sprites/clean/amy/';
+const AMY_POSES = {
+  'Boundary Slash': AMY_ART+'amy_special_boundary_flag.png',
+  'Phone Punch': AMY_ART+'amy_punch.png',
+  'Kick of Discernment': AMY_ART+'amy_high_kick.png',
+  'Check Receipts': AMY_ART+'amy_energy_blast.png',
+  'Girl, Stand Up!': AMY_ART+'amy_ultimate_girl_stand_up.png',
+  hurt: AMY_ART+'amy_hurt.png', victory: AMY_ART+'amy_victory.png', defeat: AMY_ART+'amy_defeat.png'
+};
+const GODDESS_ART = AMY_ART+'goddess_amy.png';
+let amyPoseTimer = 0;
+function amyIdleArt(){ return state.battle && state.battle.goddess ? GODDESS_ART : AMY_ART+'amy_idle.png'; }
+function amyPose(key, ms=900){
+  const img = document.querySelector('#amyFighter img'); if(!img) return;
+  if(state.battle && state.battle.goddess && key !== 'victory') return; // Goddess Amy keeps her form
+  const url = AMY_POSES[key]; if(!url) return;
+  img.src = url;
+  clearTimeout(amyPoseTimer);
+  if(ms) amyPoseTimer = setTimeout(()=>{ const i=document.querySelector('#amyFighter img'); if(i) i.src = amyIdleArt(); }, ms);
+}
+
 function amyAttack(move){
   const b = state.battle; if(!b) return;
   const perform = ()=>{
     let damage = move.damage;
-    if(b.enemy.id === 'pattern' && !state.unlocked.patternTransform){
+    if(b.enemy.id === 'pattern' && !b.patternTransformed){
       const floor = Math.ceil(b.enemyMaxHp * .8);
       damage = Math.min(damage, Math.max(0, b.enemyHp - floor));
       b.patternClarity = Math.min(100, (b.patternClarity||0)+18);
@@ -195,31 +221,58 @@ function amyAttack(move){
         setBattleLog(tx('Amy’s attack landed… and The Pattern remembered how to survive it.','エイミーの攻撃は当たった……でも、パターンは生き残り方を覚えていた。'));
       }
     }
-    if(move.name === 'Girl, Stand Up!' && b.enemy.id === 'pattern' && !state.unlocked.patternTransform){
+    if(move.name === 'Girl, Stand Up!' && b.enemy.id === 'pattern' && !b.patternTransformed){
       setBattleLog(tx('The words echo, but Amy has not transformed yet.','言葉は響いた。でもエイミーはまだ変身していない。'));
       return afterAmyAction();
     }
     b.enemyHp = Math.max(0, b.enemyHp - Math.max(0, damage));
     state.selfRespect = clamp(state.selfRespect+2); state.clarity = clamp(state.clarity+1);
     AudioManager.playSfx('attack');
-    popFx(move.name); screenShake(); updateBattleUi();
+    amyPose(move.name, 950);
+    popFx(move.name, move.vfx ? {vfxPath:[move.vfx]} : {}); screenShake(); stage3d.attack('amy'); updateBattleUi();
     if(b.enemyHp <= 0) return winBattle();
-    if(b.enemy.id === 'pattern' && b.patternClarity >= 100 && !state.unlocked.patternTransform){
+    if(b.enemy.id === 'pattern' && b.patternClarity >= 100 && !b.patternTransformed){
       return unlockPatternTransform();
     }
     afterAmyAction();
   };
+  if(move.type === 'special') stage3d.special('amy');
   if(move.type === 'special') playSpecialCutin(move.name,'player',perform, move.vfx||null, getCutinPath('amy')); else perform();
 }
 
 function unlockPatternTransform(){
   state.unlocked.patternTransform = true;
+  if(state.battle) state.battle.patternTransformed = true;
   state.amyHp = state.amyMaxHp;
   setBattleLog(tx('Amy recognizes the feeling. This is not fate. This is The Pattern. Goddess Mode awakens.','エイミーはその感覚に気づく。これは運命じゃない。これはパターン。女神モードが目覚める。'));
   popFx(tx('GODDESS MODE','女神モード'));
-  setActions([{label:tx('Transform and Break the Pattern','変身してパターンを壊す'),className:'primary wide',onClick:()=>{
-    const b=state.battle; b.enemyHp=0; winBattle();
-  }}]);
+  setActions([{label:tx('Transform','変身する'),className:'primary wide',onClick:transformToGoddess}]);
+}
+
+function transformToGoddess(){
+  const b=state.battle; if(!b) return;
+  setActions([]);
+  AudioManager.playSfx('levelup');
+  setBattleLog(tx('“I know this feeling. And I am not choosing it again.”','「この感覚、知ってる。そして、もう二度と選ばない」'));
+  stage3d.transform(GODDESS_ART, ()=>{
+    b.goddess = true;
+    const img = document.querySelector('#amyFighter img'); if(img) img.src = GODDESS_ART;
+    popFx(tx('GODDESS AMY','女神エイミー'));
+    setBattleLog(tx('Goddess Amy stands where the old wound used to be. Now break The Pattern.','古い傷があった場所に、女神エイミーが立つ。さあ、パターンを壊して。'));
+    updateBattleUi();
+    setGoddessActions();
+  });
+}
+
+const GODDESS_FX = 'assets/effects/amy/goddess/';
+function setGoddessActions(){
+  setActions([
+    {label:tx('Name the Pattern','パターンに名前をつける'), onClick:()=>amyAttack({name:tx('Name the Pattern','パターンに名前をつける'),damage:26,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_01_name_the_pattern.png'})},
+    {label:tx('Block and Delete','ブロックして削除'), onClick:()=>amyAttack({name:tx('Block and Delete','ブロックして削除'),damage:30,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_06_block_and_delete.png'})},
+    {label:tx('That’s Not Love','それは愛じゃない'), onClick:()=>amyAttack({name:tx('That’s Not Love','それは愛じゃない'),damage:34,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_04_thats_not_love.png'})},
+    {label:tx('Choose Myself','自分を選ぶ'), onClick:()=>{ state.amyHp=Math.min(state.amyMaxHp,state.amyHp+20); popFx(tx('Choose Myself','自分を選ぶ'),{vfxPath:[GODDESS_FX+'goddess_amy_fx_05_choose_myself.png']}); updateBattleUi(); afterAmyAction(); }},
+    {label:tx('No More Maybe','もう「たぶん」はいらない'), className:'primary wide', onClick:()=>amyAttack({name:tx('No More Maybe','もう「たぶん」はいらない'),damage:45,type:'special',vfx:GODDESS_FX+'goddess_amy_fx_02_no_more_maybe.png'})}
+  ]);
 }
 
 function afterAmyAction(){
@@ -235,19 +288,20 @@ function enemyTurn(){
   const run = ()=>{
     let dmg = atk.damage;
     if(b.enemy.id === 'algorithm') dmg += 3;
-    if(b.enemy.id === 'pattern') dmg += state.unlocked.patternTransform ? -4 : 7;
+    if(b.enemy.id === 'pattern') dmg += b.patternTransformed ? -4 : 7;
     state.amyHp = Math.max(0, state.amyHp - Math.max(1,dmg));
     state.delusion = clamp(state.delusion + (atk.delusion||0));
     state.peace = clamp(state.peace - Math.floor(dmg/2));
     AudioManager.playSfx('damage');
     const moveName = state.lang==='ja'?(atk.jaName||atk.name):atk.name;
-    popFx(moveName); popEnemyVfx(b.enemy.id, atk.name); screenShake();
+    popFx(moveName); popEnemyVfx(b.enemy.id, atk.name); screenShake(); stage3d.attack('enemy'); setTimeout(()=>amyPose('hurt', 700), 160);
     setBattleLog(atk.text || `${b.enemy.name} attacked.`);
     updateBattleUi();
     if(state.amyHp<=0 || state.delusion>=100) return gameOver();
     setActions([]);
-    setTimeout(()=>{ if(state.battle) setAmyActions(); }, 600);
+    setTimeout(()=>{ if(state.battle) (state.battle.goddess ? setGoddessActions() : setAmyActions()); }, 600);
   };
+  if(atk.type==='special') stage3d.special('enemy');
   if(atk.type==='special') playSpecialCutin(state.lang==='ja'?(atk.jaName||atk.name):atk.name,'enemy',run, atk.fx||null, getCutinPath(b.enemy.id)); else run();
 }
 
@@ -275,11 +329,13 @@ function winBattle(){
   popFx(tx('VICTORY','勝利'));
   updateBattleUi();
   const name = state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name;
+  setActions([]);
+  amyPose('victory', 0); stage3d.defeat('enemy');
   state.battle = null;
-  if(hasPostDefeatScene(id)){
-    return playPostDefeatScene(id, () => showVictoryMessage(name));
-  }
-  showVictoryMessage(name);
+  setTimeout(()=>{
+    if(hasPostDefeatScene(id)) return playPostDefeatScene(id, () => showVictoryMessage(name));
+    showVictoryMessage(name);
+  }, 1600);
 }
 
 function showVictoryMessage(name){

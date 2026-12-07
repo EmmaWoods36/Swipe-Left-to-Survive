@@ -99,9 +99,9 @@ export const Asset = {
   },
   cutins: {
     amy: ['assets/sprites/clean/amy/amy_ultimate_girl_stand_up.png','assets/sprites/amy/amy_ultimate_girl_stand_up.png','assets/characters/main/amy_headshot.png'],
-    support: ['assets/cutins/bosses/algorithm/digital_reaper_of_hearts.png','assets/cutins/bosses/pattern/dark_heart_of_chains_and_smoke.png'],
-    algorithm: ['assets/cutins/bosses/algorithm/digital_reaper_of_hearts.png','assets/cutins/bosses/algorithm/neon_rogue_with_digital_heart_attack.png'],
-    pattern: ['assets/cutins/bosses/pattern/dark_heart_of_chains_and_smoke.png','assets/cutins/bosses/pattern/shadowed_figure_with_glowing_chains_and_spirits.png'],
+    support: ['assets/cutins/bosses/clean/algorithm_digital_reaper_of_hearts.webp','assets/cutins/bosses/clean/pattern_dark_heart_of_chains_and_smoke.webp'],
+    algorithm: ['assets/cutins/bosses/clean/algorithm_digital_reaper_of_hearts.webp','assets/cutins/bosses/clean/algorithm_neon_rogue_with_digital_heart_attack.webp'],
+    pattern: ['assets/cutins/bosses/clean/pattern_dark_heart_of_chains_and_smoke.webp','assets/cutins/bosses/clean/pattern_shadowed_figure_with_glowing_chains_and_spirits.webp'],
     love_bomber: ['assets/cutins/red_flag_guys/love_bomber/adrian_vale_special_cutin.png','assets/cutins/red_flag_guys/love_bomber/magical_warrior_surrounded_by_heart_bombs.png'],
     blake_disruptor: ['assets/cutins/red_flag_guys/blake_disruptor/blake_sterling_the_disruptor.png'],
     julian_softboi_savior: ['assets/cutins/red_flag_guys/julian_softboi_savior/julian_cross_the_performative_softboi.png'],

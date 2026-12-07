@@ -1,0 +1,308 @@
+// 2.5D battle stage: the room becomes a real 3D space (camera moves, lights, depth, particles)
+// while Amy and her opponent stay as the game's 2D art, standing in that space.
+// Falls back silently to the flat DOM battle if WebGL is unavailable.
+import * as THREE from '../vendor/three.module.min.js';
+
+let S = null; // active stage
+
+const FIGURE_H = 1.9;                // world-space height of a standing character
+const AMY_FIG_RATIO = 0.84;          // Amy's crop: figure fills 84% of the image height
+const ENEMY_FIG_RATIO = 0.94;        // clean battle sprites: figure fills 94%
+const AMY_X = -1.55, ENEMY_X = 1.55;
+
+const loader = new THREE.TextureLoader();
+const texCache = new Map();
+function tex(url){
+  if(!texCache.has(url)){
+    const t = loader.load(url);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    texCache.set(url, t);
+  }
+  return texCache.get(url);
+}
+
+function beamTexture(){
+  const c = document.createElement('canvas'); c.width = 128; c.height = 512;
+  const g = c.getContext('2d');
+  const h = g.createLinearGradient(0, 0, 128, 0);
+  h.addColorStop(0, 'rgba(255,150,220,0)'); h.addColorStop(0.35, 'rgba(255,170,230,0.55)');
+  h.addColorStop(0.5, 'rgba(255,245,255,1)'); h.addColorStop(0.65, 'rgba(255,170,230,0.55)'); h.addColorStop(1, 'rgba(255,150,220,0)');
+  g.fillStyle = h; g.fillRect(0, 0, 128, 512);
+  g.globalCompositeOperation = 'destination-in';
+  const v = g.createLinearGradient(0, 0, 0, 512);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.25, 'rgba(0,0,0,1)'); v.addColorStop(0.92, 'rgba(0,0,0,1)'); v.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = v; g.fillRect(0, 0, 128, 512);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function radialTexture(inner, outer, size=256){
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+  grd.addColorStop(0, inner); grd.addColorStop(1, outer);
+  g.fillStyle = grd; g.fillRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function heartTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.beginPath(); g.moveTo(32, 54);
+  g.bezierCurveTo(4, 34, 8, 8, 32, 20); g.bezierCurveTo(56, 8, 60, 34, 32, 54); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function currentSrc(el){ const img = el && el.querySelector('img'); return img ? img.currentSrc || img.src : null; }
+
+function makeFighter(scene, side, color){
+  const group = new THREE.Group();
+  group.position.set(side === 'amy' ? AMY_X : ENEMY_X, 0, 0);
+  scene.add(group);
+  // contact shadow + colored floor glow
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.55),
+    new THREE.MeshBasicMaterial({map: radialTexture('rgba(0,0,0,0.75)', 'rgba(0,0,0,0)'), transparent: true, depthWrite: false}));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.01; group.add(shadow);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.0),
+    new THREE.MeshBasicMaterial({map: radialTexture(color, 'rgba(0,0,0,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending}));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.02; group.add(glow);
+  // the character card
+  const mat = new THREE.MeshBasicMaterial({transparent: true, alphaTest: 0.04, depthWrite: false, side: THREE.DoubleSide, color: 0xffffff});
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), mat);
+  card.renderOrder = 2;
+  group.add(card);
+  // rim light: same art, tinted and slightly larger, behind the card
+  const rimMat = new THREE.MeshBasicMaterial({transparent: true, opacity: 0.0, depthWrite: false, color: new THREE.Color(color), blending: THREE.AdditiveBlending});
+  const rim = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), rimMat);
+  rim.position.z = -0.02; rim.renderOrder = 1;
+  group.add(rim);
+  const light = new THREE.PointLight(new THREE.Color(color), 6, 4.5, 1.6);
+  light.position.set(0, 1.2, 0.8); group.add(light);
+  return {group, card, rim, glow, light, src: null, pending: null, side, baseX: group.position.x, lunge: 0, flash: 0, knock: 0};
+}
+
+function fitCard(f, url){
+  const t = tex(url);
+  const img = t.image;
+  if(!img || !img.width){ f.pending = url; return; }
+  f.pending = null;
+  const ratio = url.includes('/clean/amy/amy_') ? AMY_FIG_RATIO : url.includes('goddess') ? 0.8 : ENEMY_FIG_RATIO;
+  const h = FIGURE_H / ratio * (f.scaleMul || 1), w = h * img.width / img.height;
+  for(const m of [f.card, f.rim]){ m.material.map = t; m.material.needsUpdate = true; }
+  f.card.userData.w = w; f.card.userData.h = h;
+  f.card.position.y = -h * 0.012; f.rim.position.y = -h * 0.012;
+}
+
+export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060', enemyScale=1}){
+  disposeStage3D();
+  let renderer;
+  try{
+    renderer = new THREE.WebGLRenderer({antialias: true, alpha: false, powerPreference: 'high-performance'});
+  }catch(e){ return null; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  const canvas = renderer.domElement;
+  canvas.className = 'stage3d-canvas';
+  stage.insertBefore(canvas, stage.querySelector('#screenLayer'));
+  document.body.classList.add('stage3d');
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x12061c, 0.055);
+  scene.background = new THREE.Color(0x0c0412);
+  const camera = new THREE.PerspectiveCamera(38, 16/9, 0.1, 80);
+
+  // Room: the background art as a deep backdrop, plus a glossy floor that reflects the lights
+  const bgTex = tex(bgUrl);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(26, 14.6), new THREE.MeshBasicMaterial({map: bgTex, color: 0x8a7a92, fog: false}));
+  back.position.set(0, 14.6 * 0.62 - 7.3, -9); scene.add(back);
+  // haze where the room meets the floor, so the seam reads as distance
+  const haze = new THREE.Mesh(new THREE.PlaneGeometry(40, 3.2), new THREE.MeshBasicMaterial({map: radialTexture('rgba(30,8,40,0.9)','rgba(30,8,40,0)'), transparent: true, depthWrite: false, fog: false}));
+  haze.position.set(0, 0.6, -8.8); haze.scale.set(1, 1, 1); scene.add(haze);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 24),
+    new THREE.MeshStandardMaterial({color: 0x241028, roughness: 0.32, metalness: 0.55}));
+  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  // a soft arena ring between the fighters
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.7, 2.85, 96),
+    new THREE.MeshBasicMaterial({color: 0xff7cc7, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false}));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.015; scene.add(ring);
+
+  scene.add(new THREE.AmbientLight(0xffd9ef, 0.55));
+  const key = new THREE.DirectionalLight(0xffc7e6, 1.4); key.position.set(-3, 6, 5); scene.add(key);
+  const fill = new THREE.PointLight(0x8a5cff, 10, 14, 1.4); fill.position.set(0, 3.5, -3); scene.add(fill);
+
+  // floating hearts / sparkles
+  const N = 160;
+  const pos = new Float32Array(N * 3), speed = new Float32Array(N);
+  for(let i=0;i<N;i++){ pos[i*3]=(Math.random()-.5)*12; pos[i*3+1]=Math.random()*5; pos[i*3+2]=(Math.random()-.5)*8-1; speed[i]=0.12+Math.random()*0.25; }
+  const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({size: 0.11, map: heartTexture(), color: 0xff9ad5, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending}));
+  scene.add(particles);
+
+  const amy = makeFighter(scene, 'amy', '#ff7cc7');
+  const enemy = makeFighter(scene, 'enemy', enemyColor);
+  enemy.scaleMul = enemyScale;
+
+  // burst particles for hits
+  const bursts = [];
+  function burst(x, color){
+    const n = 40, g = new THREE.BufferGeometry(), p = new Float32Array(n*3), v = [];
+    for(let i=0;i<n;i++){ p[i*3]=x; p[i*3+1]=1.1; p[i*3+2]=0.3; v.push(new THREE.Vector3((Math.random()-.5)*4, Math.random()*3.2, (Math.random()-.2)*2.5)); }
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const m = new THREE.Points(g, new THREE.PointsMaterial({size: 0.16, map: heartTexture(), color, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending}));
+    scene.add(m); bursts.push({m, v, life: 0});
+  }
+
+  const cam = {base: new THREE.Vector3(0, 1.55, 7.4), look: new THREE.Vector3(0, 1.05, 0), offset: new THREE.Vector3(), lookOffset: new THREE.Vector3(), shake: 0, orbit: 0, orbitTarget: 0, zoom: 0, zoomTarget: 0, focusX: 0, focusTarget: 0};
+
+  function resize(){
+    const r = stage.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px';
+    camera.aspect = r.width / Math.max(1, r.height);
+    // keep both fighters in frame on narrow screens
+    camera.fov = camera.aspect < 1.2 ? 52 : 38;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  const ro = new ResizeObserver(resize); ro.observe(stage);
+
+  const clock = new THREE.Clock();
+  let raf = 0;
+  function frame(){
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    // mirror whatever pose image the battle engine currently shows
+    for(const [f, el] of [[amy, amyEl], [enemy, enemyEl]]){
+      const src = currentSrc(el);
+      if(src && src !== f.src){ f.src = src; fitCard(f, src); }
+      else if(f.pending) fitCard(f, f.pending);
+      f.lunge *= Math.pow(0.0015, dt); f.knock *= Math.pow(0.002, dt); f.flash *= Math.pow(0.001, dt);
+      const dir = f.side === 'amy' ? 1 : -1;
+      f.group.position.x = f.baseX + dir * f.lunge * 1.6 - dir * f.knock * 0.5;
+      const breathe = 1 + Math.sin(t * 2 + (f.side === 'amy' ? 0 : 1.7)) * 0.008;
+      const W = f.card.userData.w || 0.001, H = f.card.userData.h || 0.001;
+      f.card.scale.set(W, H * breathe, 1);
+      f.rim.scale.set(W * 1.035, H * breathe * 1.02, 1);
+      f.rim.rotation.y = f.card.rotation.y;
+      f.card.rotation.y = Math.sin(t * 0.7 + (f.side === 'amy' ? 0 : 2)) * 0.05;
+      f.card.material.color.setScalar(1 + f.flash * 2.2);
+      f.rim.material.opacity = 0.18 + f.flash * 0.6 + Math.sin(t * 3) * 0.04;
+      f.glow.material.opacity = 0.75 + Math.sin(t * 2.4 + (f.side === 'amy' ? 0 : 1)) * 0.2;
+      f.light.intensity = 5 + f.flash * 30;
+      if(f.fade){ f.card.material.opacity = Math.max(0, (f.card.material.opacity ?? 1) - dt * 0.8); f.rim.material.opacity = 0; }
+    }
+    // particles drift upward
+    const a = pGeo.attributes.position.array;
+    for(let i=0;i<N;i++){ a[i*3+1] += speed[i] * dt; a[i*3] += Math.sin(t + i) * 0.002; if(a[i*3+1] > 5.2) a[i*3+1] = 0; }
+    pGeo.attributes.position.needsUpdate = true;
+    for(let i=bursts.length-1;i>=0;i--){
+      const b = bursts[i]; b.life += dt; const arr = b.m.geometry.attributes.position.array;
+      b.v.forEach((v, j)=>{ v.y -= 6 * dt; arr[j*3]+=v.x*dt; arr[j*3+1]+=v.y*dt; arr[j*3+2]+=v.z*dt; });
+      b.m.geometry.attributes.position.needsUpdate = true; b.m.material.opacity = Math.max(0, 1 - b.life / 0.9);
+      if(b.life > 0.9){ scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); bursts.splice(i, 1); }
+    }
+    ring.rotation.z += dt * 0.15;
+    if(S && S.tick) S.tick(dt);
+    // camera: gentle drift, plus focus / orbit / zoom / shake from battle events
+    cam.focusX += (cam.focusTarget - cam.focusX) * Math.min(1, dt * 4);
+    cam.orbit += (cam.orbitTarget - cam.orbit) * Math.min(1, dt * 3);
+    cam.zoom += (cam.zoomTarget - cam.zoom) * Math.min(1, dt * 4);
+    cam.shake *= Math.pow(0.004, dt);
+    const r = cam.base.z - cam.zoom;
+    const ang = cam.orbit + Math.sin(t * 0.25) * 0.05;
+    camera.position.set(cam.focusX + Math.sin(ang) * r + (Math.random()-.5) * cam.shake, cam.base.y + Math.sin(t * 0.4) * 0.05 + (Math.random()-.5) * cam.shake, Math.cos(ang) * r);
+    camera.lookAt(cam.look.x + cam.focusX * 0.9, cam.look.y, cam.look.z);
+    renderer.render(scene, camera);
+  }
+  frame();
+
+  const fighters = {amy, enemy};
+  const extras = [];   // summoned friends: {mesh, life, dur}
+  function summon(url, color='#ff9ad5'){
+    const t = tex(url);
+    const mat = new THREE.MeshBasicMaterial({map: t, transparent: true, opacity: 0, depthWrite: false, alphaTest: 0.02});
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), mat);
+    const place = ()=>{ const img = t.image; if(!img || !img.width) return false; const h = FIGURE_H / ENEMY_FIG_RATIO; m.scale.set(h * img.width / img.height, h, 1); return true; };
+    if(!place()) setTimeout(place, 150);
+    m.position.set(AMY_X - 1.2, -0.6, -0.35); m.renderOrder = 1; scene.add(m);
+    const aura = new THREE.Mesh(new THREE.PlaneGeometry(3, 4.2), new THREE.MeshBasicMaterial({map: radialTexture(color, 'rgba(0,0,0,0)'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending}));
+    aura.position.set(AMY_X - 1.2, 1.4, -0.5); scene.add(aura);
+    extras.push({m, aura, life: 0, dur: 2.2});
+    cam.focusTarget = AMY_X * 0.45; cam.zoomTarget = 1.0;
+    setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, 1700);
+  }
+  let pillar = null;
+  function transform(url, done){
+    const f = amy;
+    cam.focusTarget = AMY_X * 0.7; cam.zoomTarget = 3.0; cam.orbitTarget = -0.5;
+    pillar = new THREE.Group();
+    const beamMat = new THREE.MeshBasicMaterial({map: beamTexture(), transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false});
+    for(const r of [0, Math.PI / 2]){ const p = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 9), beamMat); p.rotation.y = r; pillar.add(p); }
+    pillar.material = beamMat;
+    pillar.position.set(AMY_X, 4.3, 0.05); scene.add(pillar);
+    pillar.userData = {life: 0};
+    for(let k=0;k<4;k++) setTimeout(()=>burst(AMY_X, 0xffc8ef), 300 + k * 280);
+    setTimeout(()=>{ f.flash = 3.5; cam.shake = 0.3; const img = amyEl.querySelector('img'); if(img){ img.src = url; } }, 1500);
+    setTimeout(()=>{ cam.orbitTarget = 0.18; cam.zoomTarget = 1.6; }, 1900);
+    setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; cam.orbitTarget = 0; done && done(); }, 3300);
+  }
+  function tickExtras(dt){
+    for(let i=extras.length-1;i>=0;i--){
+      const e = extras[i]; e.life += dt; const k = e.life / e.dur;
+      const fadeIn = Math.min(1, e.life / 0.35), fadeOut = Math.min(1, (e.dur - e.life) / 0.45);
+      e.m.material.opacity = Math.min(fadeIn, fadeOut);
+      e.aura.material.opacity = 0.7 * Math.min(fadeIn, fadeOut);
+      e.m.position.y = -0.6 + Math.min(1, e.life / 0.5) * 0.6 + Math.sin(e.life * 3) * 0.03;
+      if(k >= 1){ scene.remove(e.m); scene.remove(e.aura); e.m.material.dispose(); e.aura.material.dispose(); extras.splice(i, 1); }
+    }
+    if(pillar){
+      const u = pillar.userData; u.life += dt;
+      pillar.material.opacity = u.life < 1.5 ? u.life / 1.5 * 0.9 : Math.max(0, 0.9 - (u.life - 1.5) * 0.7);
+      pillar.rotation.y += dt * 1.2; pillar.scale.x = pillar.scale.z = u.life < 1.5 ? 0.3 + u.life * 0.45 : 1.0 + (u.life - 1.5) * 1.2;
+      if(u.life > 3){ scene.remove(pillar); pillar.children.forEach(c => c.geometry.dispose()); pillar.material.dispose(); pillar = null; }
+    }
+  }
+  S = {
+    renderer, ro, raf: ()=>raf, canvas, scene,
+    attack(side){
+      const atk = fighters[side], def = fighters[side === 'amy' ? 'enemy' : 'amy'];
+      atk.lunge = 1;
+      cam.focusTarget = def.baseX * 0.35; cam.zoomTarget = 1.3;
+      setTimeout(()=>{ def.knock = 1; def.flash = 1; cam.shake = 0.18; burst(def.baseX, side === 'amy' ? 0xff7cc7 : new THREE.Color(enemyColor).getHex()); }, 160);
+      setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, 700);
+    },
+    special(side){
+      const atk = fighters[side];
+      atk.flash = 0.8;
+      cam.orbitTarget = side === 'amy' ? -0.42 : 0.42; cam.zoomTarget = 2.4; cam.focusTarget = atk.baseX * 0.6;
+      setTimeout(()=>{ cam.orbitTarget = 0; cam.zoomTarget = 0; cam.focusTarget = 0; }, 1150);
+    },
+    hit(side){ const f = fighters[side]; f.flash = 1; f.knock = 1; cam.shake = 0.15; burst(f.baseX, 0xffffff); },
+    summon, transform, tick: tickExtras,
+    defeat(side){ const f = fighters[side]; f.flash = 2; f.knock = 2; cam.shake = 0.25; for(let k=0;k<3;k++) setTimeout(()=>burst(f.baseX, 0xffffff), k*180); f.fade = true; }
+  };
+  return S;
+}
+
+export function disposeStage3D(){
+  if(!S) return;
+  cancelAnimationFrame(S.raf());
+  S.ro.disconnect();
+  S.scene.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose()); } });
+  S.renderer.dispose();
+  S.canvas.remove();
+  document.body.classList.remove('stage3d');
+  S = null;
+}
+
+export const stage3d = {
+  summon: (url, color) => S && S.summon(url, color),
+  transform: (url, done) => S ? S.transform(url, done) : (done && done()),
+  defeat: side => S && S.defeat(side),
+  attack: side => S && S.attack(side),
+  special: side => S && S.special(side),
+  hit: side => S && S.hit(side),
+  active: () => !!S
+};

@@ -1,8 +1,18 @@
 import {playScene} from '../dialogueEngine.js';
 import {setBackground} from '../assets.js';
 import {startBattleRaw} from '../battle/battleEngine.js';
+import {playBossCinematic} from './bossCinematic.js';
 
 export function playBossCutscene(id){
+  // Animated cinematic first; the old dialogue version stays as the fallback.
+  if(id === 'algorithm' || id === 'pattern'){
+    setBackground(id);
+    return playBossCinematic(id, ()=>startBattleRaw(id));
+  }
+  return playBossDialogue(id);
+}
+
+function playBossDialogue(id){
   if(id === 'algorithm'){
     setBackground('algorithm');
     return playScene([

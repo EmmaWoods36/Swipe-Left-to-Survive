@@ -1,5 +1,6 @@
 import {playScene} from '../dialogueEngine.js';
 import {setBackground} from '../assets.js';
+import {disposeStage3D} from '../battle/stage3d.js';
 
 // Pre-battle dialogue scenes: character_id -> scene function
 // Each scene calls onComplete() to start the actual battle
@@ -426,6 +427,7 @@ export function playPreBattleScene(id, onComplete){
   if(!scene) return onComplete();
   const layer = document.getElementById('screenLayer'); if(layer) layer.innerHTML = '';
   const fighters = document.getElementById('spriteLayer'); if(fighters) fighters.innerHTML = '';
+  disposeStage3D();
   scene(onComplete);
 }
 
@@ -438,5 +440,6 @@ export function playPostDefeatScene(id, onComplete){
   if(!scene) return onComplete();
   const layer = document.getElementById('screenLayer'); if(layer) layer.innerHTML = '';
   const fighters = document.getElementById('spriteLayer'); if(fighters) fighters.innerHTML = '';
+  disposeStage3D();
   scene(onComplete);
 }
