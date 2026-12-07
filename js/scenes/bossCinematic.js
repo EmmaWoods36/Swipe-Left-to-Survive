@@ -15,7 +15,7 @@ const BG = {
 const L = (en, ja) => state.lang === 'ja' ? ja : en;
 
 // ---------- particles ----------
-function startParticles(canvas, mode){
+export function startParticles(canvas, mode){
   const ctx = canvas.getContext('2d');
   let w = 0, h = 0, raf = 0, alive = true;
   const fit = () => { w = canvas.width = canvas.clientWidth * devicePixelRatio; h = canvas.height = canvas.clientHeight * devicePixelRatio; };
@@ -25,12 +25,21 @@ function startParticles(canvas, mode){
   const drops = Array.from({length: 70}, () => ({x: Math.random(), y: Math.random(), v: 0.15 + Math.random() * 0.5, g: glyphs[Math.random() * glyphs.length | 0], s: 10 + Math.random() * 16}));
   const smoke = Array.from({length: 40}, () => ({x: Math.random(), y: 0.7 + Math.random() * 0.5, r: 0.08 + Math.random() * 0.18, v: 0.02 + Math.random() * 0.05, a: Math.random() * 6}));
   const embers = Array.from({length: 60}, () => ({x: Math.random(), y: Math.random(), v: 0.04 + Math.random() * 0.12, d: Math.random() * 6}));
+  const bokeh = Array.from({length: 26}, () => ({x: Math.random(), y: Math.random(), v: 0.01 + Math.random() * 0.03, r: 10 + Math.random() * 36, p: Math.random() * 6, hue: [330, 30, 280, 45][Math.random() * 4 | 0]}));
   let last = performance.now();
   const frame = now => {
     if(!alive) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     ctx.clearRect(0, 0, w, h);
-    if(mode === 'algorithm'){
+    if(mode === 'bokeh'){
+      for(const b of bokeh){
+        b.y -= b.v * dt; b.p += dt; if(b.y < -0.1){ b.y = 1.1; b.x = Math.random(); }
+        const x = (b.x + Math.sin(b.p * 0.5) * 0.01) * w, y = b.y * h, r = b.r * devicePixelRatio;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `hsla(${b.hue},90%,75%,${0.28 + Math.sin(b.p) * 0.1})`); g.addColorStop(1, `hsla(${b.hue},90%,70%,0)`);
+        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+    } else if(mode === 'algorithm'){
       ctx.textAlign = 'center';
       for(const d of drops){
         d.y += d.v * dt; if(d.y > 1.05){ d.y = -0.05; d.x = Math.random(); }

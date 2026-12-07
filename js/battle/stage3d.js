@@ -156,14 +156,21 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
 
   const cam = {base: new THREE.Vector3(0, 1.55, 7.4), look: new THREE.Vector3(0, 1.05, 0), offset: new THREE.Vector3(), lookOffset: new THREE.Vector3(), shake: 0, orbit: 0, orbitTarget: 0, zoom: 0, zoomTarget: 0, focusX: 0, focusTarget: 0};
 
+  let portrait = false;
   function resize(){
     const r = stage.getBoundingClientRect();
     renderer.setSize(r.width, r.height, false);
     canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px';
     camera.aspect = r.width / Math.max(1, r.height);
-    // keep both fighters in frame on narrow screens
-    camera.fov = camera.aspect < 1.2 ? 52 : 38;
+    // keep both fighters in frame on narrow screens: pull the camera back until x = ±2.35 fits
+    portrait = camera.aspect < 1;
+    camera.fov = camera.aspect < 1.2 ? 50 : 38;
     camera.updateProjectionMatrix();
+    const halfTan = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+    cam.base.z = Math.max(7.4, (portrait ? 2.15 : 2.35) / halfTan);
+    // on phones the action panel covers the bottom of the stage, so aim lower to lift the fighters up
+    cam.base.y = portrait ? 1.0 : 1.55;
+    cam.look.y = portrait ? 0.05 : 1.05;
   }
   resize();
   const ro = new ResizeObserver(resize); ro.observe(stage);
@@ -220,18 +227,49 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
 
   const fighters = {amy, enemy};
   const extras = [];   // summoned friends: {mesh, life, dur}
-  function summon(url, color='#ff9ad5'){
+  // Summoned friend with a blue power-up aura (swirling flame particles + glowing outline)
+  const flameTex = (()=>{          // a teardrop flame: white core, blue body, soft edges
+    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
+    g.save(); g.translate(32, 84); g.scale(1, 1.9);
+    const r = g.createRadialGradient(0, 0, 0, 0, 0, 28);
+    r.addColorStop(0, 'rgba(235,248,255,1)'); r.addColorStop(0.35, 'rgba(120,190,255,0.9)'); r.addColorStop(0.75, 'rgba(40,110,255,0.35)'); r.addColorStop(1, 'rgba(20,60,255,0)');
+    g.fillStyle = r; g.beginPath(); g.moveTo(0, -42); g.bezierCurveTo(20, -18, 26, 6, 0, 22); g.bezierCurveTo(-26, 6, -20, -18, 0, -42); g.fill(); g.restore();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const flameMat = new THREE.SpriteMaterial({map: flameTex, color: 0x9fd2ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending});
+  function summon(url, color='#4aa8ff', dur=4.6){
+    for(const e of extras) e.dur = Math.min(e.dur, e.life + 0.4);   // one friend on screen at a time
     const t = tex(url);
     const mat = new THREE.MeshBasicMaterial({map: t, transparent: true, opacity: 0, depthWrite: false, alphaTest: 0.02});
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), mat);
-    const place = ()=>{ const img = t.image; if(!img || !img.width) return false; const h = FIGURE_H / ENEMY_FIG_RATIO; m.scale.set(h * img.width / img.height, h, 1); return true; };
+    const glowMat = new THREE.MeshBasicMaterial({map: t, color: new THREE.Color(color), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending});
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), glowMat);
+    let H = FIGURE_H / ENEMY_FIG_RATIO, W = H * 0.6;
+    const place = ()=>{ const img = t.image; if(!img || !img.width) return false; W = H * img.width / img.height; m.scale.set(W, H, 1); glow.scale.set(W * 1.14, H * 1.07, 1); return true; };
     if(!place()) setTimeout(place, 150);
-    m.position.set(AMY_X - 1.2, -0.6, -0.35); m.renderOrder = 1; scene.add(m);
-    const aura = new THREE.Mesh(new THREE.PlaneGeometry(3, 4.2), new THREE.MeshBasicMaterial({map: radialTexture(color, 'rgba(0,0,0,0)'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending}));
-    aura.position.set(AMY_X - 1.2, 1.4, -0.5); scene.add(aura);
-    extras.push({m, aura, life: 0, dur: 2.2});
+    const cx = portrait ? AMY_X - 0.75 : AMY_X - 1.25, cz = portrait ? -1.4 : -0.35;
+    m.position.set(cx, -0.6, cz); m.renderOrder = 2; glow.position.set(cx, -0.65, cz - 0.02); glow.renderOrder = 1;
+    scene.add(glow); scene.add(m);
+    const aura = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.6), new THREE.MeshBasicMaterial({map: radialTexture('rgba(90,170,255,0.9)', 'rgba(0,0,0,0)'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending}));
+    aura.position.set(cx, 1.3, cz - 0.3); scene.add(aura);
+    const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({map: radialTexture('rgba(80,170,255,0.9)', 'rgba(0,0,0,0)'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending}));
+    floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.set(cx, 0.02, cz); scene.add(floorGlow);
+    // swirling flame tongues (sprites), kept around the body rather than on top of it
+    const flames = new THREE.Group(); const seeds = [];
+    const fm = flameMat.clone(); fm.opacity = 0;
+    for(let i = 0; i < 70; i++){
+      const sp = new THREE.Sprite(fm); sp.renderOrder = 3; flames.add(sp);
+      seeds.push({th: Math.random() * Math.PI * 2, r: Math.random(), y: Math.random() * 2.4, v: 1.1 + Math.random() * 1.5, w: (1.4 + Math.random() * 1.8) * (Math.random() < 0.5 ? -1 : 1), s: 0.18 + Math.random() * 0.22});
+    }
+    scene.add(flames); const pts = flames;
+    extras.push({m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1});
     cam.focusTarget = AMY_X * 0.45; cam.zoomTarget = 1.0;
     setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, 1700);
+  }
+  function summonStrike(){
+    const e = extras[extras.length - 1]; if(!e) return;
+    e.strike = 0;
+    setTimeout(()=>{ enemy.flash = 1.2; enemy.knock = 1.2; cam.shake = 0.2; burst(ENEMY_X, 0x7cc4ff); }, 220);
   }
   let pillar = null;
   function transform(url, done){
@@ -251,11 +289,33 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   function tickExtras(dt){
     for(let i=extras.length-1;i>=0;i--){
       const e = extras[i]; e.life += dt; const k = e.life / e.dur;
-      const fadeIn = Math.min(1, e.life / 0.35), fadeOut = Math.min(1, (e.dur - e.life) / 0.45);
-      e.m.material.opacity = Math.min(fadeIn, fadeOut);
-      e.aura.material.opacity = 0.7 * Math.min(fadeIn, fadeOut);
-      e.m.position.y = -0.6 + Math.min(1, e.life / 0.5) * 0.6 + Math.sin(e.life * 3) * 0.03;
-      if(k >= 1){ scene.remove(e.m); scene.remove(e.aura); e.m.material.dispose(); e.aura.material.dispose(); extras.splice(i, 1); }
+      const vis = Math.min(Math.min(1, e.life / 0.35), Math.max(0, (e.dur - e.life) / 0.45));
+      let dx = 0;
+      if(e.strike >= 0){ e.strike += dt / 0.55; dx = Math.sin(Math.min(1, e.strike) * Math.PI) * (ENEMY_X - e.cx - 1.6); if(e.strike >= 1) e.strike = -1; }
+      const bob = Math.sin(e.life * 3) * 0.03, rise = -0.6 + Math.min(1, e.life / 0.5) * 0.6;
+      e.m.material.opacity = vis; e.m.position.set(e.cx + dx, rise + bob, e.cz);
+      const flick = 0.55 + Math.sin(e.life * 23) * 0.12 + Math.sin(e.life * 37) * 0.08;
+      e.glow.material.opacity = vis * flick; e.glow.position.set(e.cx + dx, rise + bob - 0.05, e.cz - 0.02);
+      e.aura.material.opacity = 0.75 * vis * (0.85 + Math.sin(e.life * 6) * 0.15); e.aura.position.x = e.cx + dx;
+      e.floorGlow.material.opacity = 0.8 * vis; e.floorGlow.position.x = e.cx + dx;
+      e.pts.children[0].material.opacity = 0.5 * vis;
+      const top = (e.m.scale.y || 2.2) * 0.98, halfW = (e.m.scale.x || 1.4) * 0.28;
+      e.seeds.forEach((p, j)=>{
+        p.y += p.v * dt; p.th += p.w * dt;
+        if(p.y > top){ p.y = 0; p.r = Math.random(); }
+        const h = p.y / top, taper = 1 - h * 0.5;
+        const front = Math.sin(p.th) > 0.25;               // tongues in front of her sit wider so her face stays clear
+        const rad = halfW * (0.95 + p.r * 0.55 + (front ? 0.75 : 0)) * taper;
+        const sp = e.pts.children[j];
+        sp.position.set(e.cx + dx + Math.cos(p.th) * rad, rise + p.y + 0.05, e.cz + Math.sin(p.th) * 0.35);
+        const life = Math.sin(Math.min(1, h * 1.15) * Math.PI);  // grow, then shrink as it rises
+        sp.scale.set(p.s * (0.6 + life * 0.6), p.s * 2.4 * (0.4 + life * 0.8), 1);
+      });
+      if(k >= 1){
+        for(const o of [e.m, e.glow, e.aura, e.floorGlow]){ scene.remove(o); o.material.dispose(); if(o.geometry) o.geometry.dispose(); }
+        scene.remove(e.pts); e.pts.children[0] && e.pts.children[0].material.dispose();
+        extras.splice(i, 1);
+      }
     }
     if(pillar){
       const u = pillar.userData; u.life += dt;
@@ -280,7 +340,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       setTimeout(()=>{ cam.orbitTarget = 0; cam.zoomTarget = 0; cam.focusTarget = 0; }, 1150);
     },
     hit(side){ const f = fighters[side]; f.flash = 1; f.knock = 1; cam.shake = 0.15; burst(f.baseX, 0xffffff); },
-    summon, transform, tick: tickExtras,
+    summon, summonStrike, transform, tick: tickExtras,
     defeat(side){ const f = fighters[side]; f.flash = 2; f.knock = 2; cam.shake = 0.25; for(let k=0;k<3;k++) setTimeout(()=>burst(f.baseX, 0xffffff), k*180); f.fade = true; }
   };
   return S;
@@ -298,7 +358,8 @@ export function disposeStage3D(){
 }
 
 export const stage3d = {
-  summon: (url, color) => S && S.summon(url, color),
+  summon: (url, color, dur) => S && S.summon(url, color, dur),
+  summonStrike: () => S && S.summonStrike(),
   transform: (url, done) => S ? S.transform(url, done) : (done && done()),
   defeat: side => S && S.defeat(side),
   attack: side => S && S.attack(side),

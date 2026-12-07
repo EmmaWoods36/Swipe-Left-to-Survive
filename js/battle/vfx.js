@@ -1,3 +1,4 @@
+import {AudioManager} from '../audioManager.js';
 import {imageWithFallback} from '../assets.js';
 import {tx} from '../localization.js';
 import {RED_FLAGS} from '../../data/redFlags.js';
@@ -271,19 +272,37 @@ export function screenShake(){
   ], {duration:280, iterations:1});
 }
 
-export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', playerImg, enemyImg}, done){
+// Pre-battle: Amy's cut-in slides in from the left, the opponent's from the right, then VS slams in.
+export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', playerImg, enemyImg, enemyArt, enemyColor='#ff3f6c'}, done){
   const layer = fx();
   layer.innerHTML = '';
   const wrap = document.createElement('div');
-  wrap.className = 'vs-screen';
+  wrap.className = 'vs2';
+  wrap.style.setProperty('--enemy', enemyColor);
   wrap.innerHTML = `
-    <div class="vs-card player"><div id="vsPlayerImg"></div><div><small>${tx('Player','プレイヤー')}</small><h2>${playerName}</h2></div><div class="vs-badge">VS</div></div>
-    <div class="vs-card enemy"><div id="vsEnemyImg"></div><div><small>${tx('Opponent','対戦相手')}</small><h2>${enemyName}</h2><p>${enemySub}</p></div><div class="vs-badge">VS</div></div>
-    <div class="vs-center">VS</div>`;
+    <div class="vs2-half left"><div class="vs2-lines"></div><img class="vs2-art" alt=""><div class="vs2-name"><small>${tx('Player','プレイヤー')}</small>${playerName}</div></div>
+    <div class="vs2-half right"><div class="vs2-lines"></div><img class="vs2-art" alt=""><div class="vs2-name"><small>${enemySub||tx('Opponent','対戦相手')}</small>${enemyName}</div></div>
+    <div class="vs2-slash"></div><div class="vs2-vs">VS</div>`;
   layer.append(wrap);
-  document.getElementById('vsPlayerImg').append(imageWithFallback(playerImg, playerName));
-  document.getElementById('vsEnemyImg').append(imageWithFallback(enemyImg, enemyName));
-  setTimeout(()=>{wrap.remove(); done&&done();}, 1150);
+  const [pa, ea] = wrap.querySelectorAll('.vs2-art');
+  pa.src = 'assets/sprites/clean/fullbody/amy.png'; pa.onerror = ()=>{ pa.onerror = null; pa.src = playerImg; };
+  ea.src = enemyArt || enemyImg; ea.onerror = ()=>{ ea.onerror = null; ea.src = enemyImg; };
+  let ended = false;
+  const end = ()=>{ if(ended) return; ended = true; wrap.classList.add('out'); setTimeout(()=>{ wrap.remove(); done&&done(); }, 380); };
+  setTimeout(()=>{ wrap.classList.add('slam'); screenShake(); try{ AudioManager.playSfx('attack'); }catch(e){} }, 780);
+  setTimeout(end, 2300);
+  wrap.addEventListener('click', end);
+}
+
+// Friend cut-in: a blue band; the friend slides in from the left and out to the right.
+export function playSupportCutin({name, art, title, line=''}, done){
+  const wrap = document.createElement('div');
+  wrap.className = 'support-cutin';
+  wrap.innerHTML = `<div class="sc2-band"><div class="sc2-lines"></div><img class="sc2-art" alt=""><div class="sc2-text"><small>${title}</small><b>${name}</b>${line?`<span>${line}</span>`:''}</div></div>`;
+  wrap.querySelector('.sc2-art').src = art;
+  fx().append(wrap);
+  try{ AudioManager.playSfx('levelup'); }catch(e){}
+  setTimeout(()=>{ wrap.remove(); done&&done(); }, line ? 1700 : 1350);
 }
 
 export function playSupportSummon(name, done){

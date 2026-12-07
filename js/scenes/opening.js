@@ -5,6 +5,7 @@ import {showLoveLoopNameInput} from './loveloopSetup.js';
 import {startBattle} from '../battle/battleEngine.js';
 import {AudioManager} from '../audioManager.js';
 import {state} from '../state.js';
+import {playOpeningCinematic} from './openingCinematic.js';
 
 export function startOpening(){
   // Standard story always begins on Day 0 at 6:00 PM.
@@ -15,7 +16,8 @@ export function startOpening(){
   setBackground('apartmentEvening');
   state.screen = 'opening';
   const layer = document.getElementById('screenLayer'); if(layer) layer.innerHTML = '';
-  playScene(OPENING_PRE_SETUP, {onComplete:showLoveLoopNameInput, skippable:true});
+  if(!playOpeningCinematic('pre', OPENING_PRE_SETUP, showLoveLoopNameInput))
+    playScene(OPENING_PRE_SETUP, {onComplete:showLoveLoopNameInput, skippable:true});
 }
 
 export function continueAfterLoveLoopSetup(){
@@ -26,5 +28,7 @@ export function continueAfterLoveLoopSetup(){
   state.time = 'Night';
   AudioManager.playSceneMusic('prologue');
   setBackground('loveLoop');
-  playScene(OPENING_AFTER_SETUP, {onComplete:()=>startBattle('two_am'), skippable:true});
+  const layer = document.getElementById('screenLayer'); if(layer) layer.innerHTML = '';
+  if(!playOpeningCinematic('after', OPENING_AFTER_SETUP, ()=>startBattle('two_am')))
+    playScene(OPENING_AFTER_SETUP, {onComplete:()=>startBattle('two_am'), skippable:true});
 }

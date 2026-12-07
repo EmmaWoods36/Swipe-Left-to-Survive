@@ -115,7 +115,9 @@ export function startBattleRaw(id){
     playerName:'Amy', enemyName:state.lang==='ja'?enemy.jaName:enemy.name,
     enemySub:state.lang==='ja'?enemy.jaClassName:enemy.className,
     playerImg:Asset.portraits.amy,
-    enemyImg:enemyPortrait(enemy)
+    enemyImg:enemyPortrait(enemy),
+    enemyArt:`assets/sprites/clean/talk/${enemy.id}.png`,
+    enemyColor: (enemy.id==='algorithm'||enemy.id==='pattern') ? '#a14dff' : '#ff3f6c'
   }, ()=>renderBattle());
 }
 
@@ -182,7 +184,17 @@ function setAmyActions(){
 }
 
 function setSupportActions(){
-  const actions = supportMenu().map(x=>({label:x.label,onClick:()=>useSupport(x.id,state.battle, afterAmyAction)}));
+  const actions = supportMenu().map(x=>({label:x.label,onClick:()=>{
+    const b = state.battle; if(!b) return;
+    setActions([]);
+    useSupport(x.id, b, ok=>{
+      if(!state.battle) return;
+      if(ok === false) return setSupportActions();      // meter too low: stay on the menu
+      updateBattleUi();
+      if(b.enemyHp <= 0) return winBattle();           // a friend's hit can finish the fight
+      afterAmyAction();
+    });
+  }}));
   actions.push({label:tx('Back','戻る'), onClick:setAmyActions, className:'wide'});
   setActions(actions);
 }
