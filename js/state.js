@@ -116,6 +116,7 @@ export function sleepUntilMorning() {
   state.amyHp = state.amyMaxHp;
   state.stamina = 100;
   state.peace = Math.min(100, (state.peace || 50) + 20);
+  state.delusion = Math.max(0, (state.delusion || 0) - 50);
   state.time = getClockPeriod();
   return true;
 }

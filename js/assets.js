@@ -77,7 +77,7 @@ export const Asset = {
     dark_humor: ['assets/characters/villains/derrick_dark_humor_headshot.png'],
     old_young: ['assets/characters/villains/victor_old_young_girl_headshot.png'],
     lucien_reservation_mirage: ['assets/characters/villains/lucien_reservation_mirage_card.png'],
-    roman_industry_mystery: ['assets/characters/villains/roman_vega_industry_mystery_card.png'],
+    roman_industry_mystery: ['assets/sprites/clean/talk/roman_industry_mystery.png'],
     nico_boundary_pusher: ['assets/characters/villains/boundary_pusher_headshot.png'],
     blake_disruptor: ['assets/characters/villains/blake_sterling_profile.png'],
     julian_softboi_savior: ['assets/characters/villains/julian_cross_softboi_fullbody.png'],

@@ -63,7 +63,7 @@ export function useSupport(id, battle, done){
     if(battle.enemy.id === 'algorithm') damage = 6;
     if(id === 'chloe') state.redFlagData += 1;
     if(id === 'min') state.clarity = clamp(state.clarity + 12);
-    if(id === 'malik') state.selfRespect = clamp(state.selfRespect + 12);
+    if(id === 'malik'){ state.selfRespect = clamp(state.selfRespect + 12); state.delusion = Math.max(0, (state.delusion||0) - 20); }
     if(id === 'jade') state.selfRespect = clamp(state.selfRespect + 14);
     if(id === 'mia') state.peace = clamp(state.peace + 10);
     battle.enemyHp = Math.max(0, battle.enemyHp - damage);

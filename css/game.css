@@ -503,3 +503,10 @@ body.stage3d .fighter-row{visibility:hidden}
   .battle-buttons{gap:6px;padding:8px;border-radius:16px}
   .battle-buttons button{font-size:13px;padding:9px 6px;min-height:40px;white-space:normal;line-height:1.15}
 }
+
+.delusion-meter{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;font-weight:800;color:#e9c9ff}
+.delusion-meter div{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.delusion-meter i{display:block;height:100%;background:linear-gradient(90deg,#b07cff,#ff5fc4);transition:width .3s}
+.delusion-meter.danger{color:#ff8fb0}.delusion-meter.danger i{background:linear-gradient(90deg,#ff5f7a,#ff2050);animation:scBeat .6s infinite}
+
+.battle-buttons button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.6)}

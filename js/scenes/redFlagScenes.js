@@ -55,7 +55,7 @@ const PRE_BATTLE_SCENES = {
 
   // === COWORKER ===
   coworker: (onComplete) => {
-    setBackground('battle');
+    setBackground('officeBg');
     return playScene([
       {character:'coworker', speaker:{en:'Coworker',ja:'同僚'}, text:{en:'We have such a connection at work, you know? Nobody gets me like you do.',ja:'職場でこんなに気の合う人いないよね？君みたいにわかってくれる人はいないよ。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'We\'re on the same Slack channel. That\'s not a connection, that\'s a notification.',ja:'同じSlackチャンネルにいるだけ。それは繋がりじゃなくて通知だよ。'}},

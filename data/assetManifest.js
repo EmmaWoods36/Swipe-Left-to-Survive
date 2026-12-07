@@ -353,8 +353,8 @@ export const Manifest = Object.freeze({
     cutin: {
       // MISNAMED — files exist as ivy_special_cutin.png and ivy_vs_cutin.png
       // in Simone's folder. Need rename to simone_special_cutin.png / simone_vs_cutin.png
-      special:        'assets/cutins/red_flag_girls/Simone_Brooks/ivy_special_cutin.png',
-      vs:             'assets/cutins/red_flag_girls/Simone_Brooks/ivy_vs_cutin.png'
+      special:        'assets/cutins/red_flag_girls/Simone_Brooks/simone_special_cutin.png',
+      vs:             'assets/cutins/red_flag_girls/Simone_Brooks/simone_vs_cutin.png'
     },
     vfx: {
       areYouActuallyQueer:'assets/effects/red_flag_girls/Simone_Brooks/simone_fx_01_are_you_actually_queer.png',

@@ -791,7 +791,7 @@ export function setActions(actions){
   const box = document.getElementById('battleButtons');
   if(!box) return;
   box.innerHTML = '';
-  actions.forEach(a => box.append(button(a.label, a.onClick, a.className||'')));
+  actions.forEach(a => { const el = button(a.label, a.onClick, a.className||''); if(a.disabled){ el.disabled = true; el.classList.add('disabled'); } box.append(el); });
 }
 
 export function showMessage(title, body, actions=[]){

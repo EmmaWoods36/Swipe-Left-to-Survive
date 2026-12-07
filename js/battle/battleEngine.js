@@ -104,6 +104,7 @@ export function startBattleRaw(id){
   else if(id === 'pattern') AudioManager.playSceneMusic('pattern_boss');
   else AudioManager.playSceneMusic('battle');
   syncAmyHp();
+  state.delusion = 0;   // delusion is pressure inside one fight; it used to carry over and cause instant losses
   const enemyBars = enemyBarCount(enemy);
   const enemyMaxHp = hpForBars(enemyBars);
   const battle = {
@@ -163,6 +164,11 @@ function updateBattleUi(){
   const b = state.battle; if(!b) return;
   renderHealthBar(document.getElementById('amyHpCard'), {name:'Amy', hp:state.amyHp, maxHp:state.amyMaxHp, bars:state.amyBars});
   renderHealthBar(document.getElementById('enemyHpCard'), {name:state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name, hp:b.enemyHp, maxHp:b.enemyMaxHp, bars:b.enemyBars});
+  const card = document.getElementById('amyHpCard');
+  if(card){
+    const d = Math.round(state.delusion||0);
+    card.insertAdjacentHTML('beforeend', `<div class="delusion-meter${d>=70?' danger':''}" title="${tx('At 100, Amy talks herself into him and the fight is lost.','100になると、エイミーは自分を言いくるめてしまい負けになる。')}"><span>${tx('Delusion','妄想')}</span><div><i style="width:${Math.min(100,d)}%"></i></div><b>${d}</b></div>`);
+  }
   renderHud();
 }
 
@@ -184,7 +190,9 @@ function setAmyActions(){
 }
 
 function setSupportActions(){
-  const actions = supportMenu().map(x=>({label:x.label,onClick:()=>{
+  const low = state.groupChat < 10;
+  if(low) setBattleLog(tx(`Group Chat Meter is ${Math.round(state.groupChat)}/100. Calling a friend needs 10.`,`グルチャゲージは${Math.round(state.groupChat)}/100。友だちを呼ぶには10必要。`));
+  const actions = supportMenu().map(x=>({label:x.label, disabled:low, onClick:()=>{
     const b = state.battle; if(!b) return;
     setActions([]);
     useSupport(x.id, b, ok=>{
@@ -223,12 +231,13 @@ function amyPose(key, ms=900){
 
 function amyAttack(move){
   const b = state.battle; if(!b) return;
+  setActions([]);   // no double actions while a move (or its cut-in) plays
   const perform = ()=>{
     let damage = move.damage;
     if(b.enemy.id === 'pattern' && !b.patternTransformed){
       const floor = Math.ceil(b.enemyMaxHp * .8);
       damage = Math.min(damage, Math.max(0, b.enemyHp - floor));
-      b.patternClarity = Math.min(100, (b.patternClarity||0)+18);
+      b.patternClarity = Math.min(100, (b.patternClarity||0)+25);
       if(b.enemyHp <= floor || damage <= 0){
         setBattleLog(tx('Amy’s attack landed… and The Pattern remembered how to survive it.','エイミーの攻撃は当たった……でも、パターンは生き残り方を覚えていた。'));
       }
@@ -238,6 +247,10 @@ function amyAttack(move){
       return afterAmyAction();
     }
     b.enemyHp = Math.max(0, b.enemyHp - Math.max(0, damage));
+    if(move.name === 'Check Receipts' && (state.delusion||0) > 0){   // receipts are the counter to delusion
+      state.delusion = Math.max(0, state.delusion - 15);
+      setTimeout(()=>popFx(tx('Delusion −15','妄想 −15')), 450);
+    }
     state.selfRespect = clamp(state.selfRespect+2); state.clarity = clamp(state.clarity+1);
     AudioManager.playSfx('attack');
     amyPose(move.name, 950);
@@ -256,6 +269,7 @@ function unlockPatternTransform(){
   state.unlocked.patternTransform = true;
   if(state.battle) state.battle.patternTransformed = true;
   state.amyHp = state.amyMaxHp;
+  state.delusion = 0;   // the transformation is clarity
   setBattleLog(tx('Amy recognizes the feeling. This is not fate. This is The Pattern. Goddess Mode awakens.','エイミーはその感覚に気づく。これは運命じゃない。これはパターン。女神モードが目覚める。'));
   popFx(tx('GODDESS MODE','女神モード'));
   setActions([{label:tx('Transform','変身する'),className:'primary wide',onClick:transformToGoddess}]);
@@ -282,7 +296,7 @@ function setGoddessActions(){
     {label:tx('Name the Pattern','パターンに名前をつける'), onClick:()=>amyAttack({name:tx('Name the Pattern','パターンに名前をつける'),damage:26,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_01_name_the_pattern.png'})},
     {label:tx('Block and Delete','ブロックして削除'), onClick:()=>amyAttack({name:tx('Block and Delete','ブロックして削除'),damage:30,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_06_block_and_delete.png'})},
     {label:tx('That’s Not Love','それは愛じゃない'), onClick:()=>amyAttack({name:tx('That’s Not Love','それは愛じゃない'),damage:34,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_04_thats_not_love.png'})},
-    {label:tx('Choose Myself','自分を選ぶ'), onClick:()=>{ state.amyHp=Math.min(state.amyMaxHp,state.amyHp+20); popFx(tx('Choose Myself','自分を選ぶ'),{vfxPath:[GODDESS_FX+'goddess_amy_fx_05_choose_myself.png']}); updateBattleUi(); afterAmyAction(); }},
+    {label:tx('Choose Myself','自分を選ぶ'), onClick:()=>{ setActions([]); state.amyHp=Math.min(state.amyMaxHp,state.amyHp+20); state.delusion=Math.max(0,(state.delusion||0)-30); popFx(tx('Choose Myself','自分を選ぶ'),{vfxPath:[GODDESS_FX+'goddess_amy_fx_05_choose_myself.png']}); updateBattleUi(); afterAmyAction(); }},
     {label:tx('No More Maybe','もう「たぶん」はいらない'), className:'primary wide', onClick:()=>amyAttack({name:tx('No More Maybe','もう「たぶん」はいらない'),damage:45,type:'special',vfx:GODDESS_FX+'goddess_amy_fx_02_no_more_maybe.png'})}
   ]);
 }
@@ -293,6 +307,9 @@ function afterAmyAction(){
   setTimeout(()=>{ if(state.battle) enemyTurn(); }, 700);
 }
 
+// Enemy delusion values were tuned too high for the 100 cap: bosses could not be beaten.
+const DELUSION_RATE = 0.5;
+
 function enemyTurn(){
   const b=state.battle; if(!b) return;
   const atk = b.enemy.moves[Math.floor(Math.random()*b.enemy.moves.length)];
@@ -300,16 +317,16 @@ function enemyTurn(){
   const run = ()=>{
     let dmg = atk.damage;
     if(b.enemy.id === 'algorithm') dmg += 3;
-    if(b.enemy.id === 'pattern') dmg += b.patternTransformed ? -4 : 7;
+    if(b.enemy.id === 'pattern') dmg += b.patternTransformed ? -4 : 3;
     state.amyHp = Math.max(0, state.amyHp - Math.max(1,dmg));
-    state.delusion = clamp(state.delusion + (atk.delusion||0));
+    state.delusion = clamp(state.delusion + Math.round((atk.delusion||0) * DELUSION_RATE * (b.goddess ? 0.5 : 1)));
     state.peace = clamp(state.peace - Math.floor(dmg/2));
     AudioManager.playSfx('damage');
     const moveName = state.lang==='ja'?(atk.jaName||atk.name):atk.name;
     popFx(moveName); popEnemyVfx(b.enemy.id, atk.name); screenShake(); stage3d.attack('enemy'); setTimeout(()=>amyPose('hurt', 700), 160);
     setBattleLog(atk.text || `${b.enemy.name} attacked.`);
     updateBattleUi();
-    if(state.amyHp<=0 || state.delusion>=100) return gameOver();
+    if(state.amyHp<=0 || state.delusion>=100) return gameOver(state.amyHp>0 ? 'delusion' : 'hp');
     setActions([]);
     setTimeout(()=>{ if(state.battle) (state.battle.goddess ? setGoddessActions() : setAmyActions()); }, 600);
   };
@@ -353,16 +370,16 @@ function winBattle(){
 function showVictoryMessage(name){
   showMessage(tx('Victory','勝利'), tx(`${name} was defeated. Amy gained clarity, receipts, and self-respect.`,`${name}を倒した。エイミーはクラリティ、証拠、自尊心を手に入れた。`), [
     {label:tx('Back to Map','マップへ戻る'), className:'primary', onClick:()=>{ AudioManager.playSceneMusic('city_map'); showMap(onMapHandlers); }},
-    ...(state.defeated.has('normal_fake')?[{label:tx('Give Up on LoveLoop','LoveLoopをやめる'), className:'danger', onClick:()=>startBattle('algorithm')}]:[]),
-    ...(state.defeated.has('algorithm')?[{label:tx('Go to Sleep — Major Cutscene','眠る — 重要なカットシーン'), className:'danger', onClick:()=>startBattle('pattern')}]:[])
+    ...(state.defeated.has('normal_fake') && !state.defeated.has('algorithm')?[{label:tx('Give Up on LoveLoop','LoveLoopをやめる'), className:'danger', onClick:()=>startBattle('algorithm')}]:[]),
+    ...(state.defeated.has('algorithm') && !state.defeated.has('pattern')?[{label:tx('Go to Sleep — Major Cutscene','眠る — 重要なカットシーン'), className:'danger', onClick:()=>startBattle('pattern')}]:[])
   ]);
 }
 
-function gameOver(){
+function gameOver(reason='hp'){
   state.battle = null;
   AudioManager.playSceneMusic('defeat');
   AudioManager.playSfx('damage');
-  showMessage(tx('Match Made in Hell','地獄のマッチ'), tx('Amy needs to regroup. This is not the end; this is a reload with better boundaries.','エイミーは立て直す必要がある。終わりではない。もっと強い境界線でリロードするだけ。'), [
+  showMessage(tx('Match Made in Hell','地獄のマッチ'), (reason==='delusion' ? tx('Delusion hit 100. Amy talked herself into him. ','妄想が100に達した。エイミーは自分を言いくるめてしまった。') : '') + tx('Amy needs to regroup. This is not the end; this is a reload with better boundaries.','エイミーは立て直す必要がある。終わりではない。もっと強い境界線でリロードするだけ。'), [
     {label:tx('Back to Map','マップへ戻る'), onClick:()=>{ AudioManager.playSceneMusic('city_map'); showMap(onMapHandlers); }, className:'primary'}
   ]);
 }
