@@ -6,10 +6,12 @@
 // Big enough to be "oh no", not so big the fight stops making sense.
 // Rule (agreed with Amber): these are BODY heights. Hair, crowns, heels, auras,
 // tendrils and effects add to how big someone looks, never to their body
-// (see EXTRA_CM below). Goddess Amy has the same 5'4" body as Amy.
+// (see EXTRA_CM below). Goddess Amy grows to 9' when she transforms: eye level
+// with The Pattern (an equal), while The Pattern stays the biggest thing she
+// has ever faced.
 export const HEIGHTS_CM = {
   amy: 163,                  // 5'4"
-  goddess_amy: 163,          // same 5'4" body; crown, hair and heels are extras
+  goddess_amy: 274,          // 9'0" once transformed (grows from 5'4" during the transformation)
 
   // friends
   malik: 183, min: 175, jade: 170, chloe: 160, mia: 157,
@@ -35,7 +37,7 @@ export const HEIGHTS_CM = {
 // (the game measures the whole drawing, so these are added on top of the body).
 export const EXTRA_CM = {
   amy: 10,                   // afro
-  goddess_amy: 21,           // afro 10 + crown 4 + heels 7
+  goddess_amy: 35,           // afro + crown + heels, scaled up with her
   pattern: 18                // the halo of chains above its head
 };
 

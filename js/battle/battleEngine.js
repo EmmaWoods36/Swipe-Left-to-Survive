@@ -11,6 +11,7 @@ import {playBossCutscene} from '../scenes/bossScenes.js';
 import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatScene} from '../scenes/redFlagScenes.js';
 import {AudioManager} from '../audioManager.js';
 import {mountStage3D,stage3d} from './stage3d.js';
+import {playBigMove} from './bigMove.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
 
 let onMapHandlers = {};
@@ -263,7 +264,9 @@ function amyAttack(move){
     afterAmyAction();
   };
   if(move.type === 'special') stage3d.special('amy');
-  if(move.type === 'special') playSpecialCutin(move.name,'player',perform, move.vfx||null, getCutinPath('amy')); else perform();
+  const AMY_MOVE_JA = {'Girl, Stand Up!':'立ち上がれ！'};
+  if(move.type === 'special') playBigMove({who: b.goddess ? 'goddess' : 'amy', side:'player', moveName: state.lang==='ja' ? (AMY_MOVE_JA[move.name]||move.name) : move.name, characterName:'Amy', subtitle: tx('Big Move','必殺技')}, perform);
+  else perform();
 }
 
 function unlockPatternTransform(){
@@ -332,7 +335,9 @@ function enemyTurn(){
     setTimeout(()=>{ if(state.battle) (state.battle.goddess ? setGoddessActions() : setAmyActions()); }, 600);
   };
   if(atk.type==='special') stage3d.special('enemy');
-  if(atk.type==='special') playSpecialCutin(state.lang==='ja'?(atk.jaName||atk.name):atk.name,'enemy',run, atk.fx||null, getCutinPath(b.enemy.id)); else run();
+  if(atk.type==='special') playBigMove({who: b.enemy.id, side:'enemy', moveName: state.lang==='ja'?(atk.jaName||atk.name):atk.name,
+    characterName: state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name, subtitle: state.lang==='ja'?(b.enemy.jaClassName||b.enemy.className):b.enemy.className}, run);
+  else run();
 }
 
 function winBattle(){

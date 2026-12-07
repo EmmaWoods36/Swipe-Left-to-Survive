@@ -122,10 +122,11 @@ function fitCard(f, url){
     if(!f.ref && !goddess) f.ref = {w: img.width, h: img.height, wpp};
   }
   const h = img.height * wpp, w = img.width * wpp;
+  if(goddess && f.card.userData.h && !f.grown){ f.sizeK = Math.min(1, (f.card.userData.h * 0.9) / h); f.grown = true; f.baseX = AMY_X - 0.45; }   // she grows into it
   for(const m of [f.card, f.rim]){ m.material.map = t; m.material.needsUpdate = true; }
   f.card.userData.w = w; f.card.userData.h = h;
   const feet = -(1 - fig.bottom) * h;          // put the lowest visible pixel on the floor
-  f.card.position.y = feet; f.rim.position.y = feet;
+  f.feet = feet; f.card.position.y = feet; f.rim.position.y = feet;
 }
 
 export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060', amyHeight=1.63, enemyHeight=1.75, heavy=false}){
@@ -252,7 +253,10 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         f.group.position.y = Math.sin(t * 0.8) * 0.03;
         if(f.smoke){ const k = 1 + Math.sin(t * 0.9) * 0.06; f.smoke.material.opacity = 0.75 + Math.sin(t * 0.9) * 0.2; f.smoke.scale.x = f.heightM * UNITS * 1.5 * k; }
       }
-      const W = f.card.userData.w || 0.001, H = f.card.userData.h || 0.001;
+      if(f.sizeK !== undefined && f.sizeK < 1){ f.sizeK = Math.min(1, f.sizeK + (1 - f.sizeK) * (1 - Math.pow(0.05, dt)) + dt * 0.02); }
+      const K = f.sizeK ?? 1;
+      if(f.feet !== undefined){ f.card.position.y = f.feet * K; f.rim.position.y = f.feet * K; }
+      const W = (f.card.userData.w || 0.001) * K, H = (f.card.userData.h || 0.001) * K;
       f.card.scale.set(W, H * breathe, 1);
       f.rim.scale.set(W * 1.035, H * breathe * 1.02, 1);
       f.rim.rotation.y = f.card.rotation.y; f.rim.rotation.z = f.card.rotation.z;
