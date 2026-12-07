@@ -5,10 +5,34 @@ import * as THREE from '../vendor/three.module.min.js';
 
 let S = null; // active stage
 
-const FIGURE_H = 1.9;                // world-space height of a standing character
-const AMY_FIG_RATIO = 0.84;          // Amy's crop: figure fills 84% of the image height
-const ENEMY_FIG_RATIO = 0.94;        // clean battle sprites: figure fills 94%
+import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
+
+// One real-world scale for everyone: world units per metre (Amy, 1.63 m, stands 1.9 units tall).
+const UNITS = 1.9 / 1.73;   // Amy's drawing (163 cm + hair) stays 1.9 units tall, as before
+const FIGURE_H = 1.9;                // Amy's height in world units
 const AMY_X = -1.55, ENEMY_X = 1.55;
+
+// Where the figure actually is inside an image (art has different padding):
+// top and bottom of the visible pixels, as fractions of the image height.
+const figCache = new Map();
+function measureFigure(img){
+  const key = img.src || img.currentSrc;
+  if(figCache.has(key)) return figCache.get(key);
+  let res = {top: 0.03, bottom: 0.985};
+  try{
+    const H = 200, W = Math.max(1, Math.round(H * img.width / img.height));
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(img, 0, 0, W, H);
+    const a = g.getImageData(0, 0, W, H).data;
+    const rowHas = y => { let n = 0; for(let x = 0; x < W; x++) if(a[(y * W + x) * 4 + 3] > 60 && ++n > 1) return true; return false; };
+    let top = 0, bottom = H - 1;
+    while(top < H && !rowHas(top)) top++;
+    while(bottom > top && !rowHas(bottom)) bottom--;
+    if(bottom > top) res = {top: top / H, bottom: (bottom + 1) / H};
+  }catch(e){}
+  figCache.set(key, res);
+  return res;
+}
 
 const loader = new THREE.TextureLoader();
 const texCache = new Map();
@@ -78,7 +102,7 @@ function makeFighter(scene, side, color){
   group.add(rim);
   const light = new THREE.PointLight(new THREE.Color(color), 6, 4.5, 1.6);
   light.position.set(0, 1.2, 0.8); group.add(light);
-  return {group, card, rim, glow, light, src: null, pending: null, side, baseX: group.position.x, lunge: 0, flash: 0, knock: 0};
+  return {group, card, rim, glow, light, shadow, src: null, pending: null, side, baseX: group.position.x, lunge: 0, flash: 0, knock: 0};
 }
 
 function fitCard(f, url){
@@ -86,14 +110,27 @@ function fitCard(f, url){
   const img = t.image;
   if(!img || !img.width){ f.pending = url; return; }
   f.pending = null;
-  const ratio = url.includes('/clean/amy/amy_') ? AMY_FIG_RATIO : url.includes('goddess') ? 0.8 : ENEMY_FIG_RATIO;
-  const h = FIGURE_H / ratio * (f.scaleMul || 1), w = h * img.width / img.height;
+  const fig = measureFigure(img);
+  const goddess = url.includes('goddess');
+  // Poses drawn on the same canvas as the character's standing art keep its scale,
+  // so a crouch is shorter and a high kick taller. Other art is fitted to the height.
+  let wpp;
+  if(f.ref && !goddess && f.ref.w === img.width && f.ref.h === img.height) wpp = f.ref.wpp;
+  else{
+    const metres = goddess ? heightCm('goddess_amy') / 100 : f.heightM;
+    wpp = metres * UNITS / Math.max(0.2, (fig.bottom - fig.top) * img.height);
+    if(!f.ref && !goddess) f.ref = {w: img.width, h: img.height, wpp};
+  }
+  const h = img.height * wpp, w = img.width * wpp;
   for(const m of [f.card, f.rim]){ m.material.map = t; m.material.needsUpdate = true; }
   f.card.userData.w = w; f.card.userData.h = h;
-  f.card.position.y = -h * 0.012; f.rim.position.y = -h * 0.012;
+  const feet = -(1 - fig.bottom) * h;          // put the lowest visible pixel on the floor
+  f.card.position.y = feet; f.rim.position.y = feet;
 }
 
-export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060', enemyScale=1}){
+export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060', amyHeight=1.63, enemyHeight=1.75}){
+  const tallest = Math.max(amyHeight, enemyHeight) * UNITS;   // world units
+  const giant = enemyHeight > 2.1;
   disposeStage3D();
   let renderer;
   try{
@@ -142,7 +179,14 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
 
   const amy = makeFighter(scene, 'amy', '#ff7cc7');
   const enemy = makeFighter(scene, 'enemy', enemyColor);
-  enemy.scaleMul = enemyScale;
+  amy.heightM = amyHeight; enemy.heightM = enemyHeight;
+  if(giant){
+    // big bosses stand further right, cast a bigger shadow and glow, and light up higher
+    enemy.baseX = enemy.group.position.x = ENEMY_X + (enemyHeight - 1.75) * 0.32;
+    const k = enemyHeight / 1.75;
+    enemy.shadow.scale.set(k * 0.9, k * 0.9, 1); enemy.glow.scale.set(k, k, 1);
+    enemy.light.position.y = 1.2 * k; enemy.light.distance = 4.5 * k;
+  }
 
   // burst particles for hits
   const bursts = [];
@@ -167,10 +211,14 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     camera.fov = camera.aspect < 1.2 ? 50 : 38;
     camera.updateProjectionMatrix();
     const halfTan = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
-    cam.base.z = Math.max(7.4, (portrait ? 2.15 : 2.35) / halfTan);
+    const vTan = Math.tan(camera.fov * Math.PI / 360);
+    const reach = giant ? (ENEMY_X + (enemyHeight - 1.75) * 0.32 + tallest * 0.36) : 2.35;   // how far right the frame must reach
+    cam.base.z = Math.max(7.4, (portrait ? Math.min(reach, 2.6) - 0.2 : reach) / halfTan);
+    if(giant && !portrait) cam.base.z = Math.max(cam.base.z, (tallest * 0.62) / vTan);         // fit the giant's height
     // on phones the action panel covers the bottom of the stage, so aim lower to lift the fighters up
-    cam.base.y = portrait ? 1.0 : 1.55;
-    cam.look.y = portrait ? 0.05 : 1.05;
+    // giants: low camera looking up at them, so they loom
+    cam.base.y = giant ? (portrait ? 0.7 : 0.9) : (portrait ? 1.0 : 1.55);
+    cam.look.y = giant ? (portrait ? tallest * 0.22 : tallest * 0.44) : (portrait ? 0.05 : 1.05);
   }
   resize();
   const ro = new ResizeObserver(resize); ro.observe(stage);
@@ -244,8 +292,13 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), mat);
     const glowMat = new THREE.MeshBasicMaterial({map: t, color: new THREE.Color(color), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending});
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), glowMat);
-    let H = FIGURE_H / ENEMY_FIG_RATIO, W = H * 0.6;
-    const place = ()=>{ const img = t.image; if(!img || !img.width) return false; W = H * img.width / img.height; m.scale.set(W, H, 1); glow.scale.set(W * 1.14, H * 1.07, 1); return true; };
+    const friendId = (url.match(/\/([a-z_]+)\.png$/) || [])[1];
+    let H = FIGURE_H, W = H * 0.6, feet = 0;
+    const place = ()=>{ const img = t.image; if(!img || !img.width) return false;
+      const fig = measureFigure(img);
+      const wpp = drawnHeightCm(friendId) / 100 * UNITS / ((fig.bottom - fig.top) * img.height);
+      H = img.height * wpp; W = img.width * wpp; feet = -(1 - fig.bottom) * H;
+      m.scale.set(W, H, 1); glow.scale.set(W * 1.14, H * 1.07, 1); return true; };
     if(!place()) setTimeout(place, 150);
     const cx = portrait ? AMY_X - 0.75 : AMY_X - 1.25, cz = portrait ? -1.4 : -0.35;
     m.position.set(cx, -0.6, cz); m.renderOrder = 2; glow.position.set(cx, -0.65, cz - 0.02); glow.renderOrder = 1;
@@ -262,7 +315,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       seeds.push({th: Math.random() * Math.PI * 2, r: Math.random(), y: Math.random() * 2.4, v: 1.1 + Math.random() * 1.5, w: (1.4 + Math.random() * 1.8) * (Math.random() < 0.5 ? -1 : 1), s: 0.18 + Math.random() * 0.22});
     }
     scene.add(flames); const pts = flames;
-    extras.push({m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1});
+    extras.push({feet: ()=>feet, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1});
     cam.focusTarget = AMY_X * 0.45; cam.zoomTarget = 1.0;
     setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, 1700);
   }
@@ -292,7 +345,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       const vis = Math.min(Math.min(1, e.life / 0.35), Math.max(0, (e.dur - e.life) / 0.45));
       let dx = 0;
       if(e.strike >= 0){ e.strike += dt / 0.55; dx = Math.sin(Math.min(1, e.strike) * Math.PI) * (ENEMY_X - e.cx - 1.6); if(e.strike >= 1) e.strike = -1; }
-      const bob = Math.sin(e.life * 3) * 0.03, rise = -0.6 + Math.min(1, e.life / 0.5) * 0.6;
+      const bob = Math.sin(e.life * 3) * 0.03, rise = -0.6 + Math.min(1, e.life / 0.5) * 0.6 + e.feet();
       e.m.material.opacity = vis; e.m.position.set(e.cx + dx, rise + bob, e.cz);
       const flick = 0.55 + Math.sin(e.life * 23) * 0.12 + Math.sin(e.life * 37) * 0.08;
       e.glow.material.opacity = vis * flick; e.glow.position.set(e.cx + dx, rise + bob - 0.05, e.cz - 0.02);
