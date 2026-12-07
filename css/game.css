@@ -510,3 +510,22 @@ body.stage3d .fighter-row{visibility:hidden}
 .delusion-meter.danger{color:#ff8fb0}.delusion-meter.danger i{background:linear-gradient(90deg,#ff5f7a,#ff2050);animation:scBeat .6s infinite}
 
 .battle-buttons button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.6)}
+
+/* ---------- map fills the map screen; phones swipe sideways ---------- */
+.map-scroller{position:absolute;inset:0;z-index:8;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x}
+.map-scroller::-webkit-scrollbar{display:none}
+.map-scroller.pans{cursor:grab}
+.map-scroller .city-map-pins{position:absolute;inset:auto}
+.map-scroller .city-map-art{object-fit:fill}
+.map-pan-hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:11;padding:8px 16px;border-radius:999px;background:rgba(18,8,27,.82);border:1px solid rgba(255,124,199,.45);color:#fff;font-size:13px;pointer-events:none;animation:mapHint 3.2s ease forwards}
+@keyframes mapHint{0%,80%{opacity:1}100%{opacity:0}}
+@media (max-width:820px){ .map-pin .pin-label{font-size:11px;padding:2px 7px} .map-pin .pin-teardrop svg{width:22px;height:29px} }
+/* landscape phones: one-line header */
+@media (max-height:500px) and (orientation:landscape){
+  .app-shell{grid-template-rows:auto 1fr;grid-template-columns:minmax(0,1fr)}
+  .top-bar{padding:4px 10px;gap:8px;min-width:0}
+  .brand-mark{width:26px;height:26px;font-size:16px;border-radius:9px}
+  .brand h1{font-size:14px;white-space:nowrap}.brand small{display:none}
+  .hud{flex-wrap:nowrap;overflow-x:auto;min-width:0;flex:1 1 auto;width:0;justify-content:flex-end;scrollbar-width:none}
+  .hud>*{flex:none}
+}

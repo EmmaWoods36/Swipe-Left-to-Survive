@@ -161,35 +161,50 @@ export function showMap(options={}){
   mapImage.alt = tx('City map','街のマップ');
   mapImage.src = mapBg;
   mapWrap.append(mapImage);
-  // Position the pin overlay to match the displayed map image bounds
+  // The map fills the whole map screen (no letterbox bars). When the screen is
+  // narrower than the map (phones in portrait), the map is full height and you
+  // swipe sideways to pan; when it is wider, the top and bottom are trimmed,
+  // keeping every pin on screen.
+  const scroller = document.createElement('div');
+  scroller.className = 'map-scroller';
+  let firstFit = true;
   function fitPinOverlay() {
     const stage = document.querySelector('.stage');
     if (!stage) return;
-    const sw = stage.clientWidth;
-    const sh = stage.clientHeight;
-    const imgRatio = mapImage.naturalWidth ? mapImage.naturalWidth / mapImage.naturalHeight : 16 / 9;
-    const stageRatio = sw / sh;
-    let mapW, mapH, mapX, mapY;
-    if (stageRatio > imgRatio) {
-      // Stage is wider than image; image is height-limited
-      mapH = sh;
-      mapW = sh * imgRatio;
-      mapX = (sw - mapW) / 2;
-      mapY = 0;
-    } else {
-      // Stage is taller than image; image is width-limited
-      mapW = sw;
-      mapH = sw / imgRatio;
-      mapX = 0;
-      mapY = (sh - mapH) / 2;
-    }
-    mapWrap.style.left = mapX + 'px';
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    const iw = mapImage.naturalWidth || 16, ih = mapImage.naturalHeight || 9;
+    const scale = Math.max(sw / iw, sh / ih);
+    const mapW = iw * scale, mapH = ih * scale;
+    let mapY = (sh - mapH) / 2;
+    // pins sit between 20% and 90% of the map's height: keep that band visible
+    mapY = Math.max(-mapH * 0.2, Math.min(sh - mapH * 0.9, mapY));   // top pins (~20%) and bottom pins (~90%) on screen
+    mapY = Math.max(sh - mapH, Math.min(0, mapY));                    // never show past the map's edges
+    mapWrap.style.left = '0px';
     mapWrap.style.top = mapY + 'px';
     mapWrap.style.right = 'auto';
     mapWrap.style.bottom = 'auto';
     mapWrap.style.width = mapW + 'px';
     mapWrap.style.height = mapH + 'px';
+    const pans = mapW > sw + 40;   // only phones in portrait really need to pan
+    scroller.classList.toggle('pans', pans);
+    if (firstFit && mapImage.naturalWidth) {
+      firstFit = false;
+      // start with Amy's apartment comfortably in view
+      scroller.scrollLeft = Math.max(0, Math.min(mapW - sw, mapW * 0.35 - sw * 0.4));
+      if (pans) {
+        const hint = document.createElement('div');
+        hint.className = 'map-pan-hint';
+        hint.textContent = tx('Swipe to explore ⟷', 'スワイプで移動 ⟷');
+        screenLayer().append(hint);
+        setTimeout(() => hint.remove(), 3200);
+      }
+    }
   }
+  // mouse drag to pan (touch already scrolls natively)
+  let drag = null;
+  scroller.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && scroller.classList.contains('pans')) drag = {x: e.clientX, left: scroller.scrollLeft}; });
+  window.addEventListener('pointermove', e => { if (drag) scroller.scrollLeft = drag.left - (e.clientX - drag.x); });
+  window.addEventListener('pointerup', () => { drag = null; });
   mapImage.onload = fitPinOverlay;
   fitPinOverlay();
   // Recalculate on resize
@@ -228,7 +243,8 @@ export function showMap(options={}){
     pinEl.onclick = action;
     mapWrap.append(pinEl);
   });
-  screenLayer().append(mapWrap);
+  scroller.append(mapWrap);
+  screenLayer().append(scroller);
   renderHud();
 }
 
