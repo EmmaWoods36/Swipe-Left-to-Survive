@@ -17,36 +17,29 @@ let onMapHandlers = {};
 // have dedicated standing/full-body combat sprites in the repository; route those
 // here instead of stretching their profile headshots into the fighter slot.
 const VERIFIED_BATTLE_SPRITES = Object.freeze({
-  dark_humor: ['assets/sprites/enemies/red_flag_guys/dark_humor_guy/dark_humor_guy_derrick_normal_standing.png'],
-  normal_fake: ['assets/sprites/enemies/red_flag_guys/normal_fake/guy_who_seems_normal_evan_normal_standing.png'],
-  love_bomber: ['assets/sprites/enemies/red_flag_guys/love_bomber/adrian_vale_battle_standing.png'],
-  lucien_reservation_mirage: [
-    'assets/characters/villains/lucien_moreau_battle_standing.png',
-    'assets/characters/villains/lucien_moreau_standing_phone.png',
-    'assets/characters/villains/lucien_moreau_fullbody.png'
-  ],
-  blake_disruptor: ['assets/characters/villains/blake_sterling_standing_tablet.png'],
-  julian_softboi_savior: [
-    'assets/characters/villains/julian_cross_standing_book.png',
-    'assets/characters/villains/julian_cross_softboi_fullbody.png'
-  ],
-  nico_boundary_pusher: ['assets/characters/villains/nico_hart_battle_standing.png'],
-  ivy_mercer: ['assets/characters/villains/girl_red_flags/ivy_mercer_battle_standing.png'],
-  simone_brooks: ['assets/sprites/enemies/red_flag_girls/Simone_Brooks/simone_neutral_standing.png'],
-  camila_reyes: ['assets/sprites/enemies/red_flag_girls/Camila_Reyes/camila_neutral_standing.png'],
-  // Standing sprites picked by hand from each enemy's sprite folder (the profile headshots were filling the fighter slot)
-  two_am: ['assets/sprites/enemies/red_flag_guys/two_am/jay_2am_summoner_FE9C0592.png'],
-  preference: ['assets/sprites/enemies/red_flag_guys/preference_paladin/connor_preference_77400485.png'],
-  coworker: ['assets/sprites/enemies/red_flag_guys/coworker/coworker_4E5C4890.png'],
-  house_date: ['assets/sprites/enemies/red_flag_guys/house_date/terrence_house_date_943016B7.png'],
-  demon: ['assets/sprites/enemies/red_flag_guys/demon/dante_demon_fighter_7921664B.png'],
-  broke_dreamer: ['assets/sprites/enemies/red_flag_guys/broke_dreamer/joey_broke_dreamer_51D18BC4.png'],
-  millionaire: ['assets/sprites/enemies/red_flag_guys/millionaire/marquis_millionaire_2378372E.png'],
-  body_bag: ['assets/sprites/enemies/red_flag_guys/body_bag/reggie_body_bag_7AEFAC2A.png'],
-  old_young: ['assets/sprites/enemies/red_flag_guys/old_young/victor_young_F2B9995E.png'],
-  roman_industry_mystery: ['assets/sprites/enemies/red_flag_guys/roman_vega/roman_vega_F0C64DF4.png'],
-  algorithm: ['assets/sprites/enemies/bosses/the_algorithm/algorithm_idle.png'],
-  pattern: ['assets/sprites/enemies/bosses/the_pattern/pattern_idle.png'],
+  // Cleaned full-body sprites: transparent, one scale, feet on the same floor line (assets/sprites/clean/battle)
+  algorithm: ['assets/sprites/clean/battle/algorithm.png'],
+  blake_disruptor: ['assets/sprites/clean/battle/blake_disruptor.png'],
+  body_bag: ['assets/sprites/clean/battle/body_bag.png'],
+  broke_dreamer: ['assets/sprites/clean/battle/broke_dreamer.png'],
+  camila_reyes: ['assets/sprites/clean/battle/camila_reyes.png'],
+  coworker: ['assets/sprites/clean/battle/coworker.png'],
+  dark_humor: ['assets/sprites/clean/battle/dark_humor.png'],
+  demon: ['assets/sprites/clean/battle/demon.png'],
+  house_date: ['assets/sprites/clean/battle/house_date.png'],
+  ivy_mercer: ['assets/sprites/clean/battle/ivy_mercer.png'],
+  julian_softboi_savior: ['assets/sprites/clean/battle/julian_softboi_savior.png'],
+  love_bomber: ['assets/sprites/clean/battle/love_bomber.png'],
+  lucien_reservation_mirage: ['assets/sprites/clean/battle/lucien_reservation_mirage.png'],
+  millionaire: ['assets/sprites/clean/battle/millionaire.png'],
+  nico_boundary_pusher: ['assets/sprites/clean/battle/nico_boundary_pusher.png'],
+  normal_fake: ['assets/sprites/clean/battle/normal_fake.png'],
+  old_young: ['assets/sprites/clean/battle/old_young.png'],
+  pattern: ['assets/sprites/clean/battle/pattern.png'],
+  preference: ['assets/sprites/clean/battle/preference.png'],
+  roman_industry_mystery: ['assets/sprites/clean/battle/roman_industry_mystery.png'],
+  simone_brooks: ['assets/sprites/clean/battle/simone_brooks.png'],
+  two_am: ['assets/sprites/clean/battle/two_am.png'],
 });
 
 function enemyPortrait(enemy){
@@ -136,7 +129,7 @@ export function startGreenFlagBattle(id){
 
 function renderBattle({green=false}={}){
   const b = state.battle; if(!b) return;
-  clearStage(); setBackground(b.enemy.bg || 'battle'); state.screen = 'battle';
+  clearStage(); setBackground(b.enemy.bg || 'battle'); state.screen = 'battle'; document.body.classList.add('in-battle');
   const name = state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name;
   document.getElementById('screenLayer').innerHTML = `
     <div class="battle-layout">
@@ -151,6 +144,7 @@ function renderBattle({green=false}={}){
       </div>
     </div>`;
   document.getElementById('amyFighter').append(imageWithFallback(Asset.sprites.amy.idle, 'Amy'));
+  document.getElementById('enemyFighter').classList.add(b.type==='greenFlag'?'green':'villain');
   document.getElementById('enemyFighter').append(imageWithFallback(enemyBattleSprite(b.enemy), name));
   setBattleLog(green ? tx('Green flag encounter. This is not a trauma boss rush.','グリーンフラッグ遭遇。これはトラウマボスラッシュではない。') : tx(`${name} appeared.`,`${name}が現れた。`));
   updateBattleUi();

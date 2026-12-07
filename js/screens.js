@@ -55,6 +55,7 @@ const dialogueLayer = () => document.getElementById('dialogueLayer');
 
 export function clearStage(){
   stopDialogue();
+  document.body.classList.remove('in-battle');
   // Remove any leftover map resize listener before wiping the screen
   if(state._mapResizeHandler){
     window.removeEventListener('resize', state._mapResizeHandler);

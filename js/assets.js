@@ -89,16 +89,16 @@ export const Asset = {
   },
   sprites: {
     amy: {
-      idle: ['assets/sprites/amy/amy_idle.png','assets/characters/main/amy_headshot.png'],
-      punch: ['assets/sprites/amy/amy_punch.png'],
-      kick: ['assets/sprites/amy/amy_high_kick.png'],
-      special: ['assets/sprites/amy/amy_special_flag_beam.png','assets/sprites/amy/amy_ultimate_girl_stand_up.png'],
-      hurt: ['assets/sprites/amy/amy_hurt.png'],
-      victory: ['assets/sprites/amy/amy_victory.png']
+      idle: ['assets/sprites/clean/amy/amy_idle.png','assets/sprites/amy/amy_idle.png','assets/characters/main/amy_headshot.png'],
+      punch: ['assets/sprites/clean/amy/amy_punch.png','assets/sprites/amy/amy_punch.png'],
+      kick: ['assets/sprites/clean/amy/amy_high_kick.png','assets/sprites/amy/amy_high_kick.png'],
+      special: ['assets/sprites/clean/amy/amy_special_flag_beam.png','assets/sprites/amy/amy_special_flag_beam.png','assets/sprites/clean/amy/amy_ultimate_girl_stand_up.png','assets/sprites/amy/amy_ultimate_girl_stand_up.png'],
+      hurt: ['assets/sprites/clean/amy/amy_hurt.png','assets/sprites/amy/amy_hurt.png'],
+      victory: ['assets/sprites/clean/amy/amy_victory.png','assets/sprites/amy/amy_victory.png']
     }
   },
   cutins: {
-    amy: ['assets/sprites/amy/amy_ultimate_girl_stand_up.png','assets/characters/main/amy_headshot.png'],
+    amy: ['assets/sprites/clean/amy/amy_ultimate_girl_stand_up.png','assets/sprites/amy/amy_ultimate_girl_stand_up.png','assets/characters/main/amy_headshot.png'],
     support: ['assets/cutins/bosses/algorithm/digital_reaper_of_hearts.png','assets/cutins/bosses/pattern/dark_heart_of_chains_and_smoke.png'],
     algorithm: ['assets/cutins/bosses/algorithm/digital_reaper_of_hearts.png','assets/cutins/bosses/algorithm/neon_rogue_with_digital_heart_attack.png'],
     pattern: ['assets/cutins/bosses/pattern/dark_heart_of_chains_and_smoke.png','assets/cutins/bosses/pattern/shadowed_figure_with_glowing_chains_and_spirits.png'],
