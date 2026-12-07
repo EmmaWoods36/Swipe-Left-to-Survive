@@ -91,7 +91,7 @@ function shake(root, power = 14, ms = 500){
 }
 function flash(root, color = '#fff', ms = 450){
   const f = document.createElement('div'); f.className = 'cine-flash'; f.style.background = color; root.append(f);
-  animate(f, [{opacity: 0.95}, {opacity: 0}], ms).onfinish = () => f.remove();
+  animate(f, [{opacity: 0.6}, {opacity: 0}], ms).onfinish = () => f.remove();
 }
 function rgbSplit(img, ms = 600){
   animate(img, [
