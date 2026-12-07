@@ -424,6 +424,8 @@ export function hasPreBattleScene(id){
 export function playPreBattleScene(id, onComplete){
   const scene = PRE_BATTLE_SCENES[id];
   if(!scene) return onComplete();
+  const layer = document.getElementById('screenLayer'); if(layer) layer.innerHTML = '';
+  const fighters = document.getElementById('spriteLayer'); if(fighters) fighters.innerHTML = '';
   scene(onComplete);
 }
 
@@ -434,5 +436,7 @@ export function hasPostDefeatScene(id){
 export function playPostDefeatScene(id, onComplete){
   const scene = POST_DEFEAT_SCENES[id];
   if(!scene) return onComplete();
+  const layer = document.getElementById('screenLayer'); if(layer) layer.innerHTML = '';
+  const fighters = document.getElementById('spriteLayer'); if(fighters) fighters.innerHTML = '';
   scene(onComplete);
 }

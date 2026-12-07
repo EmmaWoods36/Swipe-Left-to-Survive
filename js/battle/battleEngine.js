@@ -33,7 +33,20 @@ const VERIFIED_BATTLE_SPRITES = Object.freeze({
   nico_boundary_pusher: ['assets/characters/villains/nico_hart_battle_standing.png'],
   ivy_mercer: ['assets/characters/villains/girl_red_flags/ivy_mercer_battle_standing.png'],
   simone_brooks: ['assets/sprites/enemies/red_flag_girls/Simone_Brooks/simone_neutral_standing.png'],
-  camila_reyes: ['assets/sprites/enemies/red_flag_girls/Camila_Reyes/camila_neutral_standing.png']
+  camila_reyes: ['assets/sprites/enemies/red_flag_girls/Camila_Reyes/camila_neutral_standing.png'],
+  // Standing sprites picked by hand from each enemy's sprite folder (the profile headshots were filling the fighter slot)
+  two_am: ['assets/sprites/enemies/red_flag_guys/two_am/jay_2am_summoner_FE9C0592.png'],
+  preference: ['assets/sprites/enemies/red_flag_guys/preference_paladin/connor_preference_77400485.png'],
+  coworker: ['assets/sprites/enemies/red_flag_guys/coworker/coworker_4E5C4890.png'],
+  house_date: ['assets/sprites/enemies/red_flag_guys/house_date/terrence_house_date_943016B7.png'],
+  demon: ['assets/sprites/enemies/red_flag_guys/demon/dante_demon_fighter_7921664B.png'],
+  broke_dreamer: ['assets/sprites/enemies/red_flag_guys/broke_dreamer/joey_broke_dreamer_51D18BC4.png'],
+  millionaire: ['assets/sprites/enemies/red_flag_guys/millionaire/marquis_millionaire_2378372E.png'],
+  body_bag: ['assets/sprites/enemies/red_flag_guys/body_bag/reggie_body_bag_7AEFAC2A.png'],
+  old_young: ['assets/sprites/enemies/red_flag_guys/old_young/victor_young_F2B9995E.png'],
+  roman_industry_mystery: ['assets/sprites/enemies/red_flag_guys/roman_vega/roman_vega_F0C64DF4.png'],
+  algorithm: ['assets/sprites/enemies/bosses/the_algorithm/algorithm_idle.png'],
+  pattern: ['assets/sprites/enemies/bosses/the_pattern/pattern_idle.png'],
 });
 
 function enemyPortrait(enemy){
@@ -123,7 +136,7 @@ export function startGreenFlagBattle(id){
 
 function renderBattle({green=false}={}){
   const b = state.battle; if(!b) return;
-  clearStage(); setBackground(b.enemy.bg || 'battle');
+  clearStage(); setBackground(b.enemy.bg || 'battle'); state.screen = 'battle';
   const name = state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name;
   document.getElementById('screenLayer').innerHTML = `
     <div class="battle-layout">

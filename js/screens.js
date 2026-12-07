@@ -111,7 +111,7 @@ export function showTitle({startGame, showMap, showCloset, showPhoto, continueGa
   screenLayer().innerHTML = `
     <div class="center-screen"><section class="panel">
       <h2>${tx('Swipe Left to Survive','マッチング地獄サバイバル')}</h2>
-      <p class="subtitle">${tx('A clean v2 rebuild foundation — no patch lasagna.','v2クリーン再構築版 — パッチ地獄なし。')}</p>
+      <p class="subtitle">${tx('A turn-based dating survival RPG.','ターン制恋愛サバイバルRPG。')}</p>
       <p>${tx('Amy thought she was looking for love. LoveLoop thought she was looking for a boss rush.','エイミーは恋愛くらい普通にできると思っていた。LoveLoopはボスラッシュだと思っていた。')}</p>
       <div id="titleButtons" class="menu-grid"></div>
     </section></div>`;
@@ -765,7 +765,7 @@ export function showRestaurantMenu({foodCourt=false,onReturn=()=>showMap()}={}){
   if(!isLocationOpen('restaurant',state.clockMinutes)){
     showClosedOverlay(tx('Restaurant','レストラン'),formatHours('restaurant'),onReturn);return;
   }
-  state.screen='restaurant'; clearStage(); setLocationBg('restaurant');
+  state.screen='restaurant'; clearStage(); setLocationBg(foodCourt?'foodCourt':'restaurant');
   const back=()=>showRestaurantMenu({foodCourt,onReturn});
   screenLayer().innerHTML=`<div class="center-screen"><section class="panel"><h2>${foodCourt?tx('Food Court','フードコート'):tx('Restaurant','レストラン')}</h2><p>${tx('Good food. A little breathing room.','おいしいごはん。ひと息つける場所。')}</p><div id="restaurantActions" class="menu-grid"></div></section></div>`;
   const g=document.getElementById('restaurantActions');

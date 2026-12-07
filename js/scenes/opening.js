@@ -13,6 +13,8 @@ export function startOpening(){
   state.time = 'Sunset';
   AudioManager.playSceneMusic('prologue');
   setBackground('apartmentEvening');
+  state.screen = 'opening';
+  const layer = document.getElementById('screenLayer'); if(layer) layer.innerHTML = '';
   playScene(OPENING_PRE_SETUP, {onComplete:showLoveLoopNameInput, skippable:true});
 }
 

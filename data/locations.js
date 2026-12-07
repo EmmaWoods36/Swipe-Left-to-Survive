@@ -98,9 +98,13 @@ export const LOCATION_BACKGROUNDS = {
   },
   restaurant: {
     day: 'assets/backgrounds/bg_restaurant_day.png',
-    sunset: 'assets/backgrounds/bg_restaurant_sunset.png',
-    night: 'assets/backgrounds/bg_restaurant_night.png',
-    closed: 'assets/backgrounds/bg_restaurant_closed.png'
+    night: 'assets/backgrounds/bg_restaurant_night.png'
+  },
+  foodCourt: {
+    day: 'assets/backgrounds/bg_food_court_day.png',
+    sunset: 'assets/backgrounds/bg_food_court_sunset.png',
+    night: 'assets/backgrounds/bg_food_court_night.png',
+    closed: 'assets/backgrounds/bg_food_court_closed.png'
   },
   mall: {
     day: 'assets/backgrounds/bg_mall_day.png'

@@ -51,6 +51,7 @@ export function renderHealthBar(target, {name, hp, maxHp, bars}){
     const width = Math.max(0, Math.min(100, fill/HP_PER_BAR*100));
     html.push(`<div class="hp-seg"><div class="hp-fill bar${i}" style="width:${width}%"></div></div>`);
   }
+  if(!target) return; // battle screen already replaced by a story scene
   target.innerHTML = `
     <div class="hp-label"><span>${name}</span><span>${hp}/${maxHp} • ${bars} bars</span></div>
     <div class="segmented">${html.join('')}</div>`;
