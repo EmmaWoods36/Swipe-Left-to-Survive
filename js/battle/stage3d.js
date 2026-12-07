@@ -276,15 +276,6 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   const fighters = {amy, enemy};
   const extras = [];   // summoned friends: {mesh, life, dur}
   // Summoned friend with a blue power-up aura (swirling flame particles + glowing outline)
-  const flameTex = (()=>{          // a teardrop flame: white core, blue body, soft edges
-    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
-    g.save(); g.translate(32, 84); g.scale(1, 1.9);
-    const r = g.createRadialGradient(0, 0, 0, 0, 0, 28);
-    r.addColorStop(0, 'rgba(235,248,255,1)'); r.addColorStop(0.35, 'rgba(120,190,255,0.9)'); r.addColorStop(0.75, 'rgba(40,110,255,0.35)'); r.addColorStop(1, 'rgba(20,60,255,0)');
-    g.fillStyle = r; g.beginPath(); g.moveTo(0, -42); g.bezierCurveTo(20, -18, 26, 6, 0, 22); g.bezierCurveTo(-26, 6, -20, -18, 0, -42); g.fill(); g.restore();
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  })();
-  const flameMat = new THREE.SpriteMaterial({map: flameTex, color: 0x9fd2ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending});
   function summon(url, color='#4aa8ff', dur=4.6){
     for(const e of extras) e.dur = Math.min(e.dur, e.life + 0.4);   // one friend on screen at a time
     const t = tex(url);
@@ -299,7 +290,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       const wpp = drawnHeightCm(friendId) / 100 * UNITS / ((fig.bottom - fig.top) * img.height);
       H = img.height * wpp; W = img.width * wpp; feet = -(1 - fig.bottom) * H;
       m.scale.set(W, H, 1); glow.scale.set(W * 1.14, H * 1.07, 1); return true; };
-    if(!place()) setTimeout(place, 150);
+    let placed = place();
     const cx = portrait ? AMY_X - 0.75 : AMY_X - 1.25, cz = portrait ? -1.4 : -0.35;
     m.position.set(cx, -0.6, cz); m.renderOrder = 2; glow.position.set(cx, -0.65, cz - 0.02); glow.renderOrder = 1;
     scene.add(glow); scene.add(m);
@@ -307,15 +298,25 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     aura.position.set(cx, 1.3, cz - 0.3); scene.add(aura);
     const floorGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({map: radialTexture('rgba(80,170,255,0.9)', 'rgba(0,0,0,0)'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending}));
     floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.set(cx, 0.02, cz); scene.add(floorGlow);
-    // swirling flame tongues (sprites), kept around the body rather than on top of it
-    const flames = new THREE.Group(); const seeds = [];
-    const fm = flameMat.clone(); fm.opacity = 0;
-    for(let i = 0; i < 70; i++){
-      const sp = new THREE.Sprite(fm); sp.renderOrder = 3; flames.add(sp);
-      seeds.push({th: Math.random() * Math.PI * 2, r: Math.random(), y: Math.random() * 2.4, v: 1.1 + Math.random() * 1.5, w: (1.4 + Math.random() * 1.8) * (Math.random() < 0.5 ? -1 : 1), s: 0.18 + Math.random() * 0.22});
+    // swirling ribbons: glowing blue trails that spiral up and around the friend
+    const SEG = 46;                       // points along each trail
+    const swirls = new THREE.Group(); const seeds = [];
+    const ribbonMat = new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide});
+    for(let i = 0; i < 10; i++){
+      const g = new THREE.BufferGeometry();
+      const pos = new Float32Array(SEG * 2 * 3), col = new Float32Array(SEG * 2 * 3), idx = [];
+      for(let j = 0; j < SEG - 1; j++){ const a0 = j * 2; idx.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
+      g.setIndex(idx);
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const mesh = new THREE.Mesh(g, ribbonMat); mesh.frustumCulled = false; mesh.renderOrder = 3;
+      swirls.add(mesh);
+      seeds.push({phase: Math.random() * Math.PI * 2, speed: (2.2 + Math.random() * 1.4) * (i % 2 ? 1 : -1),
+        climb: 0.4 + Math.random() * 0.3, y: i / 10 * 1.3 - 0.15, r: 0.85 + Math.random() * 0.5,
+        width: 0.05 + Math.random() * 0.05, tint: i % 3});
     }
-    scene.add(flames); const pts = flames;
-    extras.push({feet: ()=>feet, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1});
+    scene.add(swirls); const pts = swirls;
+    extras.push({feet: ()=>feet, ensurePlaced: ()=>{ if(!placed) placed = place(); return placed; }, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1});
     cam.focusTarget = AMY_X * 0.45; cam.zoomTarget = 1.0;
     setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, 1700);
   }
@@ -342,6 +343,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   function tickExtras(dt){
     for(let i=extras.length-1;i>=0;i--){
       const e = extras[i]; e.life += dt; const k = e.life / e.dur;
+      if(e.ensurePlaced && !e.ensurePlaced()){ e.m.material.opacity = 0; continue; }   // wait for the art to load
       const vis = Math.min(Math.min(1, e.life / 0.35), Math.max(0, (e.dur - e.life) / 0.45));
       let dx = 0;
       if(e.strike >= 0){ e.strike += dt / 0.55; dx = Math.sin(Math.min(1, e.strike) * Math.PI) * (ENEMY_X - e.cx - 1.6); if(e.strike >= 1) e.strike = -1; }
@@ -351,22 +353,33 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       e.glow.material.opacity = vis * flick; e.glow.position.set(e.cx + dx, rise + bob - 0.05, e.cz - 0.02);
       e.aura.material.opacity = 0.75 * vis * (0.85 + Math.sin(e.life * 6) * 0.15); e.aura.position.x = e.cx + dx;
       e.floorGlow.material.opacity = 0.8 * vis; e.floorGlow.position.x = e.cx + dx;
-      e.pts.children[0].material.opacity = 0.5 * vis;
-      const top = (e.m.scale.y || 2.2) * 0.98, halfW = (e.m.scale.x || 1.4) * 0.28;
+      e.pts.children[0].material.opacity = 0.95 * vis;
+      const top = (e.m.scale.y || 2.2) * 0.95, halfW = (e.m.scale.x || 1.4) * 0.3;
+      const TINTS = [[0.2, 0.55, 1.0], [0.35, 0.75, 1.0], [0.15, 0.4, 1.0]];
       e.seeds.forEach((p, j)=>{
-        p.y += p.v * dt; p.th += p.w * dt;
-        if(p.y > top){ p.y = 0; p.r = Math.random(); }
-        const h = p.y / top, taper = 1 - h * 0.5;
-        const front = Math.sin(p.th) > 0.25;               // tongues in front of her sit wider so her face stays clear
-        const rad = halfW * (0.95 + p.r * 0.55 + (front ? 0.75 : 0)) * taper;
-        const sp = e.pts.children[j];
-        sp.position.set(e.cx + dx + Math.cos(p.th) * rad, rise + p.y + 0.05, e.cz + Math.sin(p.th) * 0.35);
-        const life = Math.sin(Math.min(1, h * 1.15) * Math.PI);  // grow, then shrink as it rises
-        sp.scale.set(p.s * (0.6 + life * 0.6), p.s * 2.4 * (0.4 + life * 0.8), 1);
+        p.phase += p.speed * dt;
+        p.y += p.climb * dt / Math.max(1, top) * 1.6; if(p.y > 1.15) p.y = -0.15;   // each swirl climbs, then starts again at the feet
+        const geo = e.pts.children[j].geometry, P = geo.attributes.position.array, C = geo.attributes.color.array;
+        const n = P.length / 6, tint = TINTS[p.tint];
+        for(let i = 0; i < n; i++){
+          const u = i / (n - 1);                                    // 0 = head of the trail, 1 = tail
+          const th = p.phase - u * 4.4 * Math.sign(p.speed);         // trail follows behind the head around the circle
+          const yy = Math.min(1, Math.max(0, p.y - u * 0.36));       // and a little below it (a rising spiral)
+          const rad = halfW * p.r * (1.15 - yy * 0.35);              // slightly narrower toward the head
+          const x = e.cx + dx + Math.cos(th) * rad, z = e.cz + Math.sin(th) * rad * 0.55;
+          const y = rise + yy * top;
+          const w = p.width * (1 - u) * (0.6 + 0.4 * Math.sin(yy * Math.PI));
+          P[i*6] = x; P[i*6+1] = y - w; P[i*6+2] = z;
+          P[i*6+3] = x; P[i*6+4] = y + w; P[i*6+5] = z;
+          // brightness: bright head, fading tail, fade at the feet and over the head
+          const b = Math.pow(1 - u, 1.2) * Math.pow(Math.sin(Math.min(1, Math.max(0, yy)) * Math.PI), 0.5) * (Math.sin(th) > 0.2 ? 0.32 : 0.85);   // dimmer where it passes in front of her
+          for(const o of [0, 3]){ C[i*6+o] = tint[0] * b; C[i*6+o+1] = tint[1] * b; C[i*6+o+2] = tint[2] * b; }
+        }
+        geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
       });
       if(k >= 1){
         for(const o of [e.m, e.glow, e.aura, e.floorGlow]){ scene.remove(o); o.material.dispose(); if(o.geometry) o.geometry.dispose(); }
-        scene.remove(e.pts); e.pts.children[0] && e.pts.children[0].material.dispose();
+        scene.remove(e.pts); e.pts.children.forEach(c => c.geometry.dispose()); e.pts.children[0] && e.pts.children[0].material.dispose();
         extras.splice(i, 1);
       }
     }

@@ -1,10 +1,11 @@
 // Real-world heights in centimetres, so every character is drawn on one scale.
-// Amy is an average-height woman (163 cm). Everyone human stays within about
-// 2 standard deviations of the average for their gender
-// (women ~162 cm ± 7, so 148–176; men ~175 cm ± 7.5, so 160–190).
-// The two bosses are not human: The Algorithm is big, The Pattern is huge.
+// Amy is 5'4" (163 cm). Everyone human stays within 1–2 standard deviations of
+// the average for their gender (women ~162 cm ± 7 → 148–176 cm, 4'10"–5'9";
+// men ~175 cm ± 7.5 → 160–190 cm, 5'3"–6'3").
+// The bosses are not human: The Algorithm is about 7'6", The Pattern about 10'.
+// Big enough to be "oh no", not so big the fight stops making sense.
 export const HEIGHTS_CM = {
-  amy: 163,
+  amy: 163,                  // 5'4"
   goddess_amy: 170,          // same woman; crown, heels and a little lift
 
   // friends
@@ -23,8 +24,8 @@ export const HEIGHTS_CM = {
   ivy_mercer: 168, simone_brooks: 166, camila_reyes: 158,
 
   // bosses
-  algorithm: 240,
-  pattern: 430
+  algorithm: 229,           // 7'6"
+  pattern: 305              // 10'
 };
 
 // Hair that rises well above the head (the game measures the whole drawing, hair included).
