@@ -4,9 +4,12 @@
 // men ~175 cm ± 7.5 → 160–190 cm, 5'3"–6'3").
 // The bosses are not human: The Algorithm is about 7'6", The Pattern about 10'.
 // Big enough to be "oh no", not so big the fight stops making sense.
+// Rule (agreed with Amber): these are BODY heights. Hair, crowns, heels, auras,
+// tendrils and effects add to how big someone looks, never to their body
+// (see EXTRA_CM below). Goddess Amy has the same 5'4" body as Amy.
 export const HEIGHTS_CM = {
   amy: 163,                  // 5'4"
-  goddess_amy: 170,          // same woman; crown, heels and a little lift
+  goddess_amy: 163,          // same 5'4" body; crown, hair and heels are extras
 
   // friends
   malik: 183, min: 175, jade: 170, chloe: 160, mia: 157,
@@ -28,10 +31,15 @@ export const HEIGHTS_CM = {
   pattern: 305              // 10'
 };
 
-// Hair that rises well above the head (the game measures the whole drawing, hair included).
-export const HAIR_CM = { amy: 10 };
+// What the drawing has above the head / under the feet beyond the body itself
+// (the game measures the whole drawing, so these are added on top of the body).
+export const EXTRA_CM = {
+  amy: 10,                   // afro
+  goddess_amy: 21,           // afro 10 + crown 4 + heels 7
+  pattern: 18                // the halo of chains above its head
+};
 
 export const AVERAGE_CM = 172;
 export function heightCm(id){ return HEIGHTS_CM[id] || AVERAGE_CM; }
 // height of the drawing from feet to the top of the hair
-export function drawnHeightCm(id){ return heightCm(id) + (HAIR_CM[id] || 0); }
+export function drawnHeightCm(id){ return heightCm(id) + (EXTRA_CM[id] || 0); }

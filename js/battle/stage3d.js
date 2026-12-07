@@ -117,7 +117,7 @@ function fitCard(f, url){
   let wpp;
   if(f.ref && !goddess && f.ref.w === img.width && f.ref.h === img.height) wpp = f.ref.wpp;
   else{
-    const metres = goddess ? heightCm('goddess_amy') / 100 : f.heightM;
+    const metres = goddess ? drawnHeightCm('goddess_amy') / 100 : f.heightM;
     wpp = metres * UNITS / Math.max(0.2, (fig.bottom - fig.top) * img.height);
     if(!f.ref && !goddess) f.ref = {w: img.width, h: img.height, wpp};
   }
@@ -128,7 +128,7 @@ function fitCard(f, url){
   f.card.position.y = feet; f.rim.position.y = feet;
 }
 
-export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060', amyHeight=1.63, enemyHeight=1.75}){
+export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060', amyHeight=1.63, enemyHeight=1.75, heavy=false}){
   const tallest = Math.max(amyHeight, enemyHeight) * UNITS;   // world units
   const giant = enemyHeight > 2.1;
   disposeStage3D();
@@ -180,6 +180,15 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   const amy = makeFighter(scene, 'amy', '#ff7cc7');
   const enemy = makeFighter(scene, 'enemy', enemyColor);
   amy.heightM = amyHeight; enemy.heightM = enemyHeight;
+  enemy.heavy = heavy;
+  if(heavy){
+    // a dark, slowly pulsing smoke behind the boss (normal blending, so it darkens the room)
+    const smoke = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({map: radialTexture('rgba(20,0,25,0.85)', 'rgba(20,0,25,0)'), transparent: true, depthWrite: false}));
+    smoke.position.set(0, enemyHeight * UNITS * 0.5, -0.6); smoke.renderOrder = 0;
+    smoke.scale.set(enemyHeight * UNITS * 1.5, enemyHeight * UNITS * 1.25, 1);
+    enemy.group.add(smoke); enemy.smoke = smoke;
+  }
   if(giant){
     // big bosses stand further right, cast a bigger shadow and glow, and light up higher
     enemy.baseX = enemy.group.position.x = ENEMY_X + (enemyHeight - 1.75) * 0.32;
@@ -214,7 +223,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     const vTan = Math.tan(camera.fov * Math.PI / 360);
     const reach = giant ? (ENEMY_X + (enemyHeight - 1.75) * 0.32 + tallest * 0.36) : 2.35;   // how far right the frame must reach
     cam.base.z = Math.max(7.4, (portrait ? Math.min(reach, 2.6) - 0.2 : reach) / halfTan);
-    if(giant && !portrait) cam.base.z = Math.max(cam.base.z, (tallest * 0.62) / vTan);         // fit the giant's height
+    if(giant && !portrait) cam.base.z = Math.max(cam.base.z, (tallest * 0.68) / vTan);         // fit the giant's height
     // on phones the action panel covers the bottom of the stage, so aim lower to lift the fighters up
     // giants: low camera looking up at them, so they loom
     cam.base.y = giant ? (portrait ? 0.7 : 0.9) : (portrait ? 1.0 : 1.55);
@@ -233,15 +242,21 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       const src = currentSrc(el);
       if(src && src !== f.src){ f.src = src; fitCard(f, src); }
       else if(f.pending) fitCard(f, f.pending);
-      f.lunge *= Math.pow(0.0015, dt); f.knock *= Math.pow(0.002, dt); f.flash *= Math.pow(0.001, dt);
+      f.lunge *= Math.pow(f.heavy ? 0.03 : 0.0015, dt); f.knock *= Math.pow(f.heavy ? 0.02 : 0.002, dt); f.flash *= Math.pow(0.001, dt);
       const dir = f.side === 'amy' ? 1 : -1;
       f.group.position.x = f.baseX + dir * f.lunge * 1.6 - dir * f.knock * 0.5;
-      const breathe = 1 + Math.sin(t * 2 + (f.side === 'amy' ? 0 : 1.7)) * 0.008;
+      // heavy bosses: slow, deep breathing, a creeping sway and a smoke pulse
+      const breathe = f.heavy ? 1 + Math.sin(t * 1.1) * 0.022 : 1 + Math.sin(t * 2 + (f.side === 'amy' ? 0 : 1.7)) * 0.008;
+      if(f.heavy){
+        f.card.rotation.z = Math.sin(t * 0.45) * 0.025;
+        f.group.position.y = Math.sin(t * 0.8) * 0.03;
+        if(f.smoke){ const k = 1 + Math.sin(t * 0.9) * 0.06; f.smoke.material.opacity = 0.75 + Math.sin(t * 0.9) * 0.2; f.smoke.scale.x = f.heightM * UNITS * 1.5 * k; }
+      }
       const W = f.card.userData.w || 0.001, H = f.card.userData.h || 0.001;
       f.card.scale.set(W, H * breathe, 1);
       f.rim.scale.set(W * 1.035, H * breathe * 1.02, 1);
-      f.rim.rotation.y = f.card.rotation.y;
-      f.card.rotation.y = Math.sin(t * 0.7 + (f.side === 'amy' ? 0 : 2)) * 0.05;
+      f.rim.rotation.y = f.card.rotation.y; f.rim.rotation.z = f.card.rotation.z;
+      f.card.rotation.y = Math.sin(t * (f.heavy ? 0.35 : 0.7) + (f.side === 'amy' ? 0 : 2)) * (f.heavy ? 0.08 : 0.05);
       f.card.material.color.setScalar(1 + f.flash * 2.2);
       f.rim.material.opacity = 0.18 + f.flash * 0.6 + Math.sin(t * 3) * 0.04;
       f.glow.material.opacity = 0.75 + Math.sin(t * 2.4 + (f.side === 'amy' ? 0 : 1)) * 0.2;

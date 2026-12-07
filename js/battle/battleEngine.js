@@ -153,7 +153,7 @@ function renderBattle({green=false}={}){
   document.getElementById('enemyFighter').append(imageWithFallback(enemyBattleSprite(b.enemy), name));
   // 2.5D stage: the room becomes 3D and the fighters stand in it (flat battle stays as the fallback)
   const bgUrl = (getComputedStyle(document.getElementById('sceneBg')).backgroundImage.match(/url\(["']?(.*?)["']?\)/)||[])[1];
-  if(bgUrl) mountStage3D({stage: document.getElementById('stage'), bgUrl, amyEl: document.getElementById('amyFighter'), enemyEl: document.getElementById('enemyFighter'), enemyColor: b.type==='greenFlag' ? '#4ee875' : '#ff4060', amyHeight: drawnHeightCm('amy')/100, enemyHeight: drawnHeightCm(b.enemy.id)/100});
+  if(bgUrl) mountStage3D({stage: document.getElementById('stage'), bgUrl, amyEl: document.getElementById('amyFighter'), enemyEl: document.getElementById('enemyFighter'), enemyColor: b.type==='greenFlag' ? '#4ee875' : '#ff4060', amyHeight: drawnHeightCm('amy')/100, enemyHeight: drawnHeightCm(b.enemy.id)/100, heavy: b.enemy.id==='pattern'});
   setBattleLog(green ? tx('Green flag encounter. This is not a trauma boss rush.','グリーンフラッグ遭遇。これはトラウマボスラッシュではない。') : tx(`${name} appeared.`,`${name}が現れた。`));
   updateBattleUi();
   green ? setGreenActions() : setAmyActions();
