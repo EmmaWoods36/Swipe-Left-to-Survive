@@ -153,7 +153,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
 
   // Room: the background art as a deep backdrop, plus a glossy floor that reflects the lights
   const bgTex = tex(bgUrl);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(26, 14.6), new THREE.MeshBasicMaterial({map: bgTex, color: 0x8a7a92, fog: false}));
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(26, 14.6), new THREE.MeshBasicMaterial({map: bgTex, color: heavy ? 0xd6c8dc : 0x8a7a92, fog: false}));   // the Pattern dreamscape stays readable
   back.position.set(0, 14.6 * 0.62 - 7.3, -9); scene.add(back);
   // haze where the room meets the floor, so the seam reads as distance
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(40, 3.2), new THREE.MeshBasicMaterial({map: radialTexture('rgba(30,8,40,0.9)','rgba(30,8,40,0)'), transparent: true, depthWrite: false, fog: false}));
