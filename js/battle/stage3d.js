@@ -40,7 +40,8 @@ function tex(url){
   if(!texCache.has(url)){
     const t = loader.load(url);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = 8;
+    // (edge colors are padded outward in the files, so filtering never pulls in a halo)
     texCache.set(url, t);
   }
   return texCache.get(url);
@@ -91,7 +92,7 @@ function makeFighter(scene, side, color){
     new THREE.MeshBasicMaterial({map: radialTexture(color, 'rgba(0,0,0,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending}));
   glow.rotation.x = -Math.PI / 2; glow.position.y = 0.02; group.add(glow);
   // the character card
-  const mat = new THREE.MeshBasicMaterial({transparent: true, alphaTest: 0.04, depthWrite: false, side: THREE.DoubleSide, color: 0xffffff});
+  const mat = new THREE.MeshBasicMaterial({transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, color: 0xffffff, fog: false});   // characters stay crisp and bright; only the room gets depth fog   // no hard alpha cutoff (it made edges jagged)
   const card = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), mat);
   card.renderOrder = 2;
   group.add(card);
@@ -227,7 +228,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     const halfTan = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
     const vTan = Math.tan(camera.fov * Math.PI / 360);
     const reach = giant ? (ENEMY_X + Math.max(shiftL, shiftR) + tallest * 0.36) : 2.35;   // how far out the frame must reach
-    cam.base.z = Math.max(7.4, (portrait ? Math.min(reach, 2.6) - 0.2 : reach) / halfTan);
+    cam.base.z = Math.max(portrait ? 7.4 : 6.5, (portrait ? Math.min(reach, 2.6) - 0.2 : reach) / halfTan);   // closer: bigger fighters
     if(giant && !portrait) cam.base.z = Math.max(cam.base.z, (tallest * 0.68) / vTan);         // fit the giant's height
     // on phones the action panel covers the bottom of the stage, so aim lower to lift the fighters up
     // giants: low camera looking up at them, so they loom
@@ -300,10 +301,10 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   const fighters = {amy, enemy};
   const extras = [];   // summoned friends: {mesh, life, dur}
   // Summoned friend with a blue power-up aura (swirling flame particles + glowing outline)
-  function summon(url, color='#4aa8ff', dur=4.6){
+  function summon(url, color='#4aa8ff', dur=4.6, {glitch=false}={}){
     for(const e of extras) e.dur = Math.min(e.dur, e.life + 0.4);   // one friend on screen at a time
     const t = tex(url);
-    const mat = new THREE.MeshBasicMaterial({map: t, transparent: true, opacity: 0, depthWrite: false, alphaTest: 0.02});
+    const mat = new THREE.MeshBasicMaterial({map: t, transparent: true, premultipliedAlpha: true, opacity: 0, depthWrite: false, fog: false});
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), mat);
     const glowMat = new THREE.MeshBasicMaterial({map: t, color: new THREE.Color(color), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending});
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), glowMat);
@@ -340,7 +341,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         width: 0.05 + Math.random() * 0.05, tint: i % 3});
     }
     scene.add(swirls); const pts = swirls;
-    extras.push({feet: ()=>feet, ensurePlaced: ()=>{ if(!placed) placed = place(); return placed; }, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1});
+    extras.push({glitch, feet: ()=>feet, ensurePlaced: ()=>{ if(!placed) placed = place(); return placed; }, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1});
     cam.focusTarget = AMY_X * 0.45; cam.zoomTarget = 1.0;
     setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, 1700);
   }
@@ -372,7 +373,14 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       let dx = 0;
       if(e.strike >= 0){ e.strike += dt / 0.55; dx = Math.sin(Math.min(1, e.strike) * Math.PI) * (ENEMY_X - e.cx - 1.6); if(e.strike >= 1) e.strike = -1; }
       const bob = Math.sin(e.life * 3) * 0.03, rise = -0.6 + Math.min(1, e.life / 0.5) * 0.6 + e.feet();
-      e.m.material.opacity = vis; e.m.position.set(e.cx + dx, rise + bob, e.cz);
+      let gx = 0;
+      if(e.glitch){   // bad connection: jitter, flicker, RGB tint
+        if(Math.random() < .18) gx = (Math.random() - .5) * .35;
+        const on = Math.random() < .12 ? .25 : 1;
+        e.m.material.color.setRGB(Math.random() < .5 ? 1 : .7, Math.random() < .3 ? .6 : 1, 1);
+        e.m.material.opacity = vis * on;
+      } else e.m.material.opacity = vis;
+      e.m.position.set(e.cx + dx + gx, rise + bob, e.cz);
       const flick = 0.55 + Math.sin(e.life * 23) * 0.12 + Math.sin(e.life * 37) * 0.08;
       e.glow.material.opacity = vis * flick; e.glow.position.set(e.cx + dx, rise + bob - 0.05, e.cz - 0.02);
       e.aura.material.opacity = 0.75 * vis * (0.85 + Math.sin(e.life * 6) * 0.15); e.aura.position.x = e.cx + dx;
@@ -449,7 +457,7 @@ export function disposeStage3D(){
 }
 
 export const stage3d = {
-  summon: (url, color, dur) => S && S.summon(url, color, dur),
+  summon: (url, color, dur, opts) => S && S.summon(url, color, dur, opts),
   summonStrike: () => S && S.summonStrike(),
   transform: (url, done) => S ? S.transform(url, done) : (done && done()),
   defeat: side => S && S.defeat(side),

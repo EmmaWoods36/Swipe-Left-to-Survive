@@ -615,15 +615,23 @@ body.stage3d .fighter-row{visibility:hidden}
 .hype-meter i{display:block;height:100%;background:linear-gradient(90deg,#ffd36b,#ff7a00);transition:width .3s}
 .hype-meter.full{color:#fff}.hype-meter.full i{background:linear-gradient(90deg,#ff5fc4,#ffd36b,#5ad1ff);animation:scBeat .7s infinite}
 .battle-buttons button.ready{box-shadow:0 0 0 3px rgba(255,211,107,.5),0 0 24px rgba(255,95,196,.8);animation:scBeat .9s infinite}
-.life-notif{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:48;width:min(440px,92%);display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:20px;
-  background:rgba(245,240,248,.94);color:#1d1222;box-shadow:0 14px 40px rgba(0,0,0,.45);backdrop-filter:blur(14px);animation:lnIn .45s cubic-bezier(.2,1.3,.4,1) both}
-.life-notif.out{animation:lnOut .35s ease-in forwards}
-.ln-icon{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#ff5fc4,#7a3cff)}
-.ln-body{flex:1;min-width:0}.ln-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.ln-top b{font-size:13px}.ln-top small{font-size:11px;opacity:.55}
-.life-notif p{margin:2px 0 0;font-size:14px;line-height:1.3}
-@keyframes lnIn{from{transform:translate(-50%,-140%)}to{transform:translate(-50%,0)}}
-@keyframes lnOut{to{transform:translate(-50%,-140%);opacity:0}}
+.life-burst{position:absolute;left:50%;top:18%;z-index:48;display:flex;align-items:center;gap:0;transform:translateX(-50%) rotate(-4deg);width:min(620px,94%);animation:lbIn .5s cubic-bezier(.25,1.7,.45,1) both;pointer-events:none}
+.life-burst.out{animation:lbOut .35s ease-in forwards}
+.lb-star{flex:none;width:clamp(92px,14vw,132px);aspect-ratio:1;display:grid;place-items:center;margin-right:-26px;z-index:2;
+  clip-path:polygon(50% 0,61% 17%,80% 7%,79% 28%,100% 32%,86% 50%,100% 68%,79% 72%,80% 93%,61% 83%,50% 100%,39% 83%,20% 93%,21% 72%,0 68%,14% 50%,0 32%,21% 28%,20% 7%,39% 17%);
+  background:var(--lb1);animation:lbSpin 2.6s linear infinite}
+.lb-star span{font-size:clamp(40px,6vw,60px);animation:lbSpin 2.6s linear infinite reverse;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
+.lb-card{flex:1;padding:12px 18px 12px 36px;border-radius:18px;background:var(--lb2);color:#fff;border:4px solid #fff;box-shadow:0 8px 0 rgba(0,0,0,.35),0 14px 40px rgba(0,0,0,.45)}
+.lb-card small{display:block;font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;opacity:.85}
+.lb-card b{display:block;font-size:clamp(22px,3.8vw,36px);line-height:1;font-weight:1000;font-style:italic;letter-spacing:.02em;-webkit-text-stroke:1.5px rgba(0,0,0,.35);text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.lb-card p{margin:6px 0 0;font-size:clamp(13px,1.7vw,16px);font-weight:700;line-height:1.3}
+.life-burst.tone-good{--lb1:#4ef08a;--lb2:linear-gradient(135deg,#1bbf72,#14a0c8)}
+.life-burst.tone-bad{--lb1:#ffd23f;--lb2:linear-gradient(135deg,#ff3b4f,#ff7a00)}
+.life-burst.tone-wild{--lb1:#5ad1ff;--lb2:linear-gradient(135deg,#a14dff,#ff3fa8)}
+.lb-spray{position:absolute;z-index:47;font-size:34px;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+@keyframes lbIn{0%{transform:translateX(-50%) rotate(-20deg) scale(2.2);opacity:0}60%{opacity:1}100%{transform:translateX(-50%) rotate(-4deg) scale(1);opacity:1}}
+@keyframes lbOut{to{transform:translateX(-50%) rotate(8deg) scale(.6) translateY(-60px);opacity:0}}
+@keyframes lbSpin{to{rotate:360deg}}
 .vs-result{position:absolute;inset:0;z-index:49;display:grid;place-items:center;background:rgba(8,2,14,.6);animation:bmIn .3s both}
 .vs-result-card{width:min(460px,90%);padding:20px 22px;border-radius:22px;text-align:center;background:rgba(20,8,30,.92);border:1px solid rgba(255,160,220,.35);color:#fff;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .vs-result-card small{letter-spacing:.3em;color:#ffd36b;font-weight:900}
@@ -650,3 +658,24 @@ body.stage3d .fighter-row{visibility:hidden}
 .vs-foot-btns .cpu-level.lv0{background:#2f8f5b!important;color:#fff!important}
 .vs-foot-btns .cpu-level.lv2{background:#c46a1a!important;color:#fff!important}
 .vs-foot-btns .cpu-level.lv3{background:#8b1a2b!important;color:#fff!important}
+
+/* glitchy summon cut-in (vs The Algorithm) */
+.support-cutin.glitch .sc2-band{background:linear-gradient(90deg,rgba(60,0,90,.92),rgba(176,77,255,.9) 50%,rgba(0,140,160,.92));border-color:#ff5ad8;animation:sc2Band 1.35s ease both,scGlitchBand .22s steps(2) infinite}
+.support-cutin.glitch .sc2-art{filter:drop-shadow(6px 0 0 rgba(255,0,140,.75)) drop-shadow(-6px 0 0 rgba(0,230,255,.75));animation:sc2Art 1.35s cubic-bezier(.15,.85,.85,.15) both,scGlitchArt .15s steps(2) infinite}
+@keyframes scGlitchBand{0%{clip-path:inset(0 0 0 0)}50%{clip-path:inset(12% 0 20% 0)}100%{clip-path:inset(0 0 8% 0)}}
+@keyframes scGlitchArt{0%{translate:0 0}50%{translate:-10px 3px}100%{translate:8px -2px}}
+
+/* sideways phones: compact battle so the fighters get the room */
+@media (max-height:500px) and (orientation:landscape){
+  .battle-layout{grid-template-rows:auto 1fr auto}
+  .battle-bars{padding:5px 10px;gap:8px}
+  .hp-card{padding:5px 9px;border-radius:12px}
+  .hp-label{font-size:11px;margin-bottom:3px}
+  .segmented{height:8px}
+  .delusion-meter,.hype-meter{margin-top:3px;font-size:10px}
+  .battle-actions{grid-template-columns:1fr 2.2fr;padding:5px 10px calc(5px + env(safe-area-inset-bottom));gap:8px}
+  .battle-log{max-height:58px;font-size:11px;padding:6px 9px;border-radius:12px}
+  .battle-buttons{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border-radius:12px}
+  .battle-buttons button{min-height:28px;padding:4px 5px;font-size:11px;line-height:1.1}
+  .battle-buttons button.wide{grid-column:span 3}
+}

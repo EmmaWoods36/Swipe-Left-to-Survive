@@ -192,7 +192,9 @@ function setAmyActions(){
     {label:tx('Phone Punch','スマホパンチ'), onClick:()=>amyAttack({name:'Phone Punch',damage:13+Math.floor(state.clarity/12),type:'normal'})},
     {label:tx('Kick of Discernment','見極めキック'), onClick:()=>amyAttack({name:'Kick of Discernment',damage:16+Math.floor(state.selfRespect/18),type:'normal'})},
     {label:tx('Check Receipts','証拠確認'), onClick:()=>amyAttack({name:'Check Receipts',damage:14+state.redFlagData*3,type:'normal'})},
-    {label:tx('Call Friend','友だちを呼ぶ'), onClick:setSupportActions},
+    b && b.enemy.id === 'pattern'
+      ? {label:tx('Call Friend · No Signal','友だちを呼ぶ・圏外'), disabled:true, onClick:()=>{}}   // this one is hers alone
+      : {label:tx('Call Friend','友だちを呼ぶ'), onClick:setSupportActions},
     {label:tx('Girl, Stand Up!','立ち上がれ！'), className:'primary', onClick:()=>amyAttack({name:'Girl, Stand Up!',damage:28+Math.floor(state.selfRespect/8),type:'special'})},
     ...(isMandatoryPrologue ? [] : [{label:tx('Block / Leave','ブロックして離れる'), className:'danger wide', onClick:escapeBattle}])
   ];
@@ -354,18 +356,18 @@ function enemyTurn(){
 
 // ---------------- life happens (random interruptions in story fights) ----------------
 const STORY_EVENTS = [
-  {app:['LoveLoop','LoveLoop'], icon:'💘', t:['{E} just got 47 new likes and got cocky. Amy’s next hit does +50%.','{E}に「いいね」47件、調子に乗った。エイミーの次の一撃+50%。'], fx:b=>{ b.boostNext = 1.5; }},
-  {app:['Group Chat','グループトーク'], icon:'💬', t:['The group chat is SCREAMING for Amy. Group Chat +20, Delusion −10.','グルチャがエイミーを全力応援。グルチャ+20、妄想−10。'], fx:()=>{ state.groupChat = clamp((state.groupChat||0)+20); state.delusion = Math.max(0,(state.delusion||0)-10); }},
-  {app:['Unknown Number','不明な番号'], icon:'📵', t:['“hey stranger” — Amy’s ex. Delusion +10.','「久しぶり」— エイミーの元恋人。妄想+10。'], fx:()=>{ state.delusion = clamp((state.delusion||0)+10); }},
-  {app:['Uber Eats','Uber Eats'], icon:'🍜', t:['Amy’s comfort food arrived mid-fight. +15 HP.','戦闘中に癒しごはんが届いた。HP+15。'], fx:()=>{ state.amyHp = Math.min(state.amyMaxHp, state.amyHp+15); }},
-  {app:['Mom','ママ'], icon:'📞', t:['{E}’s mom is calling. He panics and drops his phone on his foot. −10 HP.','{E}の母から着信。慌ててスマホを足に落とす。HP−10。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-10); }},
-  {app:['The Waiter','店員'], icon:'🧾', t:['The check lands in front of {E}. He suddenly has to “use the bathroom.” −12 HP.','伝票が{E}の前に。急に「トイレに行かなきゃ」。HP−12。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-12); }},
-  {app:['Messages','メッセージ'], icon:'👀', t:['{E} left Amy on read. Honestly? Clarifying. Delusion −12.','{E}がエイミーを既読スルー。正直、目が覚めた。妄想−12。'], fx:()=>{ state.delusion = Math.max(0,(state.delusion||0)-12); }},
-  {app:['Spotify','Spotify'], icon:'🎵', t:['Shuffle plays Amy’s breakup song. Delusion +6, but now she’s mad: next hit +50%.','シャッフルで失恋ソング。妄想+6、でも怒りで次の一撃+50%。'], fx:b=>{ state.delusion = clamp((state.delusion||0)+6); b.boostNext = 1.5; }},
-  {app:['Therapist','セラピスト'], icon:'🛋️', t:['Voice note: “What would you tell a friend?” Delusion −20.','ボイスメモ：「友だちならなんて言う？」妄想−20。'], fx:()=>{ state.delusion = Math.max(0,(state.delusion||0)-20); }},
-  {app:['Instagram','Instagram'], icon:'📸', t:['{E}’s OTHER situationship just posted him. Exposed: −15 HP.','{E}の“別の”曖昧な相手が彼を投稿。バレた：HP−15。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-15); }},
-  {app:['Landlord','大家'], icon:'🏠', t:['Rent is due. Everybody takes 6.','家賃の期限。全員6ダメージ。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-6); state.amyHp = Math.max(1, state.amyHp-6); }},
-  {app:['Astrology App','星占いアプリ'], icon:'🪐', t:['Mercury retrograde: {E} sent “u up?” to his boss. −10 HP.','水星逆行：{E}が上司に「起きてる？」と誤爆。HP−10。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-10); }}
+  {app:['LoveLoop','LoveLoop'], hl:['NOTIFICATION FLOOD!','通知の洪水！'], tone:'bad', icon:'💘', t:['{E} just got 47 new likes and got cocky. Amy’s next hit does +50%.','{E}に「いいね」47件、調子に乗った。エイミーの次の一撃+50%。'], fx:b=>{ b.boostNext = 1.5; }},
+  {app:['Group Chat','グループトーク'], hl:['THE GROUP CHAT PULLED UP!','グルチャ参戦！'], tone:'good', icon:'💬', t:['The group chat is SCREAMING for Amy. Group Chat +20, Delusion −10.','グルチャがエイミーを全力応援。グルチャ+20、妄想−10。'], fx:()=>{ state.groupChat = clamp((state.groupChat||0)+20); state.delusion = Math.max(0,(state.delusion||0)-10); }},
+  {app:['Unknown Number','不明な番号'], hl:['THE EX TEXTED!','元恋人から連絡！'], tone:'bad', icon:'📵', t:['“hey stranger” — Amy’s ex. Delusion +10.','「久しぶり」— エイミーの元恋人。妄想+10。'], fx:()=>{ state.delusion = clamp((state.delusion||0)+10); }},
+  {app:['Uber Eats','Uber Eats'], hl:['FOOD’S HERE!','ごはん到着！'], tone:'good', icon:'🍜', t:['Amy’s comfort food arrived mid-fight. +15 HP.','戦闘中に癒しごはんが届いた。HP+15。'], fx:()=>{ state.amyHp = Math.min(state.amyMaxHp, state.amyHp+15); }},
+  {app:['Mom','ママ'], hl:['MOM’S CALLING!','ママから着信！'], tone:'wild', icon:'📞', t:['{E}’s mom is calling. He panics and drops his phone on his foot. −10 HP.','{E}の母から着信。慌ててスマホを足に落とす。HP−10。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-10); }},
+  {app:['The Waiter','店員'], hl:['THE CHECK!','お会計！'], tone:'bad', icon:'🧾', t:['The check lands in front of {E}. He suddenly has to “use the bathroom.” −12 HP.','伝票が{E}の前に。急に「トイレに行かなきゃ」。HP−12。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-12); }},
+  {app:['Messages','メッセージ'], hl:['LEFT ON READ!','既読スルー！'], tone:'wild', icon:'👀', t:['{E} left Amy on read. Honestly? Clarifying. Delusion −12.','{E}がエイミーを既読スルー。正直、目が覚めた。妄想−12。'], fx:()=>{ state.delusion = Math.max(0,(state.delusion||0)-12); }},
+  {app:['Spotify','Spotify'], hl:['THE BREAKUP SONG!','失恋ソング！'], tone:'wild', icon:'🎵', t:['Shuffle plays Amy’s breakup song. Delusion +6, but now she’s mad: next hit +50%.','シャッフルで失恋ソング。妄想+6、でも怒りで次の一撃+50%。'], fx:b=>{ state.delusion = clamp((state.delusion||0)+6); b.boostNext = 1.5; }},
+  {app:['Therapist','セラピスト'], hl:['THERAPY VOICE NOTE!','セラピーのボイスメモ！'], tone:'good', icon:'🛋️', t:['Voice note: “What would you tell a friend?” Delusion −20.','ボイスメモ：「友だちならなんて言う？」妄想−20。'], fx:()=>{ state.delusion = Math.max(0,(state.delusion||0)-20); }},
+  {app:['Instagram','Instagram'], hl:['EXPOSED!','バレた！'], tone:'wild', icon:'📸', t:['{E}’s OTHER situationship just posted him. Exposed: −15 HP.','{E}の“別の”曖昧な相手が彼を投稿。バレた：HP−15。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-15); }},
+  {app:['Landlord','大家'], hl:['RENT IS DUE!','家賃の期限！'], tone:'bad', icon:'🏠', t:['Rent is due. Everybody takes 6.','家賃の期限。全員6ダメージ。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-6); state.amyHp = Math.max(1, state.amyHp-6); }},
+  {app:['Astrology App','星占いアプリ'], hl:['MERCURY RETROGRADE!','水星逆行！'], tone:'wild', icon:'🪐', t:['Mercury retrograde: {E} sent “u up?” to his boss. −10 HP.','水星逆行：{E}が上司に「起きてる？」と誤爆。HP−10。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-10); }}
 ];
 function storyLifeEvent(back){
   const b = state.battle; if(!b) return;
@@ -374,7 +376,7 @@ function storyLifeEvent(back){
   const name = state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name;
   const text = tx(...e.t).replace(/\{E\}/g, name);
   setBattleLog(text); updateBattleUi();
-  showLifeNotification({icon:e.icon, app:tx(...e.app), text}, ()=>{
+  showLifeNotification({icon:e.icon, app:tx(...e.app), text, hl:tx(...e.hl), tone:e.tone}, ()=>{
     if(!state.battle) return;
     if(state.battle.enemyHp <= 0) return winBattle();
     if(state.delusion >= 100) return gameOver('delusion');

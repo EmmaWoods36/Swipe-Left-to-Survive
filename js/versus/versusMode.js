@@ -258,19 +258,19 @@ function cpuTurn(){
 // ---------------- life happens (random events) ----------------
 // Real-life interruptions that land like phone notifications. No labels, just mess.
 const EVENTS = [
-  {app: ['LoveLoop', 'LoveLoop'], icon: '💘', t: ['47 new likes. Nobody asked. Everyone takes 8.', '「いいね」47件。誰も頼んでない。全員に8ダメージ。'], fx: v => v.p.forEach(p => p.hp = Math.max(1, p.hp - 8))},
-  {app: ['Group Chat', 'グループトーク'], icon: '💬', t: ['The group chat is SCREAMING for {X}. +40 Hype.', 'グルチャが{X}を全力応援。ハイプ+40。'], fx: (v, x) => { x.hype = Math.min(100, x.hype + 40); }},
-  {app: ['Unknown Number', '不明な番号'], icon: '📵', t: ['“hey stranger” — {X}’s ex. Guard broken, −10 HP.', '「久しぶり」— {X}の元恋人。ガード解除、HP−10。'], fx: (v, x) => { x.guard = false; x.hp = Math.max(1, x.hp - 10); }},
-  {app: ['Astrology App', '星占いアプリ'], icon: '🪐', t: ['Mercury is in retrograde. Hype meters swap.', '水星逆行中。ハイプゲージが入れ替わる。'], fx: v => { const h = v.p[0].hype; v.p[0].hype = v.p[1].hype; v.p[1].hype = h; }},
-  {app: ['Uber Eats', 'Uber Eats'], icon: '🍰', t: ['Dessert arrived for both of you somehow. Everyone heals 12.', 'なぜか二人分のデザートが届いた。全員12回復。'], fx: v => v.p.forEach(p => p.hp = Math.min(p.max, p.hp + 12))},
-  {app: ['For You', 'おすすめ'], icon: '📈', t: ['This fight is going viral. The next hit deals double.', 'この試合がバズってる。次の一撃は2倍。'], fx: v => { v.doubleNext = true; }},
-  {app: ['Messages', 'メッセージ'], icon: '👀', t: ['{X} got left on read. −25 Hype.', '{X}は既読スルーされた。ハイプ−25。'], fx: (v, x) => { x.hype = Math.max(0, x.hype - 25); }},
-  {app: ['The Waiter', '店員'], icon: '🧾', t: ['The check lands in front of {X}. −12 HP.', '伝票が{X}の前に置かれた。HP−12。'], fx: (v, x) => { x.hp = Math.max(1, x.hp - 12); }},
-  {app: ['Mom', 'ママ'], icon: '📞', t: ['Mom is calling. Both of you instinctively behave. Guards up.', 'ママから着信。二人とも反射的にいい子に。ガード態勢。'], fx: v => v.p.forEach(p => p.guard = true)},
-  {app: ['Instagram', 'Instagram'], icon: '💔', t: ['{X}’s situationship just soft-launched someone else. Somehow freeing: +20 HP, +20 Hype.', '{X}の曖昧な相手が別の人をほのめかし投稿。なぜか解放感：HP+20、ハイプ+20。'], fx: (v, x) => { x.hp = Math.min(x.max, x.hp + 20); x.hype = Math.min(100, x.hype + 20); }},
-  {app: ['Spotify', 'Spotify'], icon: '🎵', t: ['Shuffle plays {X}’s breakup song. −15 Hype, but +10 HP from the cry.', 'シャッフルで{X}の失恋ソング。ハイプ−15、でも泣いてHP+10。'], fx: (v, x) => { x.hype = Math.max(0, x.hype - 15); x.hp = Math.min(x.max, x.hp + 10); }},
-  {app: ['Therapist', 'セラピスト'], icon: '🛋️', t: ['A voice note: “What would you tell a friend?” {X} gains clarity. +30 Hype.', 'ボイスメモ：「友だちならなんて言う？」{X}に気づき。ハイプ+30。'], fx: (v, x) => { x.hype = Math.min(100, x.hype + 30); }},
-  {app: ['Landlord', '大家'], icon: '🏠', t: ['Rent is due. Everyone loses 6 HP and their composure.', '家賃の期限。全員HP−6、平常心も失う。'], fx: v => v.p.forEach(p => { p.hp = Math.max(1, p.hp - 6); p.guard = false; })}
+  {app: ['LoveLoop', 'LoveLoop'], hl:['NOTIFICATION FLOOD!','通知の洪水！'], tone:'bad', icon: '💘', t: ['47 new likes. Nobody asked. Everyone takes 8.', '「いいね」47件。誰も頼んでない。全員に8ダメージ。'], fx: v => v.p.forEach(p => p.hp = Math.max(1, p.hp - 8))},
+  {app: ['Group Chat', 'グループトーク'], hl:['THE GROUP CHAT PULLED UP!','グルチャ参戦！'], tone:'good', icon: '💬', t: ['The group chat is SCREAMING for {X}. +40 Hype.', 'グルチャが{X}を全力応援。ハイプ+40。'], fx: (v, x) => { x.hype = Math.min(100, x.hype + 40); }},
+  {app: ['Unknown Number', '不明な番号'], hl:['THE EX TEXTED!','元恋人から連絡！'], tone:'bad', icon: '📵', t: ['“hey stranger” — {X}’s ex. Guard broken, −10 HP.', '「久しぶり」— {X}の元恋人。ガード解除、HP−10。'], fx: (v, x) => { x.guard = false; x.hp = Math.max(1, x.hp - 10); }},
+  {app: ['Astrology App', '星占いアプリ'], hl:['MERCURY RETROGRADE!','水星逆行！'], tone:'wild', icon: '🪐', t: ['Mercury is in retrograde. Hype meters swap.', '水星逆行中。ハイプゲージが入れ替わる。'], fx: v => { const h = v.p[0].hype; v.p[0].hype = v.p[1].hype; v.p[1].hype = h; }},
+  {app: ['Uber Eats', 'Uber Eats'], hl:['FOOD’S HERE!','ごはん到着！'], tone:'good', icon: '🍰', t: ['Dessert arrived for both of you somehow. Everyone heals 12.', 'なぜか二人分のデザートが届いた。全員12回復。'], fx: v => v.p.forEach(p => p.hp = Math.min(p.max, p.hp + 12))},
+  {app: ['For You', 'おすすめ'], hl:['GOING VIRAL!','バズった！'], tone:'wild', icon: '📈', t: ['This fight is going viral. The next hit deals double.', 'この試合がバズってる。次の一撃は2倍。'], fx: v => { v.doubleNext = true; }},
+  {app: ['Messages', 'メッセージ'], hl:['LEFT ON READ!','既読スルー！'], tone:'wild', icon: '👀', t: ['{X} got left on read. −25 Hype.', '{X}は既読スルーされた。ハイプ−25。'], fx: (v, x) => { x.hype = Math.max(0, x.hype - 25); }},
+  {app: ['The Waiter', '店員'], hl:['THE CHECK!','お会計！'], tone:'bad', icon: '🧾', t: ['The check lands in front of {X}. −12 HP.', '伝票が{X}の前に置かれた。HP−12。'], fx: (v, x) => { x.hp = Math.max(1, x.hp - 12); }},
+  {app: ['Mom', 'ママ'], hl:['MOM’S CALLING!','ママから着信！'], tone:'wild', icon: '📞', t: ['Mom is calling. Both of you instinctively behave. Guards up.', 'ママから着信。二人とも反射的にいい子に。ガード態勢。'], fx: v => v.p.forEach(p => p.guard = true)},
+  {app: ['Instagram', 'Instagram'], hl:['EXPOSED!','バレた！'], tone:'wild', icon: '💔', t: ['{X}’s situationship just soft-launched someone else. Somehow freeing: +20 HP, +20 Hype.', '{X}の曖昧な相手が別の人をほのめかし投稿。なぜか解放感：HP+20、ハイプ+20。'], fx: (v, x) => { x.hp = Math.min(x.max, x.hp + 20); x.hype = Math.min(100, x.hype + 20); }},
+  {app: ['Spotify', 'Spotify'], hl:['THE BREAKUP SONG!','失恋ソング！'], tone:'wild', icon: '🎵', t: ['Shuffle plays {X}’s breakup song. −15 Hype, but +10 HP from the cry.', 'シャッフルで{X}の失恋ソング。ハイプ−15、でも泣いてHP+10。'], fx: (v, x) => { x.hype = Math.max(0, x.hype - 15); x.hp = Math.min(x.max, x.hp + 10); }},
+  {app: ['Therapist', 'セラピスト'], hl:['THERAPY VOICE NOTE!','セラピーのボイスメモ！'], tone:'good', icon: '🛋️', t: ['A voice note: “What would you tell a friend?” {X} gains clarity. +30 Hype.', 'ボイスメモ：「友だちならなんて言う？」{X}に気づき。ハイプ+30。'], fx: (v, x) => { x.hype = Math.min(100, x.hype + 30); }},
+  {app: ['Landlord', '大家'], hl:['RENT IS DUE!','家賃の期限！'], tone:'bad', icon: '🏠', t: ['Rent is due. Everyone loses 6 HP and their composure.', '家賃の期限。全員HP−6、平常心も失う。'], fx: v => v.p.forEach(p => { p.hp = Math.max(1, p.hp - 6); p.guard = false; })}
 ];
 function lifeEvent(done){
   if(!V) return;
@@ -278,7 +278,7 @@ function lifeEvent(done){
   e.fx(V, x);
   const text = L(...e.t).replace('{X}', fname(x.f));
   log(text); updateUi();
-  showLifeNotification({icon: e.icon, app: L(...e.app), text}, () => { const loser = V && V.p.findIndex(p => p.hp <= 0); if(V && loser >= 0) finish(1 - loser); else done(); });
+  showLifeNotification({icon: e.icon, app: L(...e.app), text, hl: L(...e.hl), tone: e.tone}, () => { const loser = V && V.p.findIndex(p => p.hp <= 0); if(V && loser >= 0) finish(1 - loser); else done(); });
 }
 
 // ---------------- result ----------------

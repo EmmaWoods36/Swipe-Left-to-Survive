@@ -295,9 +295,9 @@ export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', p
 }
 
 // Friend cut-in: a blue band; the friend slides in from the left and out to the right.
-export function playSupportCutin({name, art, title, line=''}, done){
+export function playSupportCutin({name, art, title, line='', glitch=false}, done){
   const wrap = document.createElement('div');
-  wrap.className = 'support-cutin';
+  wrap.className = 'support-cutin' + (glitch ? ' glitch' : '');
   wrap.innerHTML = `<div class="sc2-band"><div class="sc2-lines"></div><img class="sc2-art" alt=""><div class="sc2-text"><small>${title}</small><b>${name}</b>${line?`<span>${line}</span>`:''}</div></div>`;
   wrap.querySelector('.sc2-art').src = art;
   fx().append(wrap);
@@ -337,13 +337,28 @@ export function playCameraFlash(){
   setTimeout(()=>div.remove(), 850);
 }
 
-// A real-life interruption that drops in like a phone notification (used in every fight).
-export function showLifeNotification({icon, app, text, when = tx('now', 'たった今')}, done){
-  const b = document.createElement('div'); b.className = 'life-notif';
-  b.innerHTML = `<span class="ln-icon">${icon}</span><div class="ln-body"><div class="ln-top"><b>${app}</b><small>${when}</small></div><p>${text}</p></div>`;
-  fx().append(b);
-  try{ AudioManager.playSfx('notification'); }catch(e){}
+// A real-life interruption that bursts into the fight (used in every fight):
+// a tilted comic sticker slams in, the event's emoji sprays across the field, the screen jolts.
+export function showLifeNotification({icon, app, text, hl = '', tone = 'wild'}, done){
+  const host = fx();
+  const b = document.createElement('div'); b.className = `life-burst tone-${tone}`;
+  b.innerHTML = `<div class="lb-star"><span>${icon}</span></div><div class="lb-card"><small>${app}</small><b>${hl || app}</b><p>${text}</p></div>`;
+  host.append(b);
+  // emoji spray
+  const rect = host.getBoundingClientRect();
+  for(let i = 0; i < 16; i++){
+    const e = document.createElement('div'); e.className = 'lb-spray'; e.textContent = icon;
+    e.style.left = (rect.width * (.3 + Math.random() * .4)) + 'px'; e.style.top = (rect.height * .3) + 'px';
+    host.append(e);
+    const ang = Math.random() * Math.PI * 2, d = 160 + Math.random() * Math.max(rect.width, rect.height) * .45;
+    e.animate([{transform: 'translate(-50%,-50%) scale(.4) rotate(0deg)', opacity: 1},
+      {transform: `translate(calc(-50% + ${Math.cos(ang) * d}px), calc(-50% + ${Math.sin(ang) * d + 120}px)) scale(${1 + Math.random()}) rotate(${(Math.random() - .5) * 540}deg)`, opacity: 0}],
+      {duration: 1200 + Math.random() * 700, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards'}).onfinish = () => e.remove();
+  }
+  const stage = document.getElementById('stage');
+  stage && stage.animate([{transform: 'rotate(0)'}, {transform: 'rotate(-1.2deg) translate(-8px,4px)'}, {transform: 'rotate(1deg) translate(8px,-4px)'}, {transform: 'rotate(0)'}], {duration: 420, easing: 'ease-out'});
+  try{ AudioManager.playSfx('notification'); setTimeout(() => AudioManager.playSfx('damage'), 120); }catch(e){}
   screenShake();
-  setTimeout(() => b.classList.add('out'), 2300);
-  setTimeout(() => { b.remove(); done && done(); }, 2650);
+  setTimeout(() => b.classList.add('out'), 2400);
+  setTimeout(() => { b.remove(); done && done(); }, 2750);
 }
