@@ -12,6 +12,8 @@ import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatSc
 import {AudioManager} from '../audioManager.js';
 import {mountStage3D,stage3d} from './stage3d.js';
 import {playBigMove} from './bigMove.js';
+import {playToxicGameOver} from '../scenes/toxicGameOver.js';
+import {markFought, markGreenForm, markCleared, markBeaten} from '../profile.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
 
 let onMapHandlers = {};
@@ -99,6 +101,7 @@ export function startBattle(id){
 }
 
 export function startBattleRaw(id){
+  markFought(id);   // Versus mode: anyone you've fought becomes playable
   const enemy = RED_FLAGS[id];
   if(!enemy) return;
   // Play boss music for algorithm/pattern, regular battle music otherwise
@@ -126,6 +129,7 @@ export function startBattleRaw(id){
 
 export function startGreenFlagBattle(id){
   const gf = GREEN_FLAGS[id]; if(!gf) return;
+  markFought(id); if(gf.requires === 'bestieRoutes') markGreenForm(id);   // secret green-flag friends unlock their green-flag form
   clearStage(); setBackground(gf.bg || 'beach');
   const bars = gf.bars || 3;
   state.battle = {type:'greenFlag', enemy:gf, enemyBars:bars, enemyMaxHp:hpForBars(bars), enemyHp:hpForBars(bars), turn:'amy', log:setBattleLog};
@@ -347,10 +351,10 @@ function enemyTurn(){
 function winBattle(){
   const b=state.battle; if(!b) return;
   const id = b.enemy.id;
-  if(b.type === 'redFlag') state.defeated.add(id);
+  if(b.type === 'redFlag'){ state.defeated.add(id); markBeaten(id); }   // beating The Algorithm / The Pattern unlocks them in Versus
   if(id === 'normal_fake') state.unlocked.algorithm = true;
   if(id === 'algorithm') state.unlocked.pattern = true;
-  if(id === 'pattern') state.unlocked.postPattern = true;
+  if(id === 'pattern'){ state.unlocked.postPattern = true; markCleared(); }   // finishing the story unlocks Versus
   // Coworker canon event: mark battle completed, return to normal Office Things
   if(id === 'coworker'){
     if(!state.coworkerEvent) state.coworkerEvent = {};
@@ -386,13 +390,23 @@ function showVictoryMessage(name){
 }
 
 function gameOver(reason='hp'){
+  const enemyName = state.battle ? (state.lang==='ja'?(state.battle.enemy.jaName||state.battle.enemy.name):state.battle.enemy.name) : '';
+  const shortName = enemyName.replace(/^THE\s+/i,'').split(/[,—]/)[0].trim();
   state.battle = null;
-  AudioManager.playSceneMusic('defeat');
+  setActions([]);
   AudioManager.playSfx('damage');
-  showMessage(tx('Match Made in Hell','地獄のマッチ'), (reason==='delusion' ? tx('Delusion hit 100. Amy talked herself into him. ','妄想が100に達した。エイミーは自分を言いくるめてしまった。') : '') + tx('Amy needs to regroup. This is not the end; this is a reload with better boundaries.','エイミーは立て直す必要がある。終わりではない。もっと強い境界線でリロードするだけ。'), [
-    {label:tx('Back to Map','マップへ戻る'), onClick:()=>{ AudioManager.playSceneMusic('city_map'); showMap(onMapHandlers); }, className:'primary'}
-  ]);
+  // Amy ends up in a toxic relationship... then wakes up at the start of the same day.
+  playToxicGameOver({enemyName: titleCase(shortName), reason}, () => {
+    state.clockMinutes = 8 * 60;              // morning of the same day
+    state.amyHp = state.amyMaxHp; state.delusion = 0;
+    autosave && autosave();
+    AudioManager.playSceneMusic('city_map');
+    showMessage(tx('It was a nightmare.','悪夢だった。'), tx('Amy wakes up in her own bed. Same day. Second chance. Her boundaries are right where she left them.','エイミーは自分のベッドで目を覚ます。同じ日、二度目のチャンス。境界線はちゃんとそこにある。'), [
+      {label:tx('Get Up','起きる'), onClick:()=>showMap(onMapHandlers), className:'primary'}
+    ]);
+  });
 }
+function titleCase(s){ return s.toLowerCase().replace(/(^|\s|-)([a-z])/g, (m, p, c) => p + c.toUpperCase()).replace(/\bA\.m\./i,'A.M.'); }
 
 function escapeBattle(){
   AudioManager.playSceneMusic('city_map');

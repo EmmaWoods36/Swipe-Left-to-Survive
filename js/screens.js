@@ -126,6 +126,12 @@ export function showTitle({startGame, showMap, showCloset, showPhoto, continueGa
   g.append(button(t('map'), showMap));
   g.append(button(t('closet'), showCloset));
   g.append(button(t('dateFit'), showPhoto));
+  // Versus: unlocked after finishing the story once
+  import('./profile.js').then(({hasClearedGame}) => {
+    const open = hasClearedGame();
+    const vb = button(open ? tx('Versus ⚔️','バーサス ⚔️') : tx('Versus 🔒','バーサス 🔒'), () => import('./versus/versusMode.js').then(m => m.showVersus({onExit: () => showTitle({startGame, showMap, showCloset, showPhoto, continueGame})})), open ? 'versus-btn' : 'versus-btn locked');
+    if(document.getElementById('titleButtons') === g) g.append(vb);
+  });
   renderHud();
 }
 

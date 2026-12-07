@@ -129,9 +129,11 @@ function fitCard(f, url){
   f.feet = feet; f.card.position.y = feet; f.rim.position.y = feet;
 }
 
-export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060', amyHeight=1.63, enemyHeight=1.75, heavy=false}){
+export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060', amyHeight=1.63, enemyHeight=1.75, heavy=false, amyHeavy=false, amyFlip=false, enemyFlip=false}){
   const tallest = Math.max(amyHeight, enemyHeight) * UNITS;   // world units
-  const giant = enemyHeight > 2.1;
+  const giantL = amyHeight > 2.1, giantR = enemyHeight > 2.1;   // a boss can be on either side (Versus)
+  const giant = giantL || giantR;
+  const shiftL = giantL ? (amyHeight - 1.75) * 0.32 : 0, shiftR = giantR ? (enemyHeight - 1.75) * 0.32 : 0;
   disposeStage3D();
   let renderer;
   try{
@@ -181,21 +183,23 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   const amy = makeFighter(scene, 'amy', '#ff7cc7');
   const enemy = makeFighter(scene, 'enemy', enemyColor);
   amy.heightM = amyHeight; enemy.heightM = enemyHeight;
-  enemy.heavy = heavy;
-  if(heavy){
+  amy.flip = amyFlip; enemy.flip = enemyFlip;   // so both fighters face each other
+  enemy.heavy = heavy; amy.heavy = amyHeavy;
+  for(const [f, h] of [[enemy, enemyHeight], [amy, amyHeight]]) if(f.heavy){
     // a dark, slowly pulsing smoke behind the boss (normal blending, so it darkens the room)
     const smoke = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({map: radialTexture('rgba(20,0,25,0.85)', 'rgba(20,0,25,0)'), transparent: true, depthWrite: false}));
-    smoke.position.set(0, enemyHeight * UNITS * 0.5, -0.6); smoke.renderOrder = 0;
-    smoke.scale.set(enemyHeight * UNITS * 1.5, enemyHeight * UNITS * 1.25, 1);
-    enemy.group.add(smoke); enemy.smoke = smoke;
+    smoke.position.set(0, h * UNITS * 0.5, -0.6); smoke.renderOrder = 0;
+    smoke.scale.set(h * UNITS * 1.5, h * UNITS * 1.25, 1);
+    f.group.add(smoke); f.smoke = smoke;
   }
-  if(giant){
-    // big bosses stand further right, cast a bigger shadow and glow, and light up higher
-    enemy.baseX = enemy.group.position.x = ENEMY_X + (enemyHeight - 1.75) * 0.32;
-    const k = enemyHeight / 1.75;
-    enemy.shadow.scale.set(k * 0.9, k * 0.9, 1); enemy.glow.scale.set(k, k, 1);
-    enemy.light.position.y = 1.2 * k; enemy.light.distance = 4.5 * k;
+  // big bosses stand further out, cast a bigger shadow and glow, and light up higher
+  for(const [f, h, isGiant, x] of [[enemy, enemyHeight, giantR, ENEMY_X + shiftR], [amy, amyHeight, giantL, AMY_X - shiftL]]){
+    if(!isGiant) continue;
+    f.baseX = f.group.position.x = x;
+    const k = h / 1.75;
+    f.shadow.scale.set(k * 0.9, k * 0.9, 1); f.glow.scale.set(k, k, 1);
+    f.light.position.y = 1.2 * k; f.light.distance = 4.5 * k;
   }
 
   // burst particles for hits
@@ -222,7 +226,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     camera.updateProjectionMatrix();
     const halfTan = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
     const vTan = Math.tan(camera.fov * Math.PI / 360);
-    const reach = giant ? (ENEMY_X + (enemyHeight - 1.75) * 0.32 + tallest * 0.36) : 2.35;   // how far right the frame must reach
+    const reach = giant ? (ENEMY_X + Math.max(shiftL, shiftR) + tallest * 0.36) : 2.35;   // how far out the frame must reach
     cam.base.z = Math.max(7.4, (portrait ? Math.min(reach, 2.6) - 0.2 : reach) / halfTan);
     if(giant && !portrait) cam.base.z = Math.max(cam.base.z, (tallest * 0.68) / vTan);         // fit the giant's height
     // on phones the action panel covers the bottom of the stage, so aim lower to lift the fighters up
@@ -257,8 +261,9 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       const K = f.sizeK ?? 1;
       if(f.feet !== undefined){ f.card.position.y = f.feet * K; f.rim.position.y = f.feet * K; }
       const W = (f.card.userData.w || 0.001) * K, H = (f.card.userData.h || 0.001) * K;
-      f.card.scale.set(W, H * breathe, 1);
-      f.rim.scale.set(W * 1.035, H * breathe * 1.02, 1);
+      const sx = f.flip ? -1 : 1;
+      f.card.scale.set(W * sx, H * breathe, 1);
+      f.rim.scale.set(W * 1.035 * sx, H * breathe * 1.02, 1);
       f.rim.rotation.y = f.card.rotation.y; f.rim.rotation.z = f.card.rotation.z;
       f.card.rotation.y = Math.sin(t * (f.heavy ? 0.35 : 0.7) + (f.side === 'amy' ? 0 : 2)) * (f.heavy ? 0.08 : 0.05);
       f.card.material.color.setScalar(1 + f.flash * 2.2);

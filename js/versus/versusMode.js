@@ -1,0 +1,307 @@
+// VERSUS MODE: unlocked after finishing the story once.
+// Pick a fighter, pick a CPU opponent, fight in the 2.5D stage.
+// Hype builds as you hit and get hit; a full Hype meter unlocks your BIG MOVE
+// (with its cutscene). CHAOS mode throws random dating-app chaos at both sides.
+import {state} from '../state.js';
+import {tx} from '../localization.js';
+import {clearStage, setActions, renderHud, button} from '../screens.js';
+import {setBackground, Asset} from '../assets.js';
+import {renderHealthBar, hpForBars} from '../battle/healthBars.js';
+import {popFx, playVsIntro, screenShake} from '../battle/vfx.js';
+import {mountStage3D, stage3d, disposeStage3D} from '../battle/stage3d.js';
+import {playBigMove} from '../battle/bigMove.js';
+import {AudioManager} from '../audioManager.js';
+import {drawnHeightCm} from '../../data/characterHeights.js';
+import {VERSUS_ROSTER, ROSTER_BY_ID, VERSUS_HP, fighterArt} from '../../data/versusRoster.js';
+import {hasClearedGame, hasFought, hasGreenForm, hasBeaten} from '../profile.js';
+
+const L = (en, ja) => state.lang === 'ja' ? (ja || en) : en;
+const fname = f => L(f.name, f.ja) + (f.tag ? ` (${L(...f.tag)})` : '');
+const screenLayer = () => document.getElementById('screenLayer');
+const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+let backToTitle = () => {};
+
+// ---------------- unlocks ----------------
+export function isUnlocked(f){
+  if(f.group === 'amy' || f.group === 'friend') return true;
+  if(f.group === 'greenForm') return hasGreenForm(f.base);
+  if(f.group === 'boss') return hasBeaten(f.id);          // The Algorithm / The Pattern: beat them first
+  return hasFought(f.id);          // green flags and red flags you fought in the story
+}
+function lockHint(f){
+  if(f.group === 'greenForm') return L('Battle them as a green flag', 'グリーンフラッグとして戦うと解放');
+  if(f.group === 'boss') return L('Beat them in story mode', 'ストーリーで倒すと解放');
+  return L('Fight them in story mode', 'ストーリーで戦うと解放');
+}
+
+// ---------------- select screen ----------------
+const sel = {p1: null, p2: null, chaos: true, cpu: 1};
+// CPU handicap: how tough the computer opponent is
+const CPU_LEVELS = [
+  {en: 'Easy', ja: 'イージー', hp: 110, dmg: .7, smart: 0, hype: .8},
+  {en: 'Normal', ja: 'ノーマル', hp: 150, dmg: 1, smart: 1, hype: 1},
+  {en: 'Hard', ja: 'ハード', hp: 180, dmg: 1.2, smart: 2, hype: 1.25},
+  {en: 'Brutal', ja: '鬼畜', hp: 220, dmg: 1.4, smart: 3, hype: 1.5}
+];
+
+export function showVersus({onExit} = {}){
+  if(onExit) backToTitle = onExit;
+  clearStage();
+  state.screen = 'versusSelect';
+  document.body.classList.remove('in-battle');
+  setBackground('pattern');
+  try{ AudioManager.playSceneMusic('title'); }catch(e){}
+  if(!hasClearedGame()){
+    screenLayer().innerHTML = `<div class="center-screen"><section class="panel">
+      <h2>🔒 ${L('Versus', 'バーサス')}</h2>
+      <p>${L('Finish the story once to unlock Versus mode.', 'ストーリーを一度クリアするとバーサスモードが解放されます。')}</p>
+      <div id="vsLockedBtns" class="menu-grid"></div></section></div>`;
+    document.getElementById('vsLockedBtns').append(button(L('Back', '戻る'), () => backToTitle(), 'primary'));
+    return;
+  }
+  renderSelect();
+}
+
+function card(f){
+  const open = isUnlocked(f);
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `vsel-card g-${f.group}${open ? '' : ' locked'}${sel.p1 === f.id ? ' p1' : ''}${sel.p2 === f.id ? ' p2' : ''}`;
+  const talk = (f.group === 'red' || f.group === 'boss') ? `assets/sprites/clean/talk/${f.id}.png` : fighterArt(f);
+  b.innerHTML = `<span class="vsel-card-art" style="background-image:url('${talk}')"></span>
+    <span class="vsel-card-name">${open ? fname(f) : '???'}</span>
+    ${open ? '' : `<span class="vsel-card-lock">🔒 ${lockHint(f)}</span>`}
+    ${sel.p1 === f.id ? '<span class="vsel-badge">P1</span>' : ''}${sel.p2 === f.id ? '<span class="vsel-badge cpu">CPU</span>' : ''}`;
+  if(open) b.onclick = () => {
+    if(!sel.p1 || (sel.p1 && sel.p2)){ sel.p1 = f.id; sel.p2 = null; }
+    else sel.p2 = f.id;
+    try{ AudioManager.playSfx('click'); }catch(e){}
+    renderSelect();
+  };
+  return b;
+}
+
+function renderSelect(){
+  const groups = [
+    ['amy friend greenForm', L('Amy & Friends', 'エイミーと友だち')],
+    ['green', L('Green Flags', 'グリーンフラッグ')],
+    ['red', L('Red Flags', 'レッドフラッグ')],
+    ['boss', L('Bosses', 'ボス')]
+  ];
+  const unlocked = VERSUS_ROSTER.filter(isUnlocked).length;
+  const step = !sel.p1 ? L('Choose your fighter', 'キャラクターを選択') : !sel.p2 ? L('Choose your opponent (CPU)', '対戦相手を選択（CPU）') : L('Ready?', '準備はいい？');
+  screenLayer().innerHTML = `<div class="vs-select">
+    <header class="vs-head">
+      <h2>VERSUS</h2>
+      <p class="vs-step">${step}</p>
+      <p class="vs-count">${unlocked}/${VERSUS_ROSTER.length} ${L('unlocked', '解放済み')}</p>
+    </header>
+    <div class="vs-groups"></div>
+    <footer class="vs-foot">
+      <div class="vs-matchup">${sel.p1 ? fname(ROSTER_BY_ID[sel.p1]) : '—'} <b>VS</b> ${sel.p2 ? fname(ROSTER_BY_ID[sel.p2]) : '—'}</div>
+      <div class="vs-foot-btns"></div>
+    </footer></div>`;
+  const wrap = screenLayer().querySelector('.vs-groups');
+  for(const [gs, label] of groups){
+    const list = VERSUS_ROSTER.filter(f => gs.split(' ').includes(f.group));
+    const sec = document.createElement('section');
+    sec.innerHTML = `<h3>${label}</h3><div class="vs-grid"></div>`;
+    list.forEach(f => sec.querySelector('.vs-grid').append(card(f)));
+    wrap.append(sec);
+  }
+  const btns = screenLayer().querySelector('.vs-foot-btns');
+  btns.append(button(L('Back', '戻る'), () => backToTitle()));
+  const chaos = button(`${L('Chaos', 'カオス')}: ${sel.chaos ? 'ON 🔥' : 'OFF'}`, () => { sel.chaos = !sel.chaos; renderSelect(); }, sel.chaos ? 'chaos-on' : '');
+  btns.append(chaos);
+  const lv = CPU_LEVELS[sel.cpu];
+  btns.append(button(`CPU: ${L(lv.en, lv.ja)}`, () => { sel.cpu = (sel.cpu + 1) % CPU_LEVELS.length; renderSelect(); }, 'cpu-level lv' + sel.cpu));
+  if(sel.p1 && !sel.p2) btns.append(button(L('Random opponent', 'ランダム'), () => {
+    const pool = VERSUS_ROSTER.filter(f => isUnlocked(f) && f.id !== sel.p1); sel.p2 = (pool[rand(0, pool.length - 1)] || ROSTER_BY_ID.amy).id; renderSelect();
+  }));
+  if(sel.p1 && sel.p2) btns.append(button(L('FIGHT!', 'ファイト！'), () => startVersus(sel.p1, sel.p2, sel.chaos, sel.cpu), 'primary'));
+}
+
+// ---------------- the fight ----------------
+let V = null;
+
+const AMY_ART = 'assets/sprites/clean/amy/';
+const AMY_POSE = {'Phone Punch': 'amy_punch.png', 'Kick of Discernment': 'amy_high_kick.png', 'Boundary Slash': 'amy_special_boundary_flag.png',
+  'Check Receipts': 'amy_energy_blast.png', 'Girl, Stand Up!': 'amy_ultimate_girl_stand_up.png', hurt: 'amy_hurt.png', victory: 'amy_victory.png'};
+
+function fighterEl(i){ return document.getElementById(i === 0 ? 'amyFighter' : 'enemyFighter'); }
+function pose(i, key, ms = 900){
+  const p = V.p[i]; if(p.f.id !== 'amy') return;
+  const img = fighterEl(i)?.querySelector('img'); if(!img || !AMY_POSE[key]) return;
+  img.src = AMY_ART + AMY_POSE[key];
+  clearTimeout(p.poseT);
+  if(ms) p.poseT = setTimeout(() => { const im = fighterEl(i)?.querySelector('img'); if(im) im.src = fighterArt(p.f); }, ms);
+}
+
+export function startVersus(id1, id2, chaos = true, cpu = 1){
+  const f1 = ROSTER_BY_ID[id1], f2 = ROSTER_BY_ID[id2];
+  const bars = Math.max(1, Math.round(VERSUS_HP / hpForBars(1)));
+  const lv = CPU_LEVELS[cpu] || CPU_LEVELS[1];
+  V = {chaos, cpu, lv, turn: 0, round: 0, busy: false, doubleNext: false,
+    p: [f1, f2].map((f, i) => {
+      const max = i === 1 ? lv.hp : VERSUS_HP;
+      return {f, hp: max, max, bars: Math.max(1, Math.round(max / hpForBars(1))), hype: 0, guard: false, heals: 2, dmg: i === 1 ? lv.dmg : 1, hypeK: i === 1 ? lv.hype : 1};
+    })};
+  clearStage(); state.screen = 'versus';
+  setBackground(f2.home || 'battle');
+  document.body.classList.add('in-battle');
+  screenLayer().innerHTML = `
+    <div class="battle-layout versus">
+      <div class="battle-bars"><div id="amyHpCard" class="hp-card"></div><div id="enemyHpCard" class="hp-card"></div></div>
+      <div class="fighter-row"><div id="amyFighter" class="fighter"></div><div id="enemyFighter" class="fighter"></div></div>
+      <div class="battle-actions"><div id="battleLog" class="battle-log"></div><div id="battleButtons" class="battle-buttons"></div></div>
+    </div>`;
+  [0, 1].forEach(i => {
+    const img = document.createElement('img'); img.alt = fname(V.p[i].f); img.src = fighterArt(V.p[i].f);
+    fighterEl(i).append(img);
+  });
+  fighterEl(1).classList.add(f2.group === 'red' ? 'villain' : 'green');
+  const bgUrl = (Asset.backgrounds[f2.home || 'battle'] || Asset.backgrounds.battle)[0];
+  mountStage3D({stage: document.getElementById('stage'), bgUrl, amyEl: fighterEl(0), enemyEl: fighterEl(1),
+    enemyColor: f2.color || '#ff4060', amyHeight: drawnHeightCm(f1.base || f1.id) / 100, enemyHeight: drawnHeightCm(f2.base || f2.id) / 100,
+    amyFlip: f1.group === 'red' || f1.group === 'boss', enemyFlip: f2.id === 'amy', heavy: !!f2.heavy, amyHeavy: !!f1.heavy});
+  updateUi();
+  log(`${fname(f1)} ${L('vs', '対')} ${fname(f2)} · CPU ${L(lv.en, lv.ja)}${chaos ? ' — ' + L('CHAOS MODE', 'カオスモード') : ''}`);
+  setActions([]);
+  playVsIntro({playerName: fname(f1), enemyName: fname(f2), enemySub: f2.className ? L(f2.className, f2.jaClassName) : (f2.group === 'red' ? 'Red Flag' : f2.group === 'friend' ? L('Bestie', '親友') : L('Green Flag', 'グリーンフラッグ')),
+    playerImg: fighterArt(f1), playerArt: f1.group === 'red' ? `assets/sprites/clean/talk/${f1.id}.png` : fighterArt(f1),
+    enemyImg: fighterArt(f2), enemyArt: f2.group === 'red' ? `assets/sprites/clean/talk/${f2.id}.png` : fighterArt(f2),
+    enemyColor: f2.color || '#ff3f6c'}, () => playerTurn());
+}
+
+function log(msg){ const el = document.getElementById('battleLog'); if(el) el.textContent = msg; }
+function updateUi(){
+  if(!V) return;
+  [0, 1].forEach(i => {
+    const p = V.p[i], card = document.getElementById(i === 0 ? 'amyHpCard' : 'enemyHpCard'); if(!card) return;
+    renderHealthBar(card, {name: fname(p.f), hp: Math.max(0, p.hp), maxHp: p.max, bars: p.bars});
+    const h = Math.min(100, Math.round(p.hype));
+    card.insertAdjacentHTML('beforeend', `<div class="hype-meter${h >= 100 ? ' full' : ''}"><span>${L('Hype', 'ハイプ')}</span><div><i style="width:${h}%"></i></div><b>${h >= 100 ? L('BIG MOVE!', '必殺技！') : h}</b></div>`);
+  });
+  renderHud();
+}
+
+function playerTurn(){
+  if(!V) return;
+  V.turn = 0; V.busy = false;
+  const p = V.p[0];
+  const acts = p.f.moves.map(m => ({label: L(m.name, m.ja) + (m.kind === 'heal' ? ` (${p.heals})` : ''), disabled: m.kind === 'heal' && p.heals <= 0,
+    onClick: () => act(0, m)}));
+  acts.push({label: `★ ${L(p.f.big.name, p.f.big.ja)}`, className: 'primary wide' + (p.hype >= 100 ? ' ready' : ''), disabled: p.hype < 100, onClick: () => act(0, p.f.big)});
+  setActions(acts);
+}
+
+function act(i, m){
+  if(!V || V.busy) return;
+  V.busy = true; setActions([]);
+  const me = V.p[i], them = V.p[1 - i];
+  const side = i === 0 ? 'amy' : 'enemy', otherSide = i === 0 ? 'enemy' : 'amy';
+  const name = L(m.name, m.ja);
+  const hit = (power, big = false) => {
+    let dmg = Math.round((power + rand(-2, 3)) * me.dmg);
+    if(V.doubleNext){ dmg *= 2; V.doubleNext = false; }
+    if(them.guard){ dmg = Math.round(dmg / 2); them.guard = false; }
+    them.hp = Math.max(0, them.hp - dmg);
+    me.hype = big ? 0 : Math.min(100, me.hype + 20 * me.hypeK);
+    them.hype = Math.min(100, them.hype + 12 * them.hypeK);
+    pose(1 - i, 'hurt', 650);
+    popFx(`${name} −${dmg}`); screenShake();
+    log(L(`${fname(me.f)} used ${m.name}! ${fname(them.f)} takes ${dmg}.`, `${fname(me.f)}の${m.ja || m.name}！ ${fname(them.f)}に${dmg}ダメージ。`));
+    updateUi();
+  };
+  if(m.kind === 'big'){
+    playBigMove({who: me.f.id, side: i === 0 ? 'player' : 'enemy', moveName: name, characterName: fname(me.f), subtitle: L('Big Move', '必殺技')}, () => {
+      pose(i, 'Girl, Stand Up!', 1100);
+      stage3d.special(side);
+      setTimeout(() => { hit(m.power, true); stage3d.hit(otherSide); after(i); }, 450);
+    });
+    return;
+  }
+  if(m.kind === 'attack'){ pose(i, m.name, 900); stage3d.attack(side); setTimeout(() => { hit(m.power); after(i); }, 260); return; }
+  if(m.kind === 'guard'){ me.guard = true; me.hype = Math.min(100, me.hype + 15); popFx(name); log(L(`${fname(me.f)} uses ${m.name}. The next hit is halved.`, `${fname(me.f)}の${m.ja}。次のダメージ半減。`)); updateUi(); after(i); return; }
+  if(m.kind === 'heal'){ me.hp = Math.min(me.max, me.hp + m.power); me.heals--; me.hype = Math.min(100, me.hype + 10); popFx(`${name} +${m.power}`); log(L(`${fname(me.f)} uses ${m.name} and recovers ${m.power}.`, `${fname(me.f)}の${m.ja}。${m.power}回復。`)); updateUi(); after(i); return; }
+}
+
+function after(i){
+  if(!V) return;
+  const loser = V.p.findIndex(p => p.hp <= 0);
+  if(loser >= 0) return setTimeout(() => finish(1 - loser), 700);
+  if(i === 1) V.round++;
+  const next = () => (i === 0 ? setTimeout(cpuTurn, 900) : setTimeout(playerTurn, 500));
+  if(V.chaos && i === 1 && V.round % 2 === 0 && Math.random() < .7) setTimeout(() => chaosEvent(next), 700);
+  else next();
+}
+
+function cpuTurn(){
+  if(!V) return;
+  V.turn = 1; V.busy = false;
+  const me = V.p[1];
+  let m;
+  if(me.hype >= 100) m = me.f.big;
+  else {
+    const heal = me.f.moves.find(x => x.kind === 'heal'), guard = me.f.moves.find(x => x.kind === 'guard');
+    const attacks = me.f.moves.filter(x => x.kind === 'attack');
+    const smart = V.lv.smart, foe = V.p[0];
+    const strongest = attacks.reduce((a, b) => b.power > a.power ? b : a, attacks[0]);
+    if(smart >= 1 && heal && me.heals > 0 && me.hp < me.max * .4 && Math.random() < (smart >= 2 ? .85 : .5)) m = heal;
+    else if(smart >= 2 && guard && foe.hype >= 100 && Math.random() < .7) m = guard;   // sees your big move coming
+    else if(smart >= 1 && guard && Math.random() < .12) m = guard;
+    else if(smart >= 3 || (smart >= 2 && Math.random() < .5)) m = strongest;
+    else m = attacks[rand(0, attacks.length - 1)];
+  }
+  act(1, m);
+}
+
+// ---------------- CHAOS ----------------
+const CHAOS = [
+  {t: ['LoveLoop sends a notification storm! Everyone takes 8.', 'LoveLoopの通知の嵐！全員に8ダメージ。'], fx: v => v.p.forEach(p => p.hp = Math.max(1, p.hp - 8))},
+  {t: ['The group chat pops off! {X} gains 40 Hype.', 'グルチャが大盛り上がり！{X}のハイプ+40。'], fx: (v, x) => { x.hype = Math.min(100, x.hype + 40); }},
+  {t: ['An ex texts “hey stranger”. {X} is rattled: guard broken, −10 HP.', '元恋人から「久しぶり」。{X}は動揺：ガード解除、HP−10。'], fx: (v, x) => { x.guard = false; x.hp = Math.max(1, x.hp - 10); }},
+  {t: ['Mercury is in retrograde. Hype meters swap!', '水星逆行。ハイプゲージが入れ替わる！'], fx: v => { const h = v.p[0].hype; v.p[0].hype = v.p[1].hype; v.p[1].hype = h; }},
+  {t: ['Free dessert arrives. Everyone heals 12.', '無料のデザートが来た。全員12回復。'], fx: v => v.p.forEach(p => p.hp = Math.min(p.max, p.hp + 12))},
+  {t: ['The Algorithm boosts this fight to the For You page. The next hit deals DOUBLE.', 'アルゴリズムがこの試合をおすすめに。次の一撃は2倍！'], fx: v => { v.doubleNext = true; }},
+  {t: ['{X} got left on read. −25 Hype.', '{X}は既読スルーされた。ハイプ−25。'], fx: (v, x) => { x.hype = Math.max(0, x.hype - 25); }},
+  {t: ['The waiter brings the check… to {X}. −12 HP.', '店員が伝票を…{X}の前に。HP−12。'], fx: (v, x) => { x.hp = Math.max(1, x.hp - 12); }},
+  {t: ['Your mom calls mid-fight. Both fighters put their guard up.', '戦闘中に母から電話。両者ガード態勢。'], fx: v => v.p.forEach(p => p.guard = true)},
+  {t: ['A situationship ends. {X} feels free: +20 HP, +20 Hype.', '曖昧な関係が終わった。{X}は解放：HP+20、ハイプ+20。'], fx: (v, x) => { x.hp = Math.min(x.max, x.hp + 20); x.hype = Math.min(100, x.hype + 20); }}
+];
+function chaosEvent(done){
+  if(!V) return;
+  const e = CHAOS[rand(0, CHAOS.length - 1)], x = V.p[rand(0, 1)];
+  e.fx(V, x);
+  const text = L(...e.t).replace('{X}', fname(x.f));
+  const host = document.getElementById('fxLayer');
+  const b = document.createElement('div'); b.className = 'chaos-banner';
+  b.innerHTML = `<b>${L('CHAOS!', 'カオス！')}</b><span>${text}</span>`;
+  host && host.append(b);
+  try{ AudioManager.playSfx('notification'); }catch(err){}
+  screenShake(); log(text); updateUi();
+  setTimeout(() => { b.remove(); const loser = V && V.p.findIndex(p => p.hp <= 0); if(V && loser >= 0) finish(1 - loser); else done(); }, 2000);
+}
+
+// ---------------- result ----------------
+function finish(w){
+  if(!V) return;
+  const win = V.p[w], lose = V.p[1 - w];
+  stage3d.defeat(w === 0 ? 'enemy' : 'amy');
+  pose(w, 'victory', 0);
+  setActions([]);
+  const ids = [V.p[0].f.id, V.p[1].f.id], chaos = V.chaos;
+  setTimeout(() => {
+    const host = document.getElementById('fxLayer');
+    const r = document.createElement('div'); r.className = 'vs-result';
+    r.innerHTML = `<div class="vs-result-card"><small>${w === 0 ? L('YOU WIN', 'あなたの勝ち') : L('CPU WINS', 'CPUの勝ち')}</small>
+      <h2>${fname(win.f)} ${L('WINS!', 'の勝利！')}</h2><p>${fname(lose.f)} ${L('has been swiped left.', 'は左スワイプされた。')}</p><div class="menu-grid"></div></div>`;
+    host.append(r);
+    const g = r.querySelector('.menu-grid');
+    const go = fn => () => { r.remove(); fn(); };
+    const cpu = V.cpu;
+    g.append(button(L('Rematch', '再戦'), go(() => startVersus(ids[0], ids[1], chaos, cpu)), 'primary'));
+    g.append(button(L('Change Fighters', 'キャラ変更'), go(() => { V = null; disposeStage3D(); sel.p2 = null; showVersus(); })));
+    g.append(button(L('Title', 'タイトル'), go(() => { V = null; disposeStage3D(); backToTitle(); })));
+  }, 1400);
+}

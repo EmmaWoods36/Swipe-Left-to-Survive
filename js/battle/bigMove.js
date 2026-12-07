@@ -39,6 +39,19 @@ export const BIG_MOVE_THEMES = {
   simone_brooks: {colors: ['#ffcf3f', '#ff6fb1', '#1f1206'], motifs: ['⭐', '🏳️‍🌈', '📋', '⭐', '“prove it”'], style: 'burst'},
   camila_reyes: {colors: ['#ff8fb1', '#ffd1b0', '#250b14'], motifs: ['📸', '💗', '🤫', '“close friends only”'], style: 'flash'},
   normal_fake: {colors: ['#d9c7a3', '#ff2e3e', '#1a1310'], motifs: ['🙂', '✔️', '🚩', '🚩', '🚩'], style: 'rain', reveal: true},
+  // friends (blue), their secret green-flag forms and the green flags (green)
+  malik:  {art: 'assets/sprites/clean/fullbody/malik.png', face: .128, eyeZoom: 3, colors: ['#4aa8ff', '#ffd36b', '#06142a'], motifs: ['🛡️', '🚗', '💪', '🔑', '“be so for real”'], style: 'burst', title: ['Malik', 'マリク']},
+  min:    {art: 'assets/sprites/clean/fullbody/min.png', face: .12, eyeZoom: 3, colors: ['#7fa8ff', '#d6e2ff', '#0a1022'], motifs: ['…', '👀', '📵', '…', '“…”'], style: 'float', title: ['Min', 'ミン']},
+  jade:   {art: 'assets/sprites/clean/fullbody/jade.png', face: .145, eyeZoom: 3, colors: ['#c45cff', '#ffd36b', '#1c0826'], motifs: ['💅', '👑', '✨', '💄', '“stand up”'], style: 'rise', title: ['Jade', 'ジェイド']},
+  chloe:  {art: 'assets/sprites/clean/fullbody/chloe.png', face: .165, eyeZoom: 3, colors: ['#ffb347', '#5ac8ff', '#1d1206'], motifs: ['🔍', '📸', '🧾', '📂', '“receipts”'], style: 'rain', title: ['Chloe', 'クロエ']},
+  mia:    {art: 'assets/sprites/clean/fullbody/mia.png', face: .168, faceX: .47, eyeZoom: 3, colors: ['#ff6f91', '#ffe0e9', '#250810'], motifs: ['🚫', '✋', 'NO', '🍰', 'NO'], style: 'burst', title: ['Mia', 'ミア']},
+  malik_gf: {art: 'assets/sprites/clean/fullbody/malik.png', face: .128, eyeZoom: 3, colors: ['#3fd47a', '#ffd36b', '#062012'], motifs: ['🌅', '💐', '🗓️', '💚', '“I planned it”'], style: 'float', title: ['Malik · Green Flag', 'マリク・グリーンフラッグ']},
+  min_gf:   {art: 'assets/sprites/clean/fullbody/min.png', face: .12, eyeZoom: 3, colors: ['#3fd47a', '#9fe6ff', '#041a14'], motifs: ['🐠', '🎟️', '💚', '🫧', '“…I like you.”'], style: 'float', title: ['Min · Green Flag', 'ミン・グリーンフラッグ']},
+  mia_gf:   {art: 'assets/sprites/clean/fullbody/mia.png', face: .168, faceX: .47, eyeZoom: 3, colors: ['#3fd47a', '#ffb3c7', '#06200f'], motifs: ['🍰', '☕', '💚', '🍓', '“behave”'], style: 'rise', title: ['Mia · Green Flag', 'ミア・グリーンフラッグ']},
+  xavier: {art: 'assets/sprites/clean/fullbody/xavier.png', face: .13, eyeZoom: 3, colors: ['#3fd47a', '#ffe08a', '#061a10'], motifs: ['📚', '🔭', '⭐', '🌌', '“have you read…”'], style: 'orbit', title: ['Xavier', 'ザビエル']},
+  james:  {art: 'assets/sprites/clean/fullbody/james.png', face: .13, eyeZoom: 3, colors: ['#3fd47a', '#ffb347', '#120d04'], motifs: ['🍟', '🍿', '🎬', '🚗', '“home safe?”'], style: 'rain', title: ['James', 'ジェームズ']},
+  andrew: {art: 'assets/sprites/clean/fullbody/andrew.png', face: .125, eyeZoom: 3, colors: ['#3fd47a', '#c9f27a', '#0a1a06'], motifs: ['🐕', '🌳', '🥤', '🕯️', '“table for two”'], style: 'float', title: ['Andrew', 'アンドリュー']},
+  christy: {art: 'assets/sprites/clean/fullbody/christy.png', face: .135, eyeZoom: 3, colors: ['#3fd47a', '#ffc6d9', '#0e1a12'], motifs: ['🌿', '🍵', '🧖‍♀️', '💆‍♀️', '“you deserve this”'], style: 'rise', title: ['Christy', 'クリスティ']},
   algorithm:  {art: 'assets/cutins/bosses/clean/algorithm_neon_cyberpunk_avatar_with_glitch_effects.webp', face: .36, faceX: .5, eyeZoom: 1.6, colors: ['#b04dff', '#29e6ff', '#07020f'], motifs: ['0', '1', '♥', '✕', '✓', '⟲', 'MATCH%'], style: 'glitch'},
   pattern:    {art: 'assets/cutins/bosses/clean/pattern_shadowy_spirit_with_heart_chains.webp', face: .27, faceX: .5, eyeZoom: 1.8, colors: ['#ff2a4f', '#5a0a1e', '#000000'], motifs: ['⛓️', '🖤', '↻', '⛓️', '“you know me”'], style: 'chains', heavy: true}
 };

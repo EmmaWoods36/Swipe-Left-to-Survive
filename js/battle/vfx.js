@@ -273,7 +273,7 @@ export function screenShake(){
 }
 
 // Pre-battle: Amy's cut-in slides in from the left, the opponent's from the right, then VS slams in.
-export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', playerImg, enemyImg, enemyArt, enemyColor='#ff3f6c'}, done){
+export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', playerImg, playerArt, enemyImg, enemyArt, enemyColor='#ff3f6c'}, done){
   const layer = fx();
   layer.innerHTML = '';
   const wrap = document.createElement('div');
@@ -285,7 +285,7 @@ export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', p
     <div class="vs2-slash"></div><div class="vs2-vs">VS</div>`;
   layer.append(wrap);
   const [pa, ea] = wrap.querySelectorAll('.vs2-art');
-  pa.src = 'assets/sprites/clean/fullbody/amy.png'; pa.onerror = ()=>{ pa.onerror = null; pa.src = playerImg; };
+  pa.src = playerArt || 'assets/sprites/clean/fullbody/amy.png'; pa.onerror = ()=>{ pa.onerror = null; pa.src = playerImg; };
   ea.src = enemyArt || enemyImg; ea.onerror = ()=>{ ea.onerror = null; ea.src = enemyImg; };
   let ended = false;
   const end = ()=>{ if(ended) return; ended = true; wrap.classList.add('out'); setTimeout(()=>{ wrap.remove(); done&&done(); }, 380); };
