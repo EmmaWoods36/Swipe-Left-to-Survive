@@ -336,3 +336,14 @@ export function playCameraFlash(){
   fx().append(div);
   setTimeout(()=>div.remove(), 850);
 }
+
+// A real-life interruption that drops in like a phone notification (used in every fight).
+export function showLifeNotification({icon, app, text, when = tx('now', 'たった今')}, done){
+  const b = document.createElement('div'); b.className = 'life-notif';
+  b.innerHTML = `<span class="ln-icon">${icon}</span><div class="ln-body"><div class="ln-top"><b>${app}</b><small>${when}</small></div><p>${text}</p></div>`;
+  fx().append(b);
+  try{ AudioManager.playSfx('notification'); }catch(e){}
+  screenShake();
+  setTimeout(() => b.classList.add('out'), 2300);
+  setTimeout(() => { b.remove(); done && done(); }, 2650);
+}

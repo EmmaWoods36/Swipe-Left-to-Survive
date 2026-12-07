@@ -1,13 +1,13 @@
 // VERSUS MODE: unlocked after finishing the story once.
 // Pick a fighter, pick a CPU opponent, fight in the 2.5D stage.
 // Hype builds as you hit and get hit; a full Hype meter unlocks your BIG MOVE
-// (with its cutscene). CHAOS mode throws random dating-app chaos at both sides.
+// (with its cutscene). "Life Happens" drops random real-life interruptions on both sides.
 import {state} from '../state.js';
 import {tx} from '../localization.js';
 import {clearStage, setActions, renderHud, button} from '../screens.js';
 import {setBackground, Asset} from '../assets.js';
 import {renderHealthBar, hpForBars} from '../battle/healthBars.js';
-import {popFx, playVsIntro, screenShake} from '../battle/vfx.js';
+import {popFx, playVsIntro, screenShake, showLifeNotification} from '../battle/vfx.js';
 import {mountStage3D, stage3d, disposeStage3D} from '../battle/stage3d.js';
 import {playBigMove} from '../battle/bigMove.js';
 import {AudioManager} from '../audioManager.js';
@@ -35,7 +35,7 @@ function lockHint(f){
 }
 
 // ---------------- select screen ----------------
-const sel = {p1: null, p2: null, chaos: true, cpu: 1};
+const sel = {p1: null, p2: null, events: true, cpu: 1};
 // CPU handicap: how tough the computer opponent is
 const CPU_LEVELS = [
   {en: 'Easy', ja: 'イージー', hp: 110, dmg: .7, smart: 0, hype: .8},
@@ -111,14 +111,13 @@ function renderSelect(){
   }
   const btns = screenLayer().querySelector('.vs-foot-btns');
   btns.append(button(L('Back', '戻る'), () => backToTitle()));
-  const chaos = button(`${L('Chaos', 'カオス')}: ${sel.chaos ? 'ON 🔥' : 'OFF'}`, () => { sel.chaos = !sel.chaos; renderSelect(); }, sel.chaos ? 'chaos-on' : '');
-  btns.append(chaos);
+  btns.append(button(`${L('Life Happens', 'ハプニング')}: ${sel.events ? 'ON' : 'OFF'}`, () => { sel.events = !sel.events; renderSelect(); }, sel.events ? 'events-on' : ''));
   const lv = CPU_LEVELS[sel.cpu];
   btns.append(button(`CPU: ${L(lv.en, lv.ja)}`, () => { sel.cpu = (sel.cpu + 1) % CPU_LEVELS.length; renderSelect(); }, 'cpu-level lv' + sel.cpu));
   if(sel.p1 && !sel.p2) btns.append(button(L('Random opponent', 'ランダム'), () => {
     const pool = VERSUS_ROSTER.filter(f => isUnlocked(f) && f.id !== sel.p1); sel.p2 = (pool[rand(0, pool.length - 1)] || ROSTER_BY_ID.amy).id; renderSelect();
   }));
-  if(sel.p1 && sel.p2) btns.append(button(L('FIGHT!', 'ファイト！'), () => startVersus(sel.p1, sel.p2, sel.chaos, sel.cpu), 'primary'));
+  if(sel.p1 && sel.p2) btns.append(button(L('FIGHT!', 'ファイト！'), () => startVersus(sel.p1, sel.p2, sel.events, sel.cpu), 'primary'));
 }
 
 // ---------------- the fight ----------------
@@ -137,11 +136,11 @@ function pose(i, key, ms = 900){
   if(ms) p.poseT = setTimeout(() => { const im = fighterEl(i)?.querySelector('img'); if(im) im.src = fighterArt(p.f); }, ms);
 }
 
-export function startVersus(id1, id2, chaos = true, cpu = 1){
+export function startVersus(id1, id2, events = true, cpu = 1){
   const f1 = ROSTER_BY_ID[id1], f2 = ROSTER_BY_ID[id2];
   const bars = Math.max(1, Math.round(VERSUS_HP / hpForBars(1)));
   const lv = CPU_LEVELS[cpu] || CPU_LEVELS[1];
-  V = {chaos, cpu, lv, turn: 0, round: 0, busy: false, doubleNext: false,
+  V = {events, cpu, lv, turn: 0, round: 0, busy: false, doubleNext: false,
     p: [f1, f2].map((f, i) => {
       const max = i === 1 ? lv.hp : VERSUS_HP;
       return {f, hp: max, max, bars: Math.max(1, Math.round(max / hpForBars(1))), hype: 0, guard: false, heals: 2, dmg: i === 1 ? lv.dmg : 1, hypeK: i === 1 ? lv.hype : 1};
@@ -165,7 +164,7 @@ export function startVersus(id1, id2, chaos = true, cpu = 1){
     enemyColor: f2.color || '#ff4060', amyHeight: drawnHeightCm(f1.base || f1.id) / 100, enemyHeight: drawnHeightCm(f2.base || f2.id) / 100,
     amyFlip: f1.group === 'red' || f1.group === 'boss', enemyFlip: f2.id === 'amy', heavy: !!f2.heavy, amyHeavy: !!f1.heavy});
   updateUi();
-  log(`${fname(f1)} ${L('vs', '対')} ${fname(f2)} · CPU ${L(lv.en, lv.ja)}${chaos ? ' — ' + L('CHAOS MODE', 'カオスモード') : ''}`);
+  log(`${fname(f1)} ${L('vs', '対')} ${fname(f2)} · CPU ${L(lv.en, lv.ja)}`);
   setActions([]);
   playVsIntro({playerName: fname(f1), enemyName: fname(f2), enemySub: f2.className ? L(f2.className, f2.jaClassName) : (f2.group === 'red' ? 'Red Flag' : f2.group === 'friend' ? L('Bestie', '親友') : L('Green Flag', 'グリーンフラッグ')),
     playerImg: fighterArt(f1), playerArt: f1.group === 'red' ? `assets/sprites/clean/talk/${f1.id}.png` : fighterArt(f1),
@@ -232,7 +231,7 @@ function after(i){
   if(loser >= 0) return setTimeout(() => finish(1 - loser), 700);
   if(i === 1) V.round++;
   const next = () => (i === 0 ? setTimeout(cpuTurn, 900) : setTimeout(playerTurn, 500));
-  if(V.chaos && i === 1 && V.round % 2 === 0 && Math.random() < .7) setTimeout(() => chaosEvent(next), 700);
+  if(V.events && i === 1 && Math.random() < .45) setTimeout(() => lifeEvent(next), 650);   // something happens most rounds
   else next();
 }
 
@@ -256,31 +255,30 @@ function cpuTurn(){
   act(1, m);
 }
 
-// ---------------- CHAOS ----------------
-const CHAOS = [
-  {t: ['LoveLoop sends a notification storm! Everyone takes 8.', 'LoveLoopの通知の嵐！全員に8ダメージ。'], fx: v => v.p.forEach(p => p.hp = Math.max(1, p.hp - 8))},
-  {t: ['The group chat pops off! {X} gains 40 Hype.', 'グルチャが大盛り上がり！{X}のハイプ+40。'], fx: (v, x) => { x.hype = Math.min(100, x.hype + 40); }},
-  {t: ['An ex texts “hey stranger”. {X} is rattled: guard broken, −10 HP.', '元恋人から「久しぶり」。{X}は動揺：ガード解除、HP−10。'], fx: (v, x) => { x.guard = false; x.hp = Math.max(1, x.hp - 10); }},
-  {t: ['Mercury is in retrograde. Hype meters swap!', '水星逆行。ハイプゲージが入れ替わる！'], fx: v => { const h = v.p[0].hype; v.p[0].hype = v.p[1].hype; v.p[1].hype = h; }},
-  {t: ['Free dessert arrives. Everyone heals 12.', '無料のデザートが来た。全員12回復。'], fx: v => v.p.forEach(p => p.hp = Math.min(p.max, p.hp + 12))},
-  {t: ['The Algorithm boosts this fight to the For You page. The next hit deals DOUBLE.', 'アルゴリズムがこの試合をおすすめに。次の一撃は2倍！'], fx: v => { v.doubleNext = true; }},
-  {t: ['{X} got left on read. −25 Hype.', '{X}は既読スルーされた。ハイプ−25。'], fx: (v, x) => { x.hype = Math.max(0, x.hype - 25); }},
-  {t: ['The waiter brings the check… to {X}. −12 HP.', '店員が伝票を…{X}の前に。HP−12。'], fx: (v, x) => { x.hp = Math.max(1, x.hp - 12); }},
-  {t: ['Your mom calls mid-fight. Both fighters put their guard up.', '戦闘中に母から電話。両者ガード態勢。'], fx: v => v.p.forEach(p => p.guard = true)},
-  {t: ['A situationship ends. {X} feels free: +20 HP, +20 Hype.', '曖昧な関係が終わった。{X}は解放：HP+20、ハイプ+20。'], fx: (v, x) => { x.hp = Math.min(x.max, x.hp + 20); x.hype = Math.min(100, x.hype + 20); }}
+// ---------------- life happens (random events) ----------------
+// Real-life interruptions that land like phone notifications. No labels, just mess.
+const EVENTS = [
+  {app: ['LoveLoop', 'LoveLoop'], icon: '💘', t: ['47 new likes. Nobody asked. Everyone takes 8.', '「いいね」47件。誰も頼んでない。全員に8ダメージ。'], fx: v => v.p.forEach(p => p.hp = Math.max(1, p.hp - 8))},
+  {app: ['Group Chat', 'グループトーク'], icon: '💬', t: ['The group chat is SCREAMING for {X}. +40 Hype.', 'グルチャが{X}を全力応援。ハイプ+40。'], fx: (v, x) => { x.hype = Math.min(100, x.hype + 40); }},
+  {app: ['Unknown Number', '不明な番号'], icon: '📵', t: ['“hey stranger” — {X}’s ex. Guard broken, −10 HP.', '「久しぶり」— {X}の元恋人。ガード解除、HP−10。'], fx: (v, x) => { x.guard = false; x.hp = Math.max(1, x.hp - 10); }},
+  {app: ['Astrology App', '星占いアプリ'], icon: '🪐', t: ['Mercury is in retrograde. Hype meters swap.', '水星逆行中。ハイプゲージが入れ替わる。'], fx: v => { const h = v.p[0].hype; v.p[0].hype = v.p[1].hype; v.p[1].hype = h; }},
+  {app: ['Uber Eats', 'Uber Eats'], icon: '🍰', t: ['Dessert arrived for both of you somehow. Everyone heals 12.', 'なぜか二人分のデザートが届いた。全員12回復。'], fx: v => v.p.forEach(p => p.hp = Math.min(p.max, p.hp + 12))},
+  {app: ['For You', 'おすすめ'], icon: '📈', t: ['This fight is going viral. The next hit deals double.', 'この試合がバズってる。次の一撃は2倍。'], fx: v => { v.doubleNext = true; }},
+  {app: ['Messages', 'メッセージ'], icon: '👀', t: ['{X} got left on read. −25 Hype.', '{X}は既読スルーされた。ハイプ−25。'], fx: (v, x) => { x.hype = Math.max(0, x.hype - 25); }},
+  {app: ['The Waiter', '店員'], icon: '🧾', t: ['The check lands in front of {X}. −12 HP.', '伝票が{X}の前に置かれた。HP−12。'], fx: (v, x) => { x.hp = Math.max(1, x.hp - 12); }},
+  {app: ['Mom', 'ママ'], icon: '📞', t: ['Mom is calling. Both of you instinctively behave. Guards up.', 'ママから着信。二人とも反射的にいい子に。ガード態勢。'], fx: v => v.p.forEach(p => p.guard = true)},
+  {app: ['Instagram', 'Instagram'], icon: '💔', t: ['{X}’s situationship just soft-launched someone else. Somehow freeing: +20 HP, +20 Hype.', '{X}の曖昧な相手が別の人をほのめかし投稿。なぜか解放感：HP+20、ハイプ+20。'], fx: (v, x) => { x.hp = Math.min(x.max, x.hp + 20); x.hype = Math.min(100, x.hype + 20); }},
+  {app: ['Spotify', 'Spotify'], icon: '🎵', t: ['Shuffle plays {X}’s breakup song. −15 Hype, but +10 HP from the cry.', 'シャッフルで{X}の失恋ソング。ハイプ−15、でも泣いてHP+10。'], fx: (v, x) => { x.hype = Math.max(0, x.hype - 15); x.hp = Math.min(x.max, x.hp + 10); }},
+  {app: ['Therapist', 'セラピスト'], icon: '🛋️', t: ['A voice note: “What would you tell a friend?” {X} gains clarity. +30 Hype.', 'ボイスメモ：「友だちならなんて言う？」{X}に気づき。ハイプ+30。'], fx: (v, x) => { x.hype = Math.min(100, x.hype + 30); }},
+  {app: ['Landlord', '大家'], icon: '🏠', t: ['Rent is due. Everyone loses 6 HP and their composure.', '家賃の期限。全員HP−6、平常心も失う。'], fx: v => v.p.forEach(p => { p.hp = Math.max(1, p.hp - 6); p.guard = false; })}
 ];
-function chaosEvent(done){
+function lifeEvent(done){
   if(!V) return;
-  const e = CHAOS[rand(0, CHAOS.length - 1)], x = V.p[rand(0, 1)];
+  const e = EVENTS[rand(0, EVENTS.length - 1)], x = V.p[rand(0, 1)];
   e.fx(V, x);
   const text = L(...e.t).replace('{X}', fname(x.f));
-  const host = document.getElementById('fxLayer');
-  const b = document.createElement('div'); b.className = 'chaos-banner';
-  b.innerHTML = `<b>${L('CHAOS!', 'カオス！')}</b><span>${text}</span>`;
-  host && host.append(b);
-  try{ AudioManager.playSfx('notification'); }catch(err){}
-  screenShake(); log(text); updateUi();
-  setTimeout(() => { b.remove(); const loser = V && V.p.findIndex(p => p.hp <= 0); if(V && loser >= 0) finish(1 - loser); else done(); }, 2000);
+  log(text); updateUi();
+  showLifeNotification({icon: e.icon, app: L(...e.app), text}, () => { const loser = V && V.p.findIndex(p => p.hp <= 0); if(V && loser >= 0) finish(1 - loser); else done(); });
 }
 
 // ---------------- result ----------------
@@ -290,7 +288,7 @@ function finish(w){
   stage3d.defeat(w === 0 ? 'enemy' : 'amy');
   pose(w, 'victory', 0);
   setActions([]);
-  const ids = [V.p[0].f.id, V.p[1].f.id], chaos = V.chaos;
+  const ids = [V.p[0].f.id, V.p[1].f.id], events = V.events;
   setTimeout(() => {
     const host = document.getElementById('fxLayer');
     const r = document.createElement('div'); r.className = 'vs-result';
@@ -300,7 +298,7 @@ function finish(w){
     const g = r.querySelector('.menu-grid');
     const go = fn => () => { r.remove(); fn(); };
     const cpu = V.cpu;
-    g.append(button(L('Rematch', '再戦'), go(() => startVersus(ids[0], ids[1], chaos, cpu)), 'primary'));
+    g.append(button(L('Rematch', '再戦'), go(() => startVersus(ids[0], ids[1], events, cpu)), 'primary'));
     g.append(button(L('Change Fighters', 'キャラ変更'), go(() => { V = null; disposeStage3D(); sel.p2 = null; showVersus(); })));
     g.append(button(L('Title', 'タイトル'), go(() => { V = null; disposeStage3D(); backToTitle(); })));
   }, 1400);
