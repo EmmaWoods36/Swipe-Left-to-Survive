@@ -110,8 +110,8 @@ function makeFighter(scene, side, color){
   group.position.set(side === 'amy' ? AMY_X : ENEMY_X, 0, 0);
   scene.add(group);
   // contact shadow + colored floor glow
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.55),
-    new THREE.MeshBasicMaterial({map: radialTexture('rgba(0,0,0,0.75)', 'rgba(0,0,0,0)'), transparent: true, depthWrite: false}));
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.85),   // soft contact shadow that plants them on the painted floor
+    new THREE.MeshBasicMaterial({map: radialTexture('rgba(0,0,0,0.85)', 'rgba(0,0,0,0)'), transparent: true, depthWrite: false}));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.01; group.add(shadow);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.0),
     new THREE.MeshBasicMaterial({map: radialTexture(color, 'rgba(0,0,0,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending}));
@@ -156,36 +156,68 @@ function fitCard(f, url){
   f.feet = feet; f.card.position.y = feet; f.rim.position.y = feet;
 }
 
-// Sample the backdrop where it meets the floor (the backdrop's bottom edge sits below the
-// floor line; the visible ground starts ~38% up the picture) and use that band as the floor
-// texture, so the sand runs from the picture straight under the fighters' feet. The haze at
-// the seam takes the ground's own colour instead of the indoor purple.
-function groundFromBackdrop(url, mat, haze, scene){
-  const img = new Image(); img.crossOrigin = 'anonymous';
-  img.onload = () => {
-    try{
-      const w = img.naturalWidth, h = img.naturalHeight;
-      const y0 = Math.round(h * .58), y1 = Math.round(h * .64);      // the band just above the floor line
-      // shrink the band to a few pixels (kills the stretched streaks), scale back up soft,
-      // then add a fine grain so it reads as sand/grass rather than a flat colour
-      const tiny = document.createElement('canvas'); tiny.width = 24; tiny.height = 6;
-      tiny.getContext('2d').drawImage(img, 0, y0, w, y1 - y0, 0, 0, 24, 6);
-      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
-      g.drawImage(tiny, 0, 0, 512, 256);
-      const px = g.getImageData(0, 0, 512, 256);
-      for(let i = 0; i < px.data.length; i += 4){ const k = (Math.random() - .5) * 22; px.data[i] += k; px.data[i+1] += k; px.data[i+2] += k; }
-      g.putImageData(px, 0, 0);
-      const d = px.data; let r = 0, gg = 0, b = 0, n = 0;
-      for(let i = 0; i < d.length; i += 64){ r += d[i]; gg += d[i+1]; b += d[i+2]; n++; }
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-      t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(1, 1);
-      mat.map = t; mat.needsUpdate = true;
-      if(scene && scene.fog){ scene.fog.color.setRGB(r/n/255*.55, gg/n/255*.5, b/n/255*.5, THREE.SRGBColorSpace); scene.fog.density = .03; }
-      if(haze){ const col = `rgba(${r/n|0},${gg/n|0},${b/n|0},`; haze.material.map = radialTexture(col + '0.55)', col + '0)'); haze.material.needsUpdate = true; }
-    }catch(e){}
-  };
-  img.src = url;
+// Where each painting's floor meets its back wall, as a fraction of the picture's height
+// (measured at the center). Outdoors the ground runs to the horizon.
+const FLOOR_LINE = [
+  [/beach(?!side)/, .41], [/park/, .52], [/office/, .49], [/library/, .60], [/mall|luxury/, .62], [/spa/, .52],
+  [/food_court/, .52], [/restaurant/, .55], [/bar/, .55], [/beachside_cafe/, .57], [/bedroom|glitch/, .56],
+  [/closet/, .60], [/boutique|fitting/, .60], [/parking/, .60], [/dream|pattern|cloud/, .55], [/apartment/, .57]
+];
+const floorLineFor = url => (FLOOR_LINE.find(([re]) => re.test(url || '')) || [0, .57])[1];
+
+const SET_VERT = `varying vec3 vW;
+void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const SET_FRAG = `uniform sampler2D map; uniform mat4 projVP; uniform vec4 uvMap; uniform vec3 tint; varying vec3 vW;
+void main(){
+  vec4 p = projVP * vec4(vW, 1.0);
+  vec2 q = p.xy / p.w * 0.5 + 0.5;
+  vec2 uv = q * uvMap.xz + uvMap.yw;
+  // past the painting's edges (only reachable when the camera swings wide) fade to dark
+  float e = smoothstep(-0.02, 0.03, uv.x) * smoothstep(1.02, 0.97, uv.x) * smoothstep(-0.02, 0.03, uv.y) * smoothstep(1.02, 0.97, uv.y);
+  vec3 c = texture2D(map, clamp(uv, 0.002, 0.998)).rgb * tint * mix(0.25, 1.0, e);
+  gl_FragColor = vec4(c, 1.0);
+  #include <colorspace_fragment>
+}`;
+function makeSet(map, url, heavy){
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {map: {value: map}, projVP: {value: new THREE.Matrix4()}, uvMap: {value: new THREE.Vector4(1, 0, 1, 0)},
+      tint: {value: new THREE.Color(heavy ? 0xeee6f0 : 0xd2c6cf)}},   // a touch darker than the art, so the fighters pop
+    vertexShader: SET_VERT, fragmentShader: SET_FRAG
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); floor.rotation.x = -Math.PI / 2;
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  const proj = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 100);
+  const line = floorLineFor(url);
+  const _p = new THREE.Vector3(), _d = new THREE.Vector3();
+  // Called whenever the camera's resting pose changes (resize, portrait/landscape)
+  function aim(camera, base, look){
+    proj.fov = camera.fov; proj.aspect = camera.aspect; proj.updateProjectionMatrix();
+    proj.position.set(0, base.y, base.z); proj.lookAt(look.x, look.y, look.z); proj.updateMatrixWorld();
+    mat.uniforms.projVP.value.multiplyMatrices(proj.projectionMatrix, proj.matrixWorldInverse);
+    const img = map.image, ia = img && img.width ? img.width / img.height : 16 / 9;
+    const k = camera.aspect / ia;
+    // Fit the painting by where the fighters stand, not just "fill the screen": its floor line
+    // should sit a little above their feet, so there's always floor in front of the wall behind
+    // them (on tall phone screens plain fill-the-screen zooms into the wall). The top stays
+    // anchored; the painting must still cover the width; nothing empty may show above the feet.
+    _p.set(0, 0, 0).project(proj);
+    const qFeet = _p.y * 0.5 + 0.5, vLine = 1 - line, TOP = 0.985;     // TOP: a hair of overscan for camera sway
+    let a = (TOP - vLine) / Math.max(0.05, 1 - (qFeet + 0.11));
+    a = Math.min(a, 0.96 / k, 1 / Math.max(0.2, 1 - qFeet + 0.03));
+    a = Math.max(0.55, a);
+    const sx = a * k;
+    mat.uniforms.uvMap.value.set(sx, 0.5 - 0.5 * sx, a, TOP - a);
+    // where the painting's floor line lands on screen, then on the ground: the wall stands there
+    const qy = (vLine - (TOP - a)) / a;
+    _p.set(0, qy * 2 - 1, 0.5).unproject(proj); _d.copy(_p).sub(proj.position).normalize();
+    let seam = -45;
+    if(_d.y < -0.004) seam = proj.position.z + _d.z * (-proj.position.y / _d.y);
+    seam = Math.max(-45, Math.min(-2.2, seam));   // always behind the fighters
+    const near = base.z + 6, len = near - seam;
+    floor.scale.set(160, len, 1); floor.position.set(0, 0, seam + len / 2);
+    wall.scale.set(220, 120, 1); wall.position.set(0, 60, seam);
+  }
+  return {floor, wall, aim, mat};
 }
 
 export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060', amyHeight=1.63, enemyHeight=1.75, heavy=false, amyHeavy=false, amyFlip=false, enemyFlip=false, amyId='amy', enemyId=null, amyPalette=0, enemyPalette=0, amyOutfit=null}){
@@ -212,26 +244,13 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   scene.background = new THREE.Color(0x0c0412);
   const camera = new THREE.PerspectiveCamera(38, 16/9, 0.1, 80);
 
-  // Room: the background art as a deep backdrop, plus a glossy floor that reflects the lights
+  // The set. The background painting is projected from the camera onto a real floor and back
+  // wall, split where the painting's own floor meets its wall. From the normal view it looks
+  // exactly like the painting, but the fighters stand ON the painted floor, their shadows land
+  // on it, and every camera move (pans, zooms, close-ups) shows the room's depth.
   const bgTex = tex(bgUrl);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(26, 14.6), new THREE.MeshBasicMaterial({map: bgTex, color: heavy ? 0xd6c8dc : 0x8a7a92, fog: false}));   // the Pattern dreamscape stays readable
-  back.position.set(0, 14.6 * 0.62 - 7.3, -9); scene.add(back);
-  // haze where the room meets the floor, so the seam reads as distance
-  const haze = new THREE.Mesh(new THREE.PlaneGeometry(40, 3.2), new THREE.MeshBasicMaterial({map: radialTexture('rgba(30,8,40,0.9)','rgba(30,8,40,0)'), transparent: true, depthWrite: false, fog: false}));
-  haze.position.set(0, 0.6, -8.8); haze.scale.set(1, 1, 1); scene.add(haze);
-  // Outdoors (beach, park) the glossy purple arena floor read as a separate stage pasted in
-  // front of the picture. There the floor continues the ground from the backdrop itself:
-  // the strip of sand/grass right where the backdrop meets the floor, matte, same tint.
-  const outdoor = /beach(?!side)|park/i.test(bgUrl || '');
-  const floorMat = outdoor ? new THREE.MeshBasicMaterial({color: 0xc9bdbb})   // unlit: the purple stage lights don't stain the sand
-                           : new THREE.MeshStandardMaterial({color: 0x241028, roughness: 0.32, metalness: 0.55});
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), floorMat);
-  floor.rotation.x = -Math.PI / 2; scene.add(floor);
-  if(outdoor) groundFromBackdrop(bgUrl, floorMat, haze, scene);
-  // a soft arena ring between the fighters (barely there outdoors)
-  const ring = new THREE.Mesh(new THREE.RingGeometry(2.7, 2.85, 96),
-    new THREE.MeshBasicMaterial({color: outdoor ? 0xffe2b8 : 0xff7cc7, transparent: true, opacity: outdoor ? 0.1 : 0.35, blending: THREE.AdditiveBlending, depthWrite: false}));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.015; scene.add(ring);
+  const set = makeSet(bgTex, bgUrl, heavy);
+  scene.add(set.floor, set.wall);
 
   scene.add(new THREE.AmbientLight(0xffd9ef, 0.55));
   const key = new THREE.DirectionalLight(0xffc7e6, 1.4); key.position.set(-3, 6, 5); scene.add(key);
@@ -341,6 +360,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     // giants: low camera looking up at them, so they loom
     cam.base.y = giant ? (portrait ? 0.7 : 0.9) : (portrait ? 1.0 : 1.55);
     cam.look.y = giant ? (portrait ? tallest * 0.22 : tallest * 0.44) : (portrait ? 0.05 : 1.05);
+    set.aim(camera, cam.base, cam.look);   // re-project the set from the new resting camera
   }
   resize();
   const ro = new ResizeObserver(resize); ro.observe(stage);
@@ -388,7 +408,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         if(f.model.sizeK !== K) f.model.setSize(K);
         f.model.group.rotation.z = f.heavy ? Math.sin(t * 0.45) * 0.02 : 0;
         f.model.update(dt);
-        f.glow.material.opacity = 0.75 + Math.sin(t * 2.4 + (f.side === 'amy' ? 0 : 1)) * 0.2;
+        f.glow.material.opacity = 0.16 + Math.sin(t * 2.4 + (f.side === 'amy' ? 0 : 1)) * 0.05;   // faint: on a real floor a bright disc reads as a stage spotlight
         f.light.intensity = 5 + f.flash * 30;
         continue;
       }
@@ -401,7 +421,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       f.card.rotation.y = Math.sin(t * (f.heavy ? 0.35 : 0.7) + (f.side === 'amy' ? 0 : 2)) * (f.heavy ? 0.08 : 0.05);
       f.card.material.color.setScalar(1 + f.flash * 2.2);
       f.rim.material.opacity = 0.18 + f.flash * 0.6 + Math.sin(t * 3) * 0.04;
-      f.glow.material.opacity = 0.75 + Math.sin(t * 2.4 + (f.side === 'amy' ? 0 : 1)) * 0.2;
+      f.glow.material.opacity = 0.16 + Math.sin(t * 2.4 + (f.side === 'amy' ? 0 : 1)) * 0.05;   // faint: on a real floor a bright disc reads as a stage spotlight
       f.light.intensity = 5 + f.flash * 30;
       if(f.fade){ f.card.material.opacity = Math.max(0, (f.card.material.opacity ?? 1) - dt * 0.8); f.rim.material.opacity = 0; }
     }
@@ -415,8 +435,8 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       b.m.geometry.attributes.position.needsUpdate = true; b.m.material.opacity = Math.max(0, 1 - b.life / 0.9);
       if(b.life > 0.9){ scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); bursts.splice(i, 1); }
     }
-    ring.rotation.z += dt * 0.15;
     if(S && S.tick) S.tick(dt);
+    if(!set.ready && bgTex.image && bgTex.image.width){ set.ready = true; set.aim(camera, cam.base, cam.look); }   // painting loaded: fit to its real shape
     // camera: gentle drift, plus focus / orbit / zoom / shake from battle events
     cam.focusX += (cam.focusTarget - cam.focusX) * Math.min(1, dt * 4);
     cam.orbit += (cam.orbitTarget - cam.orbit) * Math.min(1, dt * 3);
