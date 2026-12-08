@@ -1,4 +1,5 @@
 import {AudioManager} from '../audioManager.js';
+import {motionReduced} from '../settings.js';
 import {imageWithFallback} from '../assets.js';
 import {tx} from '../localization.js';
 import {RED_FLAGS} from '../../data/redFlags.js';
@@ -266,6 +267,7 @@ export function popPlayerVfx(moveName){
 }
 
 export function screenShake(){
+  if(motionReduced()) return;
   const stage = document.getElementById('stage');
   stage.animate([
     {transform:'translate(0,0)'},{transform:'translate(-7px,3px)'},{transform:'translate(7px,-3px)'},{transform:'translate(0,0)'}
@@ -346,7 +348,7 @@ export function showLifeNotification({icon, app, text, hl = '', tone = 'wild'}, 
   host.append(b);
   // emoji spray
   const rect = host.getBoundingClientRect();
-  for(let i = 0; i < 16; i++){
+  for(let i = 0; i < (motionReduced() ? 0 : 16); i++){
     const e = document.createElement('div'); e.className = 'lb-spray'; e.textContent = icon;
     e.style.left = (rect.width * (.3 + Math.random() * .4)) + 'px'; e.style.top = (rect.height * .3) + 'px';
     host.append(e);
@@ -356,7 +358,7 @@ export function showLifeNotification({icon, app, text, hl = '', tone = 'wild'}, 
       {duration: 1200 + Math.random() * 700, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards'}).onfinish = () => e.remove();
   }
   const stage = document.getElementById('stage');
-  stage && stage.animate([{transform: 'rotate(0)'}, {transform: 'rotate(-1.2deg) translate(-8px,4px)'}, {transform: 'rotate(1deg) translate(8px,-4px)'}, {transform: 'rotate(0)'}], {duration: 420, easing: 'ease-out'});
+  !motionReduced() && stage && stage.animate([{transform: 'rotate(0)'}, {transform: 'rotate(-1.2deg) translate(-8px,4px)'}, {transform: 'rotate(1deg) translate(8px,-4px)'}, {transform: 'rotate(0)'}], {duration: 420, easing: 'ease-out'});
   try{ AudioManager.playSfx('notification'); setTimeout(() => AudioManager.playSfx('damage'), 120); }catch(e){}
   screenShake();
   setTimeout(() => b.classList.add('out'), 2000);

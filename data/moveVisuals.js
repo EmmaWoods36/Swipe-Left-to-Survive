@@ -1,0 +1,89 @@
+// Per-move 3D visuals (handoff: "for each action define animation clip, start/impact/recovery
+// markers, prop anchors, independent VFX, camera cue, audio cue and safe fallback").
+//
+// Keyed by character id, then the EXACT existing move name (data/versusRoster.js,
+// data/redFlags.js, the battle engine). Names are never renamed here. Visuals are cosmetic:
+// battle math and the order of events stay exactly as the engine already runs them.
+//
+// Fields
+//   clip      shared clip library name (punch, kick, cast, guard, dodge, signature, ultimate...)
+//   markers   seconds from the start of the move: start, impact (projectiles land / hit reaction),
+//             recovery (props clear, camera returns)
+//   prop      an independent 3D effect model from assets/3d/vfx/ (never baked into a body):
+//             file, mode (throw | lob | plant | wave | orbit | trap | rise), anchor (hand | chest |
+//             ground | overhead | target), size (stage units, longest side), count, color tint
+//   vfx       extra effects: impact (hex color for the hit burst), trail ('arc' sweep), glow
+//   camera    'push' (punch-in) | 'shake' | 'closeUp' (skipped in reduced-motion mode)
+//   audio     optional extra sound cue (the engine already plays the move's own sounds)
+//   fallback  what plays when a part is missing: 'pose' = the existing 2D pose art + burst
+//   guard     overrides used when the same move is a guard (e.g. Check Receipts in Versus)
+
+const AMY_PINK = '#ff4fa3', BOUNDARY = '#7fd3ff', GOLD = '#ffd36b';
+
+export const MOVE_VISUALS = {
+  amy: {
+    'Phone Punch': {clip: 'punch', markers: {start: 0, impact: 0.18, recovery: 0.6},
+      prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.34},
+      vfx: {impact: AMY_PINK}, camera: 'push', fallback: 'pose'},
+    'Kick of Discernment': {clip: 'kick', markers: {start: 0, impact: 0.2, recovery: 0.6},
+      vfx: {trail: 'arc', impact: AMY_PINK}, camera: 'shake', fallback: 'pose'},
+    'Boundary Slash': {clip: 'cast', markers: {start: 0, impact: 0.3, recovery: 1.2},
+      prop: {file: 'boundary_flag', mode: 'plant', anchor: 'ground', size: 1.3},
+      also: {file: 'boundary_barrier', mode: 'wave', size: 1.5, color: BOUNDARY},
+      vfx: {impact: BOUNDARY}, camera: 'push', fallback: 'pose'},
+    'Check Receipts': {clip: 'cast', markers: {start: 0, impact: 0.28, recovery: 0.8},
+      prop: {file: 'receipts_projectile', mode: 'throw', anchor: 'hand', size: 0.42, count: 3},
+      vfx: {impact: '#fff3c4'}, fallback: 'pose',
+      guard: {clip: 'guard', prop: {file: 'receipts_projectile', mode: 'orbit', anchor: 'chest', size: 0.36, count: 4}}},
+    'Girl, Stand Up!': {clip: 'ultimate', markers: {start: 0, impact: 0.5, recovery: 1.6},
+      prop: {file: 'boundary_flag', mode: 'plant', anchor: 'ground', size: 1.6},
+      also: {file: 'boundary_barrier', mode: 'wave', size: 2.2, color: AMY_PINK},
+      vfx: {impact: AMY_PINK}, camera: 'closeUp', fallback: 'pose'}
+  },
+
+  // Goddess Amy: her own seven effect files stay the reference for her look; until her model
+  // and kit exist, her moves reuse Amy's visuals in gold.
+  goddess_amy: {inherit: 'amy', tint: GOLD},
+
+  two_am: {
+    'wyd': {clip: 'punch', markers: {impact: 0.2}, prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.3}, vfx: {impact: '#9fb4ff'}},
+    'You Up?': {clip: 'punch', markers: {impact: 0.22}, prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.3, count: 2}, vfx: {impact: '#9fb4ff'}},
+    'Come Thru': {clip: 'cast', markers: {impact: 0.3}, prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.32, count: 3}, vfx: {impact: '#9fb4ff'}, camera: 'shake'}
+  },
+
+  love_bomber: {
+    'Future Fake Grenade': {clip: 'cast', markers: {impact: 0.55, recovery: 1}, prop: {file: 'love_bomb', mode: 'lob', anchor: 'hand', size: 0.55}, vfx: {impact: '#ff3b6b'}, camera: 'shake'},
+    'Love Bomb Airstrike': {clip: 'signature', markers: {impact: 0.6, recovery: 1.2}, prop: {file: 'love_bomb', mode: 'lob', anchor: 'overhead', size: 0.5, count: 3}, vfx: {impact: '#ff3b6b'}, camera: 'shake'}
+  },
+
+  algorithm: {
+    '99+ Likes': {clip: 'cast', markers: {impact: 0.28}, prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.3, count: 3, color: '#b06bff'}, vfx: {impact: '#b06bff'}},
+    'Doomscroll': {clip: 'cast', markers: {impact: 0.32}, prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.3, count: 4, color: '#5ad1ff'}, vfx: {impact: '#5ad1ff'}, camera: 'shake'},
+    'Engagement Trap': {clip: 'cast', markers: {impact: 0.6, recovery: 1.1}, prop: {file: 'algorithm_halo', mode: 'trap', anchor: 'target', size: 1.3}, vfx: {impact: '#b06bff'}, camera: 'push'},
+    'Shadowban': {clip: 'guard', prop: {file: 'algorithm_halo', mode: 'orbit', anchor: 'chest', size: 1.2}},
+    'Push Notification': {clip: 'cast', prop: {file: 'phone_projectile', mode: 'orbit', anchor: 'chest', size: 0.28, count: 3}},
+    // independent of the body: only shown when The Algorithm is a 3D model (his 2D art draws its own halo)
+    ambient: {file: 'algorithm_halo', anchor: 'overhead', size: 1.1, spin: 0.6, modelOnly: true}
+  },
+
+  pattern: {
+    'Familiar Ache': {clip: 'cast', markers: {impact: 0.4, recovery: 1.1}, prop: {file: 'pattern_chain', mode: 'rise', anchor: 'target', size: 1.6, count: 3, color: '#ff3b5c'}, vfx: {impact: '#ff3b5c'}, camera: 'shake'},
+    'The Old Song Plays': {clip: 'cast', markers: {impact: 0.45, recovery: 1.2}, prop: {file: 'pattern_chain', mode: 'rise', anchor: 'target', size: 1.8, count: 4, color: '#ff3b5c'}, vfx: {impact: '#ff3b5c'}, camera: 'shake'},
+    'Choose the Old Wound': {clip: 'signature', markers: {impact: 0.5, recovery: 1.3}, prop: {file: 'pattern_chain', mode: 'rise', anchor: 'target', size: 2, count: 5, color: '#ff3b5c'}, vfx: {impact: '#ff3b5c'}, camera: 'shake'},
+    'Familiar Feeling': {clip: 'guard', prop: {file: 'pattern_chain', mode: 'orbit', anchor: 'chest', size: 1.2, count: 3}},
+    'Rewrite the Memory': {clip: 'cast', prop: {file: 'pattern_chain', mode: 'orbit', anchor: 'chest', size: 1.2, count: 2}},
+    ambient: {file: 'pattern_chain', anchor: 'overhead', size: 1.2, spin: 0.35, ring: 6, modelOnly: true}
+  }
+};
+
+// The visuals for a move, or null (then the existing 2D pose + burst plays, as today)
+export function moveVisualFor(charId, moveName, kind = 'attack'){
+  let table = MOVE_VISUALS[charId], tint = null;
+  if(table && table.inherit){ tint = table.tint; table = MOVE_VISUALS[table.inherit]; }
+  const spec = table && table[moveName];
+  if(!spec || moveName === 'ambient') return null;
+  let out = kind === 'guard' && spec.guard ? {...spec, ...spec.guard} : spec;
+  if(tint) out = {...out, prop: out.prop && {...out.prop, color: tint}, also: out.also && {...out.also, color: tint}, vfx: {...(out.vfx || {}), impact: tint}};
+  return out;
+}
+export function ambientFor(charId){ return (MOVE_VISUALS[charId] && MOVE_VISUALS[charId].ambient) || null; }

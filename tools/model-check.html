@@ -31,14 +31,14 @@
 import * as THREE from '../js/vendor/three.module.min.js';
 import {GLTFLoader} from '../js/vendor/addons/GLTFLoader.js';
 import {MeshoptDecoder} from '../js/vendor/addons/meshopt_decoder.module.js';
-import {ModelFighter} from '../js/battle/models3d.js';
+import {ModelFighter, BASE_CLIPS, EXPRESSIONS} from '../js/battle/models3d.js';
 import {CHARACTER_MODELS, DEV_MODELS} from '../data/characterModels.js';
 import {drawnHeightCm, heightCm} from '../data/characterHeights.js';
 
 const UNITS = 1.9 / 1.73;
 const BUDGET = {tris: 40000, trisMax: 70000, tex: 2048, mats: 6, bones: 80, mb: 8};
-const ACTIONS = ['idle','attack','attack2','special','guard','heal','hit','victory','defeat','transform','walk','talk'];
-const EXPR = ['neutral','happy','smug','angry','hurt','shocked','sad','determined'];
+const ACTIONS = [...BASE_CLIPS, 'signature', 'ultimate', 'transform'];
+const EXPR = EXPRESSIONS;
 const q = new URLSearchParams(location.search);
 const who = document.getElementById('who');
 for(const id of Object.keys(CHARACTER_MODELS)) who.add(new Option(`${id} · ${Math.round(heightCm(id))} cm`, id));
@@ -85,7 +85,7 @@ async function load(url, bytes = 0){
   const id = who.value;
   const dev = Object.values(DEV_MODELS).find(d => url.endsWith(d.glb.split('/').pop()));
   const entry = {...(CHARACTER_MODELS[id] || {}), ...(dev || {}), glb: url};
-  fighter = new ModelFighter(gltf, entry, {heightUnits: drawnHeightCm(id) / 100 * UNITS, side: 'amy'});
+  fighter = new ModelFighter(gltf, entry, {heightUnits: drawnHeightCm(id) / 100 * UNITS, bodyUnits: (heightCm(id) || entry.proposedHeightCm || 0) / 100 * UNITS || null, side: 'amy'});
   fighter.yawGroup.rotation.y = entry.yaw || 0;   // face the camera here
   fighter.group.position.x = 0.6;
   scene.add(fighter.group);
@@ -115,6 +115,7 @@ function report(gltf, entry, id){
     ['Bones', bones.size, bones.size ? cls(bones.size, BUDGET.bones, 128) : 'bad'],
     ['Humanoid rig', missing.length ? 'missing: ' + missing.join(', ') : 'standard names ✓', missing.length ? 'warn' : 'ok'],
     ['Head found (close-ups)', fighter.head ? fighter.head.name : 'no', fighter.head ? 'ok' : 'warn'],
+    ['Height measured by', fighter.heightBasis, fighter.heightBasis.startsWith('drawn') ? 'warn' : 'ok'],
     ['Animations', gltf.animations.length, gltf.animations.length ? 'ok' : 'bad'],
     ['Expressions (morphs)', morphs.size ? [...morphs].join(', ') : 'none', morphs.size ? 'ok' : 'warn']
   ];
@@ -124,8 +125,8 @@ function report(gltf, entry, id){
   html += '<h2>Expressions</h2>' + EXPR.map(e => `<button data-e="${e}">${e}</button>`).join('');
   html += '<h2>Versus palettes</h2>' + [0,1,2].map(i => `<button data-p="${i}">${i ? 'Alt ' + i : 'Default'}</button>`).join('');
   const guessed = Object.fromEntries(ACTIONS.map(a => [a, fighter._clip(a)?.name]).filter(([,v]) => v));
-  html += '<h2>Registry entry</h2><pre>' + `${id}: ${JSON.stringify({status: 'review', glb: `assets/models/${id}/${id}.glb`, clips: guessed}, null, 1).replace(/\n\s*/g, ' ')}` + '</pre>';
-  html += '<p class="muted">Canon height used: ' + Math.round(drawnHeightCm(id)) + ' cm drawn (' + Math.round(heightCm(id)) + ' cm body). Drag the view to turn the camera.</p>';
+  html += '<h2>Registry entry</h2><pre>' + `${id}: ${JSON.stringify({status: 'review', glb: `assets/3d/characters/${id}/model.glb`, clips: guessed}, null, 1).replace(/\n\s*/g, ' ')}` + '</pre>';
+  html += '<p class="muted">Body height (soles to skull): ' + Math.round(heightCm(id) || entry.proposedHeightCm || 0) + ' cm; 2D art incl. hair: ' + Math.round(drawnHeightCm(id)) + ' cm. A HeadTop_End bone (or skullFrac in the registry) lets hair, crowns and heels sit on top of the canon height. Drag to turn the camera.</p>';
   const rep = document.getElementById('report'); rep.innerHTML = html;
   rep.querySelectorAll('[data-a]').forEach(b => b.onclick = () => fighter.play(b.dataset.a, {force: true}));
   rep.querySelectorAll('[data-clip]').forEach(b => b.onclick = () => { fighter.entry.clips = {...(fighter.entry.clips||{}), _x: b.dataset.clip}; fighter.play('_x', {force: true}); });

@@ -850,3 +850,7 @@ body.stage3d .fighter-row{visibility:hidden}
 .studio-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:12px}
 .studio-grid button{border:0;padding:0;background:none;cursor:pointer}.studio-grid img{width:100%;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 @media (max-width:760px){.studio{display:flex;flex-direction:column}.studio-view{flex:1 1 auto}.studio-panel{flex:none;border-left:0;border-top:1px solid rgba(255,200,240,.18);max-height:44%}.studio .places{grid-template-columns:repeat(3,1fr)}.studio .chip.place{height:58px}.studio-snap{width:64px;height:64px;font-size:26px}}
+/* reduced motion */
+body.reduced-motion .bm-rays, body.reduced-motion .lb-star, body.reduced-motion .lb-star span, body.reduced-motion .ll-radar:before, body.reduced-motion .ll-radar:after{animation:none!important}
+body.reduced-motion .bigmove .bm-panel, body.reduced-motion .bigmove .bm-name{animation-duration:.01ms!important}
+.bigmove.calm .bm-fx{display:none}

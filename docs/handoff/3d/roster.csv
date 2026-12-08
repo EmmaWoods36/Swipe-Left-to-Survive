@@ -1,0 +1,37 @@
+id,name,group,height_cm,height_status,generation_status,model_output,reference_output
+amy,Amy,hero,163,canon,completed_reference_unreviewed,assets/3d/characters/amy/model.glb,assets/3d/references/amy/front.png
+goddess_amy,Goddess Amy,transformation,274,canon,completed_reference_unreviewed,assets/3d/characters/goddess_amy/model.glb,assets/3d/references/goddess_amy/front.png
+malik,Malik,friends,183,canon,completed_reference_unreviewed,assets/3d/characters/malik/model.glb,assets/3d/references/malik/front.png
+min,Min,friends,175,canon,not_submitted,assets/3d/characters/min/model.glb,assets/3d/references/min/front.png
+jade,Jade,friends,170,canon,submitted_lookup_failed_do_not_duplicate,assets/3d/characters/jade/model.glb,assets/3d/references/jade/front.png
+chloe,Chloe,friends,160,canon,not_submitted,assets/3d/characters/chloe/model.glb,assets/3d/references/chloe/front.png
+mia,Mia,friends,157,canon,not_submitted,assets/3d/characters/mia/model.glb,assets/3d/references/mia/front.png
+xavier,Xavier,green_flags,185,canon,not_submitted,assets/3d/characters/xavier/model.glb,assets/3d/references/xavier/front.png
+james,James,green_flags,181,canon,not_submitted,assets/3d/characters/james/model.glb,assets/3d/references/james/front.png
+andrew,Andrew,green_flags,178,canon,not_submitted,assets/3d/characters/andrew/model.glb,assets/3d/references/andrew/front.png
+christy,Christy,green_flags,165,canon,not_submitted,assets/3d/characters/christy/model.glb,assets/3d/references/christy/front.png
+two_am,Jay / The 2 A.M. Summoner,red_flags,180,canon,not_submitted,assets/3d/characters/two_am/model.glb,assets/3d/references/two_am/front.png
+preference,Connor / The Preference Paladin,red_flags,185,canon,not_submitted,assets/3d/characters/preference/model.glb,assets/3d/references/preference/front.png
+house_date,Terrence / House Date Economist,red_flags,178,canon,not_submitted,assets/3d/characters/house_date/model.glb,assets/3d/references/house_date/front.png
+demon,Dante / Fighting Demons Guy,red_flags,176,canon,not_submitted,assets/3d/characters/demon/model.glb,assets/3d/references/demon/front.png
+broke_dreamer,Joey / The Broke Dreamer,red_flags,172,canon,not_submitted,assets/3d/characters/broke_dreamer/model.glb,assets/3d/references/broke_dreamer/front.png
+millionaire,Marquis / Low-Key Millionaire,red_flags,188,canon,not_submitted,assets/3d/characters/millionaire/model.glb,assets/3d/references/millionaire/front.png
+coworker,The Experimental Coworker,red_flags,179,canon,not_submitted,assets/3d/characters/coworker/model.glb,assets/3d/references/coworker/front.png
+body_bag,Reggie / True Crime Date,red_flags,174,canon,not_submitted,assets/3d/characters/body_bag/model.glb,assets/3d/references/body_bag/front.png
+dark_humor,Derrick / Dark Humor Guy,red_flags,177,canon,not_submitted,assets/3d/characters/dark_humor/model.glb,assets/3d/references/dark_humor/front.png
+old_young,Victor / Old Young-Girl Guy,red_flags,182,canon,not_submitted,assets/3d/characters/old_young/model.glb,assets/3d/references/old_young/front.png
+lucien_reservation_mirage,Lucien Moreau,red_flags,186,canon,not_submitted,assets/3d/characters/lucien_reservation_mirage/model.glb,assets/3d/references/lucien_reservation_mirage/front.png
+roman_industry_mystery,Roman Vega,red_flags,181,canon,not_submitted,assets/3d/characters/roman_industry_mystery/model.glb,assets/3d/references/roman_industry_mystery/front.png
+nico_boundary_pusher,Nico Hart,red_flags,184,canon,not_submitted,assets/3d/characters/nico_boundary_pusher/model.glb,assets/3d/references/nico_boundary_pusher/front.png
+blake_disruptor,Blake Sterling,red_flags,189,canon,not_submitted,assets/3d/characters/blake_disruptor/model.glb,assets/3d/references/blake_disruptor/front.png
+julian_softboi_savior,Julian Cross,red_flags,171,canon,not_submitted,assets/3d/characters/julian_softboi_savior/model.glb,assets/3d/references/julian_softboi_savior/front.png
+love_bomber,Adrian Vale,red_flags,183,canon,not_submitted,assets/3d/characters/love_bomber/model.glb,assets/3d/references/love_bomber/front.png
+normal_fake,Evan / Guy Who Seems Normal,red_flags,178,canon,not_submitted,assets/3d/characters/normal_fake/model.glb,assets/3d/references/normal_fake/front.png
+ivy_mercer,Ivy Mercer,red_flags,168,canon,not_submitted,assets/3d/characters/ivy_mercer/model.glb,assets/3d/references/ivy_mercer/front.png
+simone_brooks,Simone Brooks,red_flags,166,canon,not_submitted,assets/3d/characters/simone_brooks/model.glb,assets/3d/references/simone_brooks/front.png
+camila_reyes,Camila Reyes,red_flags,158,canon,not_submitted,assets/3d/characters/camila_reyes/model.glb,assets/3d/references/camila_reyes/front.png
+algorithm,The Algorithm,boss,229,canon,completed_reference_unreviewed,assets/3d/characters/algorithm/model.glb,assets/3d/references/algorithm/front.png
+pattern,The Pattern,boss,305,canon,completed_reference_unreviewed,assets/3d/characters/pattern/model.glb,assets/3d/references/pattern/front.png
+eli,Eli,npc,175,proposed_not_canon,not_submitted,assets/3d/characters/eli/model.glb,assets/3d/references/eli/front.png
+sabrina,Sabrina,npc,165,proposed_not_canon,not_submitted,assets/3d/characters/sabrina/model.glb,assets/3d/references/sabrina/front.png
+val,Val,npc,168,proposed_not_canon,not_submitted,assets/3d/characters/val/model.glb,assets/3d/references/val/front.png

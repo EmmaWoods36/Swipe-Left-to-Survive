@@ -36,41 +36,57 @@ export function loadGLB(url){
   return cache.get(url);
 }
 
-// Guess which clip in the file is which combat action, when the registry doesn't say.
+// Shared humanoid clip library (handoff): idle, walk, run, talk, guard, hit_reaction,
+// dodge, punch, kick, cast, victory, defeat, plus character signatures (signature,
+// ultimate, transform). Older game action names are aliases, so existing calls keep working.
+export const BASE_CLIPS = ['idle', 'walk', 'run', 'talk', 'guard', 'hit_reaction', 'dodge', 'punch', 'kick', 'cast', 'victory', 'defeat'];
+const ALIAS = {attack: 'punch', attack2: 'kick', special: 'cast', hit: 'hit_reaction', heal: 'cast'};
 const GUESS = {
   idle: /idle|stand|breath|ready|stance/i,
-  attack: /punch|attack|strike|jab|slash|hit_?\d|swing/i,
-  attack2: /kick|attack.?2|combo|heavy/i,
-  special: /special|super|cast|spell|ultimate|signature|power/i,
+  walk: /walk/i,
+  run: /run|sprint/i,
+  talk: /talk|wave|gesture/i,
   guard: /guard|block|defen[cd]/i,
-  heal: /heal|recover|buff|cheer/i,
-  hit: /hurt|react|damage|flinch|get.?hit|take.?hit|impact/i,
+  hit_reaction: /hit.?react|hurt|react|damage|flinch|get.?hit|take.?hit|impact/i,
+  dodge: /dodge|evade|sidestep|roll/i,
+  punch: /punch|attack|strike|jab|slash|swing/i,
+  kick: /kick|attack.?2|combo|heavy/i,
+  cast: /cast|special|spell|power|blast/i,
+  signature: /signature|special|super/i,
+  ultimate: /ultimate|finisher|super|signature/i,
   victory: /victory|win|celebrat|dance|pose/i,
   defeat: /defeat|death|die|dying|knock.?out|ko\b|fall/i,
-  transform: /transform|power.?up|charge|ascend/i,
-  walk: /walk|run/i,
-  talk: /talk|wave|gesture/i
+  transform: /transform|power.?up|charge|ascend/i
 };
-const LOOPING = new Set(['idle', 'walk', 'talk']);
+// fallbacks when a model lacks a clip: signature -> cast -> punch, etc.
+const FALLBACK = {signature: ['cast', 'punch'], ultimate: ['signature', 'cast', 'punch'], kick: ['punch'], cast: ['punch'], dodge: ['guard', 'hit_reaction'], guard: ['hit_reaction'], run: ['walk'], transform: ['cast', 'victory']};
+const LOOPING = new Set(['idle', 'walk', 'run', 'talk']);
 const HOLD = new Set(['defeat', 'victory']);
+
+// Handoff expression set; older names map onto it
+export const EXPRESSIONS = ['neutral', 'smile', 'laugh', 'surprised', 'annoyed', 'angry', 'sad', 'concerned', 'embarrassed', 'disgusted', 'determined', 'smirk'];
+const EXPR_ALIAS = {happy: 'smile', shocked: 'surprised', smug: 'smirk', hurt: 'concerned'};
 
 // What a 2D pose image means, so the engine's existing pose changes drive the model
 export function actionFromArt(src = ''){
   const f = src.split('/').pop().toLowerCase();
   if(/goddess/.test(f)) return 'goddess';
   if(/idle|stand(ing)?\.|headshot|fullbody|card/.test(f)) return 'idle';
-  if(/hurt|hit\./.test(f)) return 'hit';
+  if(/hurt|hit\./.test(f)) return 'hit_reaction';
   if(/defend|guard|block/.test(f)) return 'guard';
   if(/victory/.test(f)) return 'victory';
   if(/defeat/.test(f)) return 'defeat';
-  if(/kick/.test(f)) return 'attack2';
-  if(/special|blast|beam|ultimate|flag/.test(f)) return 'special';
-  if(/punch|attack/.test(f)) return 'attack';
+  if(/kick/.test(f)) return 'kick';
+  if(/ultimate/.test(f)) return 'ultimate';
+  if(/special|blast|beam|flag/.test(f)) return 'cast';
+  if(/punch|attack/.test(f)) return 'punch';
   return null;
 }
 
 export class ModelFighter {
-  constructor(gltf, entry, {heightUnits, side}){
+  // bodyUnits: canon body height (soles to skull, no hair/heels/crown/halo).
+  // heightUnits: the 2D art's drawn height (body + hair), used only as the fallback basis.
+  constructor(gltf, entry, {heightUnits, bodyUnits = null, side}){
     this.entry = entry; this.side = side;
     this.root = SkeletonUtils.clone(gltf.scene);
     this.clips = gltf.animations || [];
@@ -88,11 +104,23 @@ export class ModelFighter {
         if(o.morphTargetDictionary && o.morphTargetInfluences) this.morphMeshes.push(o);
       }
     });
-    // canon height: scale the bind pose so its full height (hair included) matches the 2D art
+    // canon height, measured soles to skull (handoff): afro, crown, heels and halos don't count.
+    // 1) a skull-top marker in the file (HeadTop_End / Skull_Top), 2) entry.skullFrac (fraction
+    // of the full height where the skull ends), 3) fallback: full height = the 2D art's drawn height.
     this.root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(this.root);
     const h = Math.max(0.01, box.max.y - box.min.y);
-    this.baseScale = heightUnits / h;
+    let marker = null;
+    this.root.traverse(o => { if(!marker && /^(mixamorig:?)?(headtop(_end)?|head_?top|skull_?top)$/i.test(o.name)) marker = o; });
+    if(bodyUnits && marker){
+      const p = new THREE.Vector3(); marker.getWorldPosition(p);
+      this.baseScale = bodyUnits / Math.max(0.01, p.y - box.min.y); this.heightBasis = 'skull marker';
+    }else if(bodyUnits && entry.skullFrac){
+      this.baseScale = bodyUnits / (h * entry.skullFrac); this.heightBasis = 'skullFrac';
+    }else{
+      this.baseScale = heightUnits / h; this.heightBasis = 'drawn height (fallback)';
+    }
+    heightUnits = h * this.baseScale;   // what the model really measures, hair included
     this.root.position.y = -box.min.y;
     this.root.position.x = -(box.min.x + box.max.x) / 2;
     this.root.position.z = -(box.min.z + box.max.z) / 2;
@@ -125,23 +153,28 @@ export class ModelFighter {
   _applyScale(){ const s = this.baseScale * this.sizeK; this.yawGroup.scale.setScalar(s); }
 
   hasClip(action){ return !!this._clip(action); }
-  _clip(action){
-    const want = this.entry.clips && this.entry.clips[action];
+  _clip(action, seen = new Set()){
+    if(seen.has(action)) return null; seen.add(action);
+    const clips = this.entry.clips || {};
+    // the registry may name the clip under the handoff name or an older alias
+    const keys = [action, ALIAS[action], ...Object.keys(ALIAS).filter(k => ALIAS[k] === action)].filter(Boolean);
+    const want = keys.map(k => clips[k]).find(Boolean);
     if(want){ const c = this.clips.find(c => c.name.toLowerCase() === String(want).toLowerCase()); if(c) return c; }
-    const re = GUESS[action];
-    return re ? this.clips.find(c => re.test(c.name)) : null;
+    const name = ALIAS[action] || action;
+    const re = GUESS[name];
+    const found = re ? this.clips.find(c => re.test(c.name)) : null;
+    if(found) return found;
+    for(const f of FALLBACK[name] || []){ const c = this._clip(f, seen); if(c) return c; }
+    return null;
   }
 
   // Play a combat action; falls back gracefully (attack2 -> attack, guard -> hit, heal -> victory)
   play(action, {force = false} = {}){
     const now = performance.now();
     if(!force && action === this.currentName && now - this.lastPlay < 200) return true;
-    let clip = this._clip(action);
-    if(!clip && action === 'attack2') clip = this._clip('attack');
-    if(!clip && action === 'special') clip = this._clip('attack');
-    if(!clip && action === 'guard') clip = this._clip('hit');
-    if(!clip && action === 'heal') clip = this._clip('victory');
+    const clip = this._clip(action);
     if(!clip) return false;
+    action = ALIAS[action] || action;
     const next = this.mixer.clipAction(clip);
     next.reset();
     next.setLoop(LOOPING.has(action) ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
@@ -152,7 +185,7 @@ export class ModelFighter {
     next.play();
     this.current = next; this.currentName = action; this.lastPlay = now;
     // matching face
-    const face = {attack: 'determined', attack2: 'determined', special: 'angry', hit: 'hurt', guard: 'determined', victory: 'happy', defeat: 'sad', idle: 'neutral', heal: 'happy'}[action];
+    const face = {punch: 'determined', kick: 'determined', cast: 'angry', signature: 'determined', ultimate: 'angry', hit_reaction: 'surprised', guard: 'determined', dodge: 'smirk', victory: 'smile', defeat: 'sad', idle: 'neutral', transform: 'determined'}[action];
     if(face) this.setExpression(face);
     return true;
   }
@@ -171,6 +204,7 @@ export class ModelFighter {
 
   // Facial expression via morph targets (blendshapes), eased in over ~0.25 s
   setExpression(name){
+    name = EXPR_ALIAS[name] || name;
     if(!this.morphMeshes.length) return false;
     const table = this.entry.expressions && this.entry.expressions[name];
     const targets = {};

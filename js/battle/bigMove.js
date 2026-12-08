@@ -4,6 +4,7 @@
 // a manga-style eye close-up, and the move name slamming in.
 // Tap to skip. ~2.2 s (The Pattern is slower and heavier: ~2.8 s).
 import {state} from '../state.js';
+import {motionReduced} from '../settings.js';
 import {AudioManager} from '../audioManager.js';
 
 const T = (en, ja) => state.lang === 'ja' ? (ja || en) : en;
@@ -114,7 +115,16 @@ function runParticles(canvas, theme){
 }
 
 // who: 'amy' | 'goddess' | enemy id. side: 'player' | 'enemy'.
+// Big-move cutscenes play in full the first time a fighter uses that move in a battle;
+// repeats (and reduced-motion mode) get a short version so fights don't drag.
+const seenThisBattle = new Set();
+export function resetBigMoveMemory(){ seenThisBattle.clear(); }
+
 export function playBigMove({who, side = 'enemy', moveName, characterName, subtitle = ''}, done){
+  const key = `${side}|${who}|${moveName}`;
+  const calm = motionReduced();
+  const short = calm || seenThisBattle.has(key);
+  seenThisBattle.add(key);
   const theme = BIG_MOVE_THEMES[who] || {colors: ['#ff4060', '#ffb0c0', '#1a0610'], motifs: ['🚩', '♥', '✕'], style: 'burst'};
   const art = theme.art || TALK(who);
   const face = theme.face ?? .17;
@@ -122,7 +132,7 @@ export function playBigMove({who, side = 'enemy', moveName, characterName, subti
   if(!host || !Element.prototype.animate){ done && done(); return; }
   const [c1, c2, c3] = theme.colors;
   const root = document.createElement('div');
-  root.className = `bigmove ${side} style-${theme.style}${theme.heavy ? ' heavy' : ''}`;
+  root.className = `bigmove ${side} style-${theme.style}${theme.heavy ? ' heavy' : ''}${short ? ' short' : ''}${calm ? ' calm' : ''}`;
   root.style.setProperty('--c1', c1); root.style.setProperty('--c2', c2); root.style.setProperty('--c3', c3);
   const title = theme.title ? T(...theme.title) : characterName;
   root.innerHTML = `
@@ -163,8 +173,8 @@ export function playBigMove({who, side = 'enemy', moveName, characterName, subti
     eyes.style.backgroundPosition = `${strip.clientWidth * .6 - cx * bgW}px ${strip.clientHeight / 2 - eyeFrac * bgH}px`;
   };
   probe.src = art;
-  const stop = runParticles(root.querySelector('.bm-fx'), theme);
-  const dur = theme.heavy ? 2800 : 2200;
+  const stop = calm ? () => {} : runParticles(root.querySelector('.bm-fx'), theme);
+  const dur = short ? 1000 : (theme.heavy ? 2800 : 2200);
   root.style.setProperty('--dur', dur + 'ms');
   try{ AudioManager.playSfx(side === 'player' ? 'levelup' : 'attack'); }catch(e){}
   setTimeout(() => { try{ AudioManager.playSfx('damage'); }catch(e){} }, dur * .45);

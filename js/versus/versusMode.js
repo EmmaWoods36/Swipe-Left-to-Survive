@@ -9,7 +9,7 @@ import {setBackground, Asset} from '../assets.js';
 import {renderHealthBar, hpForBars} from '../battle/healthBars.js';
 import {popFx, playVsIntro, screenShake, showLifeNotification} from '../battle/vfx.js';
 import {mountStage3D, stage3d, disposeStage3D} from '../battle/stage3d.js';
-import {playBigMove} from '../battle/bigMove.js';
+import {playBigMove, resetBigMoveMemory} from '../battle/bigMove.js';
 import {AudioManager} from '../audioManager.js';
 import {drawnHeightCm} from '../../data/characterHeights.js';
 import {VERSUS_ROSTER, ROSTER_BY_ID, VERSUS_HP, fighterArt} from '../../data/versusRoster.js';
@@ -137,6 +137,7 @@ function pose(i, key, ms = 900){
 }
 
 export function startVersus(id1, id2, events = true, cpu = 1){
+  resetBigMoveMemory();
   const f1 = ROSTER_BY_ID[id1], f2 = ROSTER_BY_ID[id2];
   const bars = Math.max(1, Math.round(VERSUS_HP / hpForBars(1)));
   const lv = CPU_LEVELS[cpu] || CPU_LEVELS[1];
@@ -217,14 +218,14 @@ function act(i, m){
   if(m.kind === 'big'){
     playBigMove({who: me.f.id, side: i === 0 ? 'player' : 'enemy', moveName: name, characterName: fname(me.f), subtitle: L('Big Move', '必殺技')}, () => {
       pose(i, 'Girl, Stand Up!', 1100);
-      stage3d.special(side);
+      stage3d.special(side, m.name);
       setTimeout(() => { hit(m.power, true); stage3d.hit(otherSide); after(i); }, 450);
     });
     return;
   }
-  if(m.kind === 'attack'){ pose(i, m.name, 900); stage3d.attack(side); setTimeout(() => { hit(m.power); after(i); }, 260); return; }
-  if(m.kind === 'guard'){ me.guard = true; me.hype = Math.min(100, me.hype + 15); popFx(name); log(L(`${fname(me.f)} uses ${m.name}. The next hit is halved.`, `${fname(me.f)}の${m.ja}。次のダメージ半減。`)); updateUi(); after(i); return; }
-  if(m.kind === 'heal'){ me.hp = Math.min(me.max, me.hp + m.power); me.heals--; me.hype = Math.min(100, me.hype + 10); popFx(`${name} +${m.power}`); log(L(`${fname(me.f)} uses ${m.name} and recovers ${m.power}.`, `${fname(me.f)}の${m.ja}。${m.power}回復。`)); updateUi(); after(i); return; }
+  if(m.kind === 'attack'){ pose(i, m.name, 900); stage3d.attack(side, m.name); setTimeout(() => { hit(m.power); after(i); }, 260); return; }
+  if(m.kind === 'guard'){ stage3d.guard(side, m.name); me.guard = true; me.hype = Math.min(100, me.hype + 15); popFx(name); log(L(`${fname(me.f)} uses ${m.name}. The next hit is halved.`, `${fname(me.f)}の${m.ja}。次のダメージ半減。`)); updateUi(); after(i); return; }
+  if(m.kind === 'heal'){ stage3d.guard(side, m.name); me.hp = Math.min(me.max, me.hp + m.power); me.heals--; me.hype = Math.min(100, me.hype + 10); popFx(`${name} +${m.power}`); log(L(`${fname(me.f)} uses ${m.name} and recovers ${m.power}.`, `${fname(me.f)}の${m.ja}。${m.power}回復。`)); updateUi(); after(i); return; }
 }
 
 function after(i){

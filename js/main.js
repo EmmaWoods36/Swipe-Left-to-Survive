@@ -6,7 +6,9 @@ import {startNextBattle,configureBattleRoutes,startGreenFlagBattle,startBattle} 
 import {showCloset,showBoutique,showFittingRoom,configureCloset} from './closet/closetEngine.js';
 import {showDateFitStudio,configurePhoto} from './photo/dateFitStudio.js';
 import {AudioManager} from './audioManager.js';
+import {applySettings} from './settings.js';
 import {openLoveLoop,configureLoveLoop,maybeNag} from './loveloop/loveLoopApp.js';
+applySettings();   // reduced-motion preference (its own storage key; saves untouched)
 
 function guardStoryWorld(action){
   return (...args) => {

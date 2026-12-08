@@ -1,0 +1,828 @@
+{
+  "source_repository": "https://github.com/EmmaWoods36/Swipe-Left-to-Survive",
+  "height_source": "data/characterHeights.js",
+  "roster_source": [
+    "data/versusRoster.js",
+    "data/redFlags.js",
+    "data/sceneSprites.js"
+  ],
+  "scale": "1 world unit = 1 meter in new model layer, or apply same stage conversion globally",
+  "model_format": "GLB",
+  "characters": [
+    {
+      "id": "amy",
+      "name": "Amy",
+      "group": "hero",
+      "height_cm": 163,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/amy/amy_idle.png",
+        "assets/characters/main/amy_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/amy/amy_idle.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/main/amy_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/amy/front.png",
+      "model_output": "assets/3d/characters/amy/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Amy (amy), body height 163 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Amy as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Amy as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "completed_reference_unreviewed",
+      "higgsfield_job_id": "ec5747c4-f577-4fd5-abfd-494f9482d380",
+      "reference_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3JqZZiVorjUQjSkeyUc4PYxqCAh/hf_20261208_005048_ec5747c4-f577-4fd5-abfd-494f9482d380.png",
+      "paid_credits": 0
+    },
+    {
+      "id": "goddess_amy",
+      "name": "Goddess Amy",
+      "group": "transformation",
+      "height_cm": 274,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/amy/goddess/goddess_amy_neutral_standing.png",
+        "assets/characters/main/goddess_amy_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/amy/goddess/goddess_amy_neutral_standing.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/main/goddess_amy_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/goddess_amy/front.png",
+      "model_output": "assets/3d/characters/goddess_amy/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Goddess Amy (goddess_amy), body height 274 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume. Preserve original goddess costume and crown; no aura baked into body; use same recognizable face as Amy.",
+      "side_prompt": "Using the approved front render of Goddess Amy as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Goddess Amy as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "completed_reference_unreviewed",
+      "higgsfield_job_id": "18211f20-afad-4bda-be45-ef83b28a9c6d",
+      "reference_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3JqZZiVorjUQjSkeyUc4PYxqCAh/hf_20261208_004911_18211f20-afad-4bda-be45-ef83b28a9c6d.png",
+      "paid_credits": 0
+    },
+    {
+      "id": "malik",
+      "name": "Malik",
+      "group": "friends",
+      "height_cm": 183,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/clean/fullbody/malik.png",
+        "assets/characters/friends/malik_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/clean/fullbody/malik.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/friends/malik_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/malik/front.png",
+      "model_output": "assets/3d/characters/malik/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Malik (malik), body height 183 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Malik as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Malik as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "completed_reference_unreviewed",
+      "higgsfield_job_id": "d4d64c50-0840-4340-be4e-634e4b5f13b0",
+      "reference_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3JqZZiVorjUQjSkeyUc4PYxqCAh/hf_20261208_004911_d4d64c50-0840-4340-be4e-634e4b5f13b0.png",
+      "paid_credits": 0
+    },
+    {
+      "id": "min",
+      "name": "Min",
+      "group": "friends",
+      "height_cm": 175,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/clean/fullbody/min.png",
+        "assets/characters/friends/min_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/clean/fullbody/min.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/friends/min_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/min/front.png",
+      "model_output": "assets/3d/characters/min/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Min (min), body height 175 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Min as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Min as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "jade",
+      "name": "Jade",
+      "group": "friends",
+      "height_cm": 170,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/clean/fullbody/jade.png",
+        "assets/characters/friends/jade_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/clean/fullbody/jade.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/friends/jade_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/jade/front.png",
+      "model_output": "assets/3d/characters/jade/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Jade (jade), body height 170 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Jade as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Jade as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "submitted_lookup_failed_do_not_duplicate",
+      "higgsfield_job_id": "e0bd0c36-762d-4c7c-bc40-f00dd4bbf0b2"
+    },
+    {
+      "id": "chloe",
+      "name": "Chloe",
+      "group": "friends",
+      "height_cm": 160,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/clean/fullbody/chloe.png",
+        "assets/characters/friends/chloe_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/clean/fullbody/chloe.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/friends/chloe_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/chloe/front.png",
+      "model_output": "assets/3d/characters/chloe/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Chloe (chloe), body height 160 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Chloe as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Chloe as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "mia",
+      "name": "Mia",
+      "group": "friends",
+      "height_cm": 157,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/clean/fullbody/mia.png",
+        "assets/characters/friends/mia_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/clean/fullbody/mia.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/friends/mia_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/mia/front.png",
+      "model_output": "assets/3d/characters/mia/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Mia (mia), body height 157 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Mia as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Mia as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "xavier",
+      "name": "Xavier",
+      "group": "green_flags",
+      "height_cm": 185,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/clean/fullbody/xavier.png",
+        "assets/characters/green_flags/xavier_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/clean/fullbody/xavier.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/green_flags/xavier_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/xavier/front.png",
+      "model_output": "assets/3d/characters/xavier/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Xavier (xavier), body height 185 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Xavier as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Xavier as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "james",
+      "name": "James",
+      "group": "green_flags",
+      "height_cm": 181,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/clean/fullbody/james.png",
+        "assets/characters/green_flags/james_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/clean/fullbody/james.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/green_flags/james_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/james/front.png",
+      "model_output": "assets/3d/characters/james/model.glb",
+      "front_prompt": "Swipe Left to Survive official character James (james), body height 181 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of James as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of James as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "andrew",
+      "name": "Andrew",
+      "group": "green_flags",
+      "height_cm": 178,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/clean/fullbody/andrew.png",
+        "assets/characters/green_flags/andrew_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/clean/fullbody/andrew.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/green_flags/andrew_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/andrew/front.png",
+      "model_output": "assets/3d/characters/andrew/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Andrew (andrew), body height 178 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Andrew as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Andrew as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "christy",
+      "name": "Christy",
+      "group": "green_flags",
+      "height_cm": 165,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/clean/fullbody/christy.png",
+        "assets/characters/green_flags/christy_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/clean/fullbody/christy.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/green_flags/christy_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/christy/front.png",
+      "model_output": "assets/3d/characters/christy/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Christy (christy), body height 165 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Christy as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Christy as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "two_am",
+      "name": "Jay / The 2 A.M. Summoner",
+      "group": "red_flags",
+      "height_cm": 180,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/2am_summoner_reference.png",
+        "assets/characters/villains/jay_2am_summoner_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/2am_summoner_reference.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/jay_2am_summoner_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/two_am/front.png",
+      "model_output": "assets/3d/characters/two_am/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Jay / The 2 A.M. Summoner (two_am), body height 180 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Jay / The 2 A.M. Summoner as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Jay / The 2 A.M. Summoner as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "preference",
+      "name": "Connor / The Preference Paladin",
+      "group": "red_flags",
+      "height_cm": 185,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/preference_paladin_reference.png",
+        "assets/characters/villains/connor_preference_paladin_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/preference_paladin_reference.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/connor_preference_paladin_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/preference/front.png",
+      "model_output": "assets/3d/characters/preference/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Connor / The Preference Paladin (preference), body height 185 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Connor / The Preference Paladin as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Connor / The Preference Paladin as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "house_date",
+      "name": "Terrence / House Date Economist",
+      "group": "red_flags",
+      "height_cm": 178,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/house_date_economist_reference.png",
+        "assets/characters/villains/terrence_house_date_economist_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/house_date_economist_reference.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/terrence_house_date_economist_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/house_date/front.png",
+      "model_output": "assets/3d/characters/house_date/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Terrence / House Date Economist (house_date), body height 178 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Terrence / House Date Economist as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Terrence / House Date Economist as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "demon",
+      "name": "Dante / Fighting Demons Guy",
+      "group": "red_flags",
+      "height_cm": 176,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/demon_fighter_reference.png",
+        "assets/characters/villains/dante_demon_fighter_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/demon_fighter_reference.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/dante_demon_fighter_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/demon/front.png",
+      "model_output": "assets/3d/characters/demon/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Dante / Fighting Demons Guy (demon), body height 176 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Dante / Fighting Demons Guy as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Dante / Fighting Demons Guy as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "broke_dreamer",
+      "name": "Joey / The Broke Dreamer",
+      "group": "red_flags",
+      "height_cm": 172,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/broke_dreamer_reference.png",
+        "assets/characters/villains/joey_broke_balladeer_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/broke_dreamer_reference.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/joey_broke_balladeer_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/broke_dreamer/front.png",
+      "model_output": "assets/3d/characters/broke_dreamer/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Joey / The Broke Dreamer (broke_dreamer), body height 172 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Joey / The Broke Dreamer as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Joey / The Broke Dreamer as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "millionaire",
+      "name": "Marquis / Low-Key Millionaire",
+      "group": "red_flags",
+      "height_cm": 188,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/low_key_millionaire_reference.png",
+        "assets/characters/villains/marquis_low_key_millionaire_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/low_key_millionaire_reference.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/marquis_low_key_millionaire_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/millionaire/front.png",
+      "model_output": "assets/3d/characters/millionaire/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Marquis / Low-Key Millionaire (millionaire), body height 188 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Marquis / Low-Key Millionaire as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Marquis / Low-Key Millionaire as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "coworker",
+      "name": "The Experimental Coworker",
+      "group": "red_flags",
+      "height_cm": 179,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/experimental_coworker_reference.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/experimental_coworker_reference.png"
+      ],
+      "reference_output": "assets/3d/references/coworker/front.png",
+      "model_output": "assets/3d/characters/coworker/model.glb",
+      "front_prompt": "Swipe Left to Survive official character The Experimental Coworker (coworker), body height 179 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of The Experimental Coworker as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of The Experimental Coworker as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "body_bag",
+      "name": "Reggie / True Crime Date",
+      "group": "red_flags",
+      "height_cm": 174,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/body_bag_boy_reference.png",
+        "assets/characters/villains/reggie_true_crime_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/body_bag_boy_reference.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/reggie_true_crime_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/body_bag/front.png",
+      "model_output": "assets/3d/characters/body_bag/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Reggie / True Crime Date (body_bag), body height 174 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Reggie / True Crime Date as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Reggie / True Crime Date as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "dark_humor",
+      "name": "Derrick / Dark Humor Guy",
+      "group": "red_flags",
+      "height_cm": 177,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/clean/battle/dark_humor.png",
+        "assets/characters/villains/derrick_dark_humor_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/clean/battle/dark_humor.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/derrick_dark_humor_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/dark_humor/front.png",
+      "model_output": "assets/3d/characters/dark_humor/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Derrick / Dark Humor Guy (dark_humor), body height 177 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Derrick / Dark Humor Guy as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Derrick / Dark Humor Guy as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "old_young",
+      "name": "Victor / Old Young-Girl Guy",
+      "group": "red_flags",
+      "height_cm": 182,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/old_young_girl_guy_reference.png",
+        "assets/characters/villains/victor_old_young_girl_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/old_young_girl_guy_reference.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/victor_old_young_girl_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/old_young/front.png",
+      "model_output": "assets/3d/characters/old_young/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Victor / Old Young-Girl Guy (old_young), body height 182 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Victor / Old Young-Girl Guy as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Victor / Old Young-Girl Guy as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "lucien_reservation_mirage",
+      "name": "Lucien Moreau",
+      "group": "red_flags",
+      "height_cm": 186,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/lucien_moreau_battle_standing.png",
+        "assets/characters/villains/lucien_moreau_profile.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/lucien_moreau_battle_standing.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/lucien_moreau_profile.png"
+      ],
+      "reference_output": "assets/3d/references/lucien_reservation_mirage/front.png",
+      "model_output": "assets/3d/characters/lucien_reservation_mirage/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Lucien Moreau (lucien_reservation_mirage), body height 186 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Lucien Moreau as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Lucien Moreau as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "roman_industry_mystery",
+      "name": "Roman Vega",
+      "group": "red_flags",
+      "height_cm": 181,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/clean/battle/roman_industry_mystery.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/clean/battle/roman_industry_mystery.png"
+      ],
+      "reference_output": "assets/3d/references/roman_industry_mystery/front.png",
+      "model_output": "assets/3d/characters/roman_industry_mystery/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Roman Vega (roman_industry_mystery), body height 181 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Roman Vega as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Roman Vega as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "nico_boundary_pusher",
+      "name": "Nico Hart",
+      "group": "red_flags",
+      "height_cm": 184,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/nico_hart_battle_standing.png",
+        "assets/characters/villains/boundary_pusher_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/nico_hart_battle_standing.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/boundary_pusher_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/nico_boundary_pusher/front.png",
+      "model_output": "assets/3d/characters/nico_boundary_pusher/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Nico Hart (nico_boundary_pusher), body height 184 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Nico Hart as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Nico Hart as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "blake_disruptor",
+      "name": "Blake Sterling",
+      "group": "red_flags",
+      "height_cm": 189,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/blake_sterling_standing_tablet.png",
+        "assets/characters/villains/blake_sterling_profile.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/blake_sterling_standing_tablet.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/blake_sterling_profile.png"
+      ],
+      "reference_output": "assets/3d/references/blake_disruptor/front.png",
+      "model_output": "assets/3d/characters/blake_disruptor/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Blake Sterling (blake_disruptor), body height 189 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Blake Sterling as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Blake Sterling as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "julian_softboi_savior",
+      "name": "Julian Cross",
+      "group": "red_flags",
+      "height_cm": 171,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/julian_cross_softboi_fullbody.png",
+        "assets/characters/villains/julian_cross_profile.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/julian_cross_softboi_fullbody.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/julian_cross_profile.png"
+      ],
+      "reference_output": "assets/3d/references/julian_softboi_savior/front.png",
+      "model_output": "assets/3d/characters/julian_softboi_savior/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Julian Cross (julian_softboi_savior), body height 171 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Julian Cross as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Julian Cross as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "love_bomber",
+      "name": "Adrian Vale",
+      "group": "red_flags",
+      "height_cm": 183,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/characters/villains/adrian_vale_love_bomber_sprite.png",
+        "assets/characters/villains/adrian_vale_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/adrian_vale_love_bomber_sprite.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/adrian_vale_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/love_bomber/front.png",
+      "model_output": "assets/3d/characters/love_bomber/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Adrian Vale (love_bomber), body height 183 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Adrian Vale as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Adrian Vale as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "normal_fake",
+      "name": "Evan / Guy Who Seems Normal",
+      "group": "red_flags",
+      "height_cm": 178,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/clean/battle/normal_fake.png",
+        "assets/characters/villains/evan_guy_who_seems_normal_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/clean/battle/normal_fake.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/evan_guy_who_seems_normal_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/normal_fake/front.png",
+      "model_output": "assets/3d/characters/normal_fake/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Evan / Guy Who Seems Normal (normal_fake), body height 178 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Evan / Guy Who Seems Normal as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Evan / Guy Who Seems Normal as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "ivy_mercer",
+      "name": "Ivy Mercer",
+      "group": "red_flags",
+      "height_cm": 168,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/enemies/red_flag_girls/Ivy_Mercer/ivy_neutral_standing.png",
+        "assets/characters/villains/girl_red_flags/ivy_mercer_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/enemies/red_flag_girls/Ivy_Mercer/ivy_neutral_standing.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/girl_red_flags/ivy_mercer_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/ivy_mercer/front.png",
+      "model_output": "assets/3d/characters/ivy_mercer/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Ivy Mercer (ivy_mercer), body height 168 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Ivy Mercer as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Ivy Mercer as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "simone_brooks",
+      "name": "Simone Brooks",
+      "group": "red_flags",
+      "height_cm": 166,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/enemies/red_flag_girls/Simone_Brooks/simone_neutral_standing.png",
+        "assets/characters/villains/girl_red_flags/simone_brooks_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/enemies/red_flag_girls/Simone_Brooks/simone_neutral_standing.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/girl_red_flags/simone_brooks_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/simone_brooks/front.png",
+      "model_output": "assets/3d/characters/simone_brooks/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Simone Brooks (simone_brooks), body height 166 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Simone Brooks as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Simone Brooks as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "camila_reyes",
+      "name": "Camila Reyes",
+      "group": "red_flags",
+      "height_cm": 158,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/enemies/red_flag_girls/Camila_Reyes/camila_neutral_standing.png",
+        "assets/characters/villains/girl_red_flags/camila_reyes_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/enemies/red_flag_girls/Camila_Reyes/camila_neutral_standing.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/girl_red_flags/camila_reyes_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/camila_reyes/front.png",
+      "model_output": "assets/3d/characters/camila_reyes/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Camila Reyes (camila_reyes), body height 158 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Camila Reyes as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Camila Reyes as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "algorithm",
+      "name": "The Algorithm",
+      "group": "boss",
+      "height_cm": 229,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/enemies/bosses/the_algorithm/algorithm_idle.png",
+        "assets/characters/bosses/algorithm_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/enemies/bosses/the_algorithm/algorithm_idle.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/bosses/algorithm_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/algorithm/front.png",
+      "model_output": "assets/3d/characters/algorithm/model.glb",
+      "front_prompt": "Swipe Left to Survive official character The Algorithm (algorithm), body height 229 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume. Preserve digital overlord design; separate glitch particles and floating neon effects.",
+      "side_prompt": "Using the approved front render of The Algorithm as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of The Algorithm as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "completed_reference_unreviewed",
+      "higgsfield_job_id": "5e6e96b2-fc92-4a4d-aef9-adefba95f05b",
+      "reference_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3JqZZiVorjUQjSkeyUc4PYxqCAh/hf_20261208_005218_5e6e96b2-fc92-4a4d-aef9-adefba95f05b.png",
+      "paid_credits": 0
+    },
+    {
+      "id": "pattern",
+      "name": "The Pattern",
+      "group": "boss",
+      "height_cm": 305,
+      "height_status": "canon",
+      "reference_paths": [
+        "assets/sprites/enemies/bosses/the_pattern/pattern_idle.png",
+        "assets/characters/bosses/pattern_headshot.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/enemies/bosses/the_pattern/pattern_idle.png",
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/bosses/pattern_headshot.png"
+      ],
+      "reference_output": "assets/3d/references/pattern/front.png",
+      "model_output": "assets/3d/characters/pattern/model.glb",
+      "front_prompt": "Swipe Left to Survive official character The Pattern (pattern), body height 305 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume. Terrifying monumental shadow entity; keep core silhouette, chain halo and smoke identity; halo/chains as independent meshes or effects, not fused to body.",
+      "side_prompt": "Using the approved front render of The Pattern as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of The Pattern as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "completed_reference_unreviewed",
+      "higgsfield_job_id": "c28ef5ff-27fd-43dc-a7c4-578f0901f45a",
+      "reference_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3JqZZiVorjUQjSkeyUc4PYxqCAh/hf_20261208_005049_c28ef5ff-27fd-43dc-a7c4-578f0901f45a.png",
+      "paid_credits": 0
+    },
+    {
+      "id": "eli",
+      "name": "Eli",
+      "group": "npc",
+      "height_cm": 175,
+      "height_status": "proposed_not_canon",
+      "reference_paths": [
+        "assets/sprites/scenes/npcs/eli/eli_scene_01.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/scenes/npcs/eli/eli_scene_01.png"
+      ],
+      "reference_output": "assets/3d/references/eli/front.png",
+      "model_output": "assets/3d/characters/eli/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Eli (eli), body height 175 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Eli as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Eli as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "sabrina",
+      "name": "Sabrina",
+      "group": "npc",
+      "height_cm": 165,
+      "height_status": "proposed_not_canon",
+      "reference_paths": [
+        "assets/sprites/scenes/npcs/sabrina/sabrina_scene_01.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/scenes/npcs/sabrina/sabrina_scene_01.png"
+      ],
+      "reference_output": "assets/3d/references/sabrina/front.png",
+      "model_output": "assets/3d/characters/sabrina/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Sabrina (sabrina), body height 165 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Sabrina as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Sabrina as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    },
+    {
+      "id": "val",
+      "name": "Val",
+      "group": "npc",
+      "height_cm": 168,
+      "height_status": "proposed_not_canon",
+      "reference_paths": [
+        "assets/sprites/scenes/npcs/val/val_scene_01.png"
+      ],
+      "reference_urls": [
+        "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/sprites/scenes/npcs/val/val_scene_01.png"
+      ],
+      "reference_output": "assets/3d/references/val/front.png",
+      "model_output": "assets/3d/characters/val/model.glb",
+      "front_prompt": "Swipe Left to Survive official character Val (val), body height 168 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
+      "side_prompt": "Using the approved front render of Val as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
+      "back_prompt": "Using the approved front render of Val as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
+      "generation_status": "not_submitted"
+    }
+  ],
+  "shared_forms": [
+    {
+      "id": "malik_gf",
+      "base_model": "malik",
+      "variation": "green flag combat kit, aura and optional outfit; same body and height"
+    },
+    {
+      "id": "min_gf",
+      "base_model": "min",
+      "variation": "green flag combat kit, aura and optional outfit; same body and height"
+    },
+    {
+      "id": "mia_gf",
+      "base_model": "mia",
+      "variation": "green flag combat kit, aura and optional outfit; same body and height"
+    }
+  ],
+  "expressions": [
+    "neutral",
+    "smile",
+    "laugh",
+    "surprised",
+    "annoyed",
+    "angry",
+    "sad",
+    "concerned",
+    "embarrassed",
+    "disgusted",
+    "determined",
+    "smirk"
+  ],
+  "base_animations": [
+    "idle",
+    "walk",
+    "run",
+    "talk",
+    "guard",
+    "hit_reaction",
+    "dodge",
+    "punch",
+    "kick",
+    "cast",
+    "victory",
+    "defeat"
+  ],
+  "move_sources": [
+    "data/versusRoster.js",
+    "data/redFlags.js",
+    "docs/handoff/villain_boys/moves_manifest.json",
+    "assets/effects/amy/goddess/"
+  ],
+  "wardrobe_source": "assets/dressup/manifest/amy_dressup_shop_data.json",
+  "note": "References and prompts are not mesh files. NPC heights proposed only; all other heights copied from repository. No paid mesh generation submitted."
+}

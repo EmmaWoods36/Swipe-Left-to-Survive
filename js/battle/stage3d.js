@@ -10,6 +10,9 @@ import {QUALITY, createModelFighter, actionFromArt} from './models3d.js';
 import {modelFor} from '../../data/characterModels.js';
 import {partsForOutfit} from '../../data/closet3d.js';
 import {loadGLB} from './models3d.js';
+import {playMoveVisual, attachAmbient} from './vfx3d.js';
+import {moveVisualFor, ambientFor} from '../../data/moveVisuals.js';
+import {motionReduced} from '../settings.js';
 
 // One real-world scale for everyone: world units per metre (Amy, 1.63 m, stands 1.9 units tall).
 const UNITS = 1.9 / 1.73;   // Amy's drawing (163 cm + hair) stays 1.9 units tall, as before
@@ -213,11 +216,13 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   function attachModel(f, id, palette){
     const entry = modelFor(id); if(!entry) return;
     f.modelEntry = entry;
-    createModelFighter(entry, {heightUnits: f.heightM * UNITS, side: f.side}).then(m => {
+    const bodyCm = heightCm(id) || entry.proposedHeightCm || null;
+    createModelFighter(entry, {heightUnits: f.heightM * UNITS, bodyUnits: bodyCm ? bodyCm / 100 * UNITS : null, side: f.side}).then(m => {
       if(!S || S.token !== stageToken){ m.dispose(); return; }
       f.group.add(m.group); m.setPalette(palette);
       f.model = m; f.card.visible = false; f.rim.visible = false;
       addModelLights();
+      const amb = ambientFor(id); if(amb) attachAmbient(fxCtx, f, amb);   // halos / chain rings stay separate from the body
       // 3D Amy wears the closet pieces that have 3D versions (the rest: her base outfit)
       if(entry.parts && f.side === 'amy' && amyOutfit) for(const {slot, part} of partsForOutfit(amyOutfit))
         loadGLB(part.glb).then(g => { if(f.model === m) m.equipPart(slot, g, part); }).catch(err => console.warn('closet part failed', part.glb, err));
@@ -265,6 +270,9 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     scene.add(m); bursts.push({m, v, life: 0});
   }
 
+  // independent move effects (props, arcs, ambient halos): each is a function run every frame until it returns false
+  const fxList = [];
+  const fxCtx = {scene, UNITS, burst: (x, c) => burst(x, c), cam: null, closeUp: (s, t) => closeUp(s, t), addFx: fn => fxList.push(fn), alive: () => !!S && S.token === stageToken, get reduced(){ return motionReduced(); }, fighters: null};
   const _look = new THREE.Vector3(), _head = new THREE.Vector3(), _cuPos = new THREE.Vector3();
   function headPos(f, out){
     if(f.model && !f.modelOff) return f.model.headWorld(out);
@@ -303,12 +311,14 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   function frame(){
     raf = requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    for(let i = fxList.length - 1; i >= 0; i--){ let keep = false; try{ keep = fxList[i](dt); }catch(e){ keep = false; } if(!keep) fxList.splice(i, 1); }
     // mirror whatever pose image the battle engine currently shows
     for(const [f, el] of [[amy, amyEl], [enemy, enemyEl]]){
       const src = currentSrc(el);
       if(src && src !== f.src){
         f.src = src; fitCard(f, src);
         // the engine changed the pose art: a 3D fighter plays the matching animation instead
+        if(/goddess/.test(src)) f.charId = 'goddess_amy';   // her moves now use Goddess visuals
         if(f.model){
           const act = actionFromArt(src);
           if(act === 'goddess' && !f.goddessModel){ f.model.setVisible(false); f.card.visible = f.rim.visible = true; f.modelOff = true; }   // no Goddess model yet: her 2D art takes over
@@ -391,6 +401,20 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   frame();
 
   const fighters = {amy, enemy};
+  fxCtx.fighters = fighters; fxCtx.cam = cam;
+  // the visuals for a named move, if it has any (otherwise the existing 2D pose + burst plays)
+  let lastVisual = {name: null, t: -9};
+  function runMoveVisual(side, moveName, kind){
+    const f = fighters[side];
+    if(!moveName) return null;
+    if(lastVisual.name === moveName && clock.elapsedTime - lastVisual.t < 0.5) return null;   // attack()+special() for one move
+    const spec = moveVisualFor(f.charId, moveName, kind);
+    if(!spec) return null;
+    lastVisual = {name: moveName, t: clock.elapsedTime};
+    if(f.model && !f.modelOff && spec.clip) f.model.play(spec.clip, {force: true});
+    playMoveVisual(fxCtx, spec, side);
+    return spec;
+  }
   function closeUp(side, seconds = 1.4){ cam.cu = {side, until: clock.elapsedTime + seconds}; }
   const extras = [];   // summoned friends: {mesh, life, dur}
   // Summoned friend with a blue power-up aura (swirling flame particles + glowing outline)
@@ -449,12 +473,12 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     // 3D Amy + an approved Goddess model: swap models at the flash and grow her into it
     const gEntry = f.model && modelFor('goddess_amy');
     let gReady = null;
-    if(gEntry) gReady = createModelFighter(gEntry, {heightUnits: drawnHeightCm('goddess_amy') / 100 * UNITS, side: 'amy'}).catch(() => null);
+    if(gEntry) gReady = createModelFighter(gEntry, {heightUnits: drawnHeightCm('goddess_amy') / 100 * UNITS, bodyUnits: heightCm('goddess_amy') / 100 * UNITS, side: 'amy'}).catch(() => null);
     if(f.model){ f.model.play('transform'); closeUp('amy', 1.3); }
     if(gReady) setTimeout(() => gReady.then(g => {
       if(!g || !S || S.token !== stageToken) return;
       const startK = (f.heightM * UNITS) / g.heightUnits;
-      f.model.dispose(); f.group.add(g.group); f.model = g; f.goddessModel = true; f.modelOff = false;
+      f.model.dispose(); f.group.add(g.group); f.model = g; f.goddessModel = true; f.modelOff = false; f.charId = 'goddess_amy';
       f.card.visible = f.rim.visible = false;
       f.sizeK = startK; g.setSize(startK); f.baseX = AMY_X - 0.45; f.heightM = drawnHeightCm('goddess_amy') / 100;
       g.play('victory');
@@ -530,18 +554,24 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   }
   S = {
     renderer, ro, raf: ()=>raf, canvas, scene, models: () => [amy.model, enemy.model].filter(Boolean),
-    attack(side){
+    attack(side, moveName){
       const atk = fighters[side], def = fighters[side === 'amy' ? 'enemy' : 'amy'];
+      const spec = runMoveVisual(side, moveName, 'attack');
+      const impact = spec && spec.markers && spec.markers.impact ? spec.markers.impact * 1000 : 160;
       atk.lunge = atk.model ? 0.55 : 1;   // a 3D fighter's own animation carries most of the strike
-      atk.model && atk.model.play('attack');
-      cam.focusTarget = def.baseX * 0.35; cam.zoomTarget = 1.3;
-      setTimeout(()=>{ def.knock = 1; def.flash = 1; cam.shake = 0.18; def.model && def.model.play('hit'); burst(def.baseX, side === 'amy' ? 0xff7cc7 : new THREE.Color(enemyColor).getHex()); }, 160);
-      setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, 700);
+      if(!spec) atk.model && atk.model.play('attack');
+      const reduced = motionReduced();
+      if(!reduced){ cam.focusTarget = def.baseX * 0.35; cam.zoomTarget = Math.max(cam.zoomTarget, 1.3); }
+      setTimeout(()=>{ def.knock = 1; def.flash = 1; if(!reduced) cam.shake = Math.max(cam.shake, 0.18); def.model && def.model.play('hit'); if(!spec || !spec.prop) burst(def.baseX, side === 'amy' ? 0xff7cc7 : new THREE.Color(enemyColor).getHex()); }, impact);
+      setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, Math.max(700, impact + 450));
     },
-    special(side){
+    guard(side, moveName){ runMoveVisual(side, moveName, 'guard'); const f = fighters[side]; f.model && f.model.play('guard'); },
+    special(side, moveName){
       const atk = fighters[side];
       atk.flash = 0.8;
-      if(atk.model && !atk.modelOff){ atk.model.play('special'); closeUp(side, 0.9); }
+      const spec = runMoveVisual(side, moveName, 'attack');
+      if(atk.model && !atk.modelOff){ if(!spec) atk.model.play('special'); if(!motionReduced()) closeUp(side, 0.9); }
+      if(motionReduced()) return;
       cam.orbitTarget = side === 'amy' ? -0.42 : 0.42; cam.zoomTarget = 2.4; cam.focusTarget = atk.baseX * 0.6;
       setTimeout(()=>{ cam.orbitTarget = 0; cam.zoomTarget = 0; cam.focusTarget = 0; }, 1150);
     },
@@ -573,8 +603,9 @@ export const stage3d = {
   summonStrike: () => S && S.summonStrike(),
   transform: (url, done) => S ? S.transform(url, done) : (done && done()),
   defeat: side => S && S.defeat(side),
-  attack: side => S && S.attack(side),
-  special: side => S && S.special(side),
+  attack: (side, moveName) => S && S.attack(side, moveName),
+  special: (side, moveName) => S && S.special(side, moveName),
+  guard: (side, moveName) => S && S.guard(side, moveName),
   hit: side => S && S.hit(side),
   closeUp: (side, seconds) => S && S.closeUp(side, seconds),
   expression: (side, name) => !!(S && S.expression(side, name)),

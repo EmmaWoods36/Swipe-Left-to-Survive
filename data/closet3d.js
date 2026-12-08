@@ -11,8 +11,8 @@
 //   bone   for rigid props (earrings, bags, glasses): the bone to attach to, e.g. 'Head'
 //
 // Example (when the files exist):
-//   'top_pink_heart_crop': {glb: 'assets/models/amy/parts/top_pink_heart_crop.glb', hides: ['Amy_Top']},
-//   'acc_gold_hoops':      {glb: 'assets/models/amy/parts/acc_gold_hoops.glb', bone: 'Head'},
+//   'top_pink_heart_crop': {glb: 'assets/3d/characters/amy/parts/top_pink_heart_crop.glb', hides: ['Amy_Top']},
+//   'acc_gold_hoops':      {glb: 'assets/3d/characters/amy/parts/acc_gold_hoops.glb', bone: 'Head'},
 export const CLOSET_PARTS = {};
 
 export const CLOSET_SLOTS = ['hair', 'top', 'bottom', 'dress', 'full', 'swim', 'outerwear', 'shoes', 'accessories'];

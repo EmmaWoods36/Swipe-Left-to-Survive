@@ -11,7 +11,7 @@ import {playBossCutscene} from '../scenes/bossScenes.js';
 import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatScene} from '../scenes/redFlagScenes.js';
 import {AudioManager} from '../audioManager.js';
 import {mountStage3D,stage3d} from './stage3d.js';
-import {playBigMove} from './bigMove.js';
+import {playBigMove, resetBigMoveMemory} from './bigMove.js';
 import {playToxicGameOver} from '../scenes/toxicGameOver.js';
 import {markFought, markGreenForm, markCleared, markBeaten} from '../profile.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
@@ -102,6 +102,7 @@ export function startBattle(id){
 }
 
 export function startBattleRaw(id, {bgKey=null}={}){
+  resetBigMoveMemory();
   markFought(id);   // Versus mode: anyone you've fought becomes playable
   const enemy = RED_FLAGS[id];
   if(!enemy) return;
@@ -268,14 +269,14 @@ function amyAttack(move){
     state.selfRespect = clamp(state.selfRespect+2); state.clarity = clamp(state.clarity+1);
     AudioManager.playSfx('attack');
     amyPose(move.name, 950);
-    popFx(move.name, move.vfx ? {vfxPath:[move.vfx]} : {}); screenShake(); stage3d.attack('amy'); updateBattleUi();
+    popFx(move.name, move.vfx ? {vfxPath:[move.vfx]} : {}); screenShake(); stage3d.attack('amy', move.name); updateBattleUi();
     if(b.enemyHp <= 0) return winBattle();
     if(b.enemy.id === 'pattern' && b.patternClarity >= 100 && !b.patternTransformed){
       return unlockPatternTransform();
     }
     afterAmyAction();
   };
-  if(move.type === 'special') stage3d.special('amy');
+  if(move.type === 'special') stage3d.special('amy', move.name);
   const AMY_MOVE_JA = {'Girl, Stand Up!':'立ち上がれ！'};
   if(move.type === 'special') playBigMove({who: b.goddess ? 'goddess' : 'amy', side:'player', moveName: state.lang==='ja' ? (AMY_MOVE_JA[move.name]||move.name) : move.name, characterName:'Amy', subtitle: tx('Big Move','必殺技')}, perform);
   else perform();
@@ -339,7 +340,7 @@ function enemyTurn(){
     state.peace = clamp(state.peace - Math.floor(dmg/2));
     AudioManager.playSfx('damage');
     const moveName = state.lang==='ja'?(atk.jaName||atk.name):atk.name;
-    popFx(moveName); popEnemyVfx(b.enemy.id, atk.name); screenShake(); stage3d.attack('enemy'); setTimeout(()=>amyPose('hurt', 700), 160);
+    popFx(moveName); popEnemyVfx(b.enemy.id, atk.name); screenShake(); stage3d.attack('enemy', atk.name); setTimeout(()=>amyPose('hurt', 700), 160);
     setBattleLog(atk.text || `${b.enemy.name} attacked.`);
     updateBattleUi();
     if(state.amyHp<=0 || state.delusion>=100) return gameOver(state.amyHp>0 ? 'delusion' : 'hp');
@@ -349,7 +350,7 @@ function enemyTurn(){
     if(b.enemy.id !== 'pattern' && Math.random() < .38) setTimeout(()=>storyLifeEvent(back), 700);
     else setTimeout(back, 600);
   };
-  if(atk.type==='special') stage3d.special('enemy');
+  if(atk.type==='special') stage3d.special('enemy', atk.name);
   if(atk.type==='special') playBigMove({who: b.enemy.id, side:'enemy', moveName: state.lang==='ja'?(atk.jaName||atk.name):atk.name,
     characterName: state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name, subtitle: state.lang==='ja'?(b.enemy.jaClassName||b.enemy.className):b.enemy.className}, run);
   else run();

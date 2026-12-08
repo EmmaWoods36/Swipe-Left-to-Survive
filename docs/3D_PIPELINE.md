@@ -1,90 +1,69 @@
-# Swipe Left to Survive · 3D character pipeline
+# Swipe Left to Survive · 3D pipeline (implements docs/handoff/3d/CLAUDE_HANDOFF.md)
 
-The battle stage is already a real Three.js 3D scene. 3D characters plug into it
-**one character at a time**. Every character keeps its 2D art as the fallback:
-it shows while the model loads, if the model fails, and for every character that
-hasn't been approved yet. Nothing in this pipeline edits or deletes 2D art.
+This is a visual/runtime migration, not a story or mechanics rewrite. Routes, LoveLoop,
+save keys, battle math, unlocks, localization, dialogue, companion flow, closet purchases
+and Soft Life Funds are untouched. **Every character keeps its approved 2D art as the
+fallback**; nothing here edits, trims or deletes it. No generated output is canon until
+Amber approves it.
 
-## What's built
+## Status
 
-| Piece | File | Status |
+| Handoff item | Where | Status |
 |---|---|---|
-| Character registry (status, GLB path, clip names, expressions, palettes) | `data/characterModels.js` | Ready. All characters `pending` (2D). |
-| Model loader, canon-height scaling, animation, expressions, palettes, head tracking, outfit parts | `js/battle/models3d.js` | Ready, tested with a CC0 robot. |
-| Battle stage integration (2D card until a model loads, pose art drives animations, close-ups) | `js/battle/stage3d.js` | Ready. Fights without models are unchanged. |
-| Goddess Amy swap (3D Amy grows into a 3D Goddess; 2D Goddess art if there's no Goddess model) | `js/battle/stage3d.js` → `transform()` | Ready. |
-| Versus alternate colors (mirror matches; 2D art keeps skin tones untouched) | `stage3d.js` `hueCard()`, `ModelFighter.setPalette()` | Live for 2D now. |
-| 3D closet parts keyed by the existing closet item ids | `data/closet3d.js` | Ready, empty until parts exist. |
-| Mobile quality tiers (pixel ratio, antialias, particles, texture filtering) | `QUALITY` in `models3d.js` | Live. `?quality=low` / `?quality=high` to force. |
-| Approval page | `tools/model-check.html` | Ready. |
+| Character loader keyed by game ids, assets as data | `data/characterModels.js` (36 entries from `roster_manifest.json` + 3 shared green forms) | Done. All `pending` → 2D. |
+| GLB loading, lazy per scene, released on scene change, 2D fallback on failure | `js/battle/models3d.js`, `js/battle/stage3d.js` | Done |
+| One scale for everyone, soles-to-skull body height (no afro/heels/crown/halo), same camera and floor | `ModelFighter` height basis | Done: `HeadTop_End` bone → `skullFrac` → drawn-height fallback |
+| Shared humanoid clip library + signatures | `BASE_CLIPS` in `models3d.js` | Done: idle, walk, run, talk, guard, hit_reaction, dodge, punch, kick, cast, victory, defeat, + signature, ultimate, transform |
+| Per-move clip, start/impact/recovery markers, prop anchors, independent VFX, camera cue, audio cue, fallback | `data/moveVisuals.js` + `js/battle/vfx3d.js` | Done for Amy, Goddess Amy (gold, inherits Amy), 2 A.M., Love Bomber, The Algorithm, The Pattern. Uses the 7 VFX Starter models. Other characters keep today's 2D pose + burst. |
+| Visual playback never changes outcomes | engine event order unchanged; stage only reacts | Done |
+| Reduced-motion mode; no forced long cinematics on repeats | `js/settings.js` (✨/🍃 in the HUD), `bigMove.js` | Done: full cutscene once per battle, short after; reduced = short, no shakes/swoops/sprays |
+| Facial expressions | `EXPRESSIONS` in `models3d.js` | Done (morph targets): neutral, smile, laugh, surprised, annoyed, angry, sad, concerned, embarrassed, disgusted, determined, smirk |
+| Cinematic close-ups | `stage3d.closeUp()` | Done (works on 2D too) |
+| Versus palettes without touching face/skin/body/hair | `ModelFighter.setPalette()` (by material name), 2D: `hueCard()` | Done; 2D protects skin tones and low-saturation hair |
+| Goddess Amy transforms through animation | `stage3d.transform()` | Done (model swap + growth; 2D Goddess if no model) |
+| Pattern custom rig; chain halo and smoke independent | `customRig: true`; `ambient` chain ring in `moveVisuals.js` | Ready (ring shows only on a 3D Pattern; his 2D art draws its own) |
+| 3D closet: one body + skinned parts, item ids as state | `data/closet3d.js`, `ModelFighter.equipPart()` | Ready, empty until parts exist. Paper doll stays. |
+| Photo flow (dress-up, companion/solo, location, camera, Polaroid, gallery) | `js/photo/dateFitStudio.js` | Done (3D studio; "Wear my outfit" uses the paper doll) |
+| Mobile | `QUALITY` tiers, meshopt decoding | Done; real-phone test pending |
+| Approval tool | `tools/model-check.html` | Done |
 
-**Not built yet, on purpose:** a 3D closet *screen*. The 2D paper doll stays the
-closet until 3D Amy and her first clothing parts exist, so nothing working gets
-swapped for a placeholder.
+## Pilot (handoff: test before switching the cast)
 
-## From Higgsfield reference to approved character
+Amy · Goddess Amy · The Pattern · Malik (`pilot: true`). References are stored at
+`assets/3d/references/<id>/front.png` for these plus The Algorithm. Amy draft v1 (image-to-3D,
+auto-rigged here) is preview-only: `?model=amy:amy_draft_v1`.
 
-1. **Reference sheet** (Higgsfield / ChatGPT, from the repo art): front, side and
-   back views, neutral A-pose or T-pose, arms away from the body, full body,
-   plain background. Keep the canon outfit.
-2. **Mesh**: image-to-3D (e.g. Meshy, Tripo, Rodin) or an artist. Higgsfield
-   images are references, not meshes.
-3. **Rig**: auto-rig on a standard humanoid skeleton (Mixamo or AccuRIG). Bone
-   names like `Hips, Spine, Neck, Head, LeftArm, RightUpLeg...` (a `mixamorig:`
-   prefix is fine).
-4. **Animations** (on that rig): see the list below.
-5. **Export GLB** and compress: `gltfpack -i in.glb -o out.glb -cc` (meshopt; the
-   game decodes it).
-6. **Check it**: open `tools/model-check.html?src=../assets/models/amy/amy.glb&id=amy`
-   (or drop the file on the page). Green = within budget.
-7. **Preview in a real fight**: open the game with
-   `?model=amy:assets/models/amy/amy.glb`. Only you see it; nothing is saved.
-8. **Approve**: in `data/characterModels.js` set `status: 'approved'` and the
-   `glb` path (paste the "Registry entry" the check page prints).
-
-## What every character GLB needs
-
-- **Units / orientation**: meters, Y-up, character faces **+Z**, feet at the origin.
-  Any scale is fine: the game scales every model to its canon height from
-  `data/characterHeights.js` (hair included), so Amy is always 5'4".
-- **One skeleton**, standard humanoid bone names. A bone named `Head` (used for close-ups).
-- **Budget (phones)**: about 25–40k triangles (70k max), textures 2048 px max
-  (1024 is plenty for most), up to 6 materials, under 80 bones, under 8 MB.
-- **Materials named by what they are**: `Skin`, `Hair`, `Top`, `Jacket`,
-  `Jeans`, `Boots`, `Accessory`... Versus palettes recolor by material name, and
-  **skin must be its own material** so alternate colors never touch skin.
-- **Animation clips** (names can be anything; map them in the registry if the
-  auto-matcher can't guess):
-  `idle` (loop), `attack`, `attack2` (kick), `special`, `guard`, `heal`, `hit`,
-  `victory`, `defeat`, `transform` (Amy), `talk` (loop, optional), `walk` (optional).
-- **Expressions** (morph targets / blendshapes, optional but needed for facial
-  close-ups): `neutral, happy, smug, angry, hurt, shocked, sad, determined`, or
-  ARKit-style shapes mapped in the registry (`expressions: {angry: {browDownLeft: 1, ...}}`).
-  Without them, close-ups still work, and the 2D big-move eye strips stay.
-
-## Amy specifically
-
-- **Base body** (`assets/models/amy/amy.glb`): body, face, hair and her default
-  outfit as separate meshes (e.g. `Amy_Hair`, `Amy_Top`, `Amy_Jeans`, `Amy_Boots`),
-  `parts: true` in the registry.
-- **Goddess Amy** (`goddess_amy.glb`): its own model, ideally on the same rig. The
-  game grows Amy from 5'4" into the Goddess's 9' during the transformation.
-- **Closet parts**: each clothing item, hairstyle, shoe or accessory is its own
-  GLB **skinned to Amy's skeleton** (same bone names), or a rigid prop with a bone
-  to attach to. Register it in `data/closet3d.js` under the **same item id** the
-  2D closet uses, with `hides` listing base meshes it covers. Purchases, saves
-  and Soft Life Funds prices don't change.
-
-## Folder layout
+## Files
 
 ```
-assets/models/<characterId>/<characterId>.glb
-assets/models/amy/parts/<closetItemId>.glb
-assets/models/_dev/        test fixtures only (CC0 robot), never assigned to a character
+assets/3d/characters/<id>/model.glb          approved model (none yet)
+assets/3d/characters/amy/drafts/             Amy draft v1 (static + auto-rig)
+assets/3d/characters/amy/parts/<itemId>.glb  closet parts (none yet)
+assets/3d/references/<id>/front.png          reference renders (not meshes)
+assets/3d/vfx/*.glb                          VFX Starter props (phone, receipts, flag, barrier, love bomb, halo, chain)
+assets/3d/_dev/                              CC0 test robot, never assigned to a character
+docs/handoff/3d/                             the handoff, roster CSV and manifest
 ```
 
-## Safety rails
+## What a character GLB needs
 
-- 2D art is never modified by this pipeline; cards are hidden, not removed.
-- Models load per fight and are cached; cloned materials are freed after each fight.
-- If a GLB fails to load, the console says why and the 2D card stays.
+- Meters (any consistent scale is fine; the game measures), Y-up, faces **+Z**, origin at the soles.
+- Standard humanoid rig (Mixamo-style names). A `HeadTop_End` bone (or set `skullFrac`) so hair, crowns and heels sit on top of the canon body height.
+- Separate hair, outfit and prop meshes where feasible; named materials (`Skin` its own material).
+- Clips from the shared library (names can differ; map them under `clips`).
+- Morph targets for the 12 expressions (or ARKit shapes mapped under `expressions`), blink/lip-sync if feasible.
+- Phones: about 25–40k triangles (70k max), textures ≤ 2048 px, ≤ 6 materials, < 80 bones, < 8 MB, meshopt-compressed (`gltfpack -cc`).
+- AI single meshes need retopology, rig cleanup and facial morphs before they count as production-ready.
+
+## Review flow
+
+1. `tools/model-check.html?src=../assets/3d/characters/<id>/model.glb&id=<id>`: budget, rig, height basis, clips, expressions, palettes.
+2. In a real fight: `?model=<id>:assets/3d/characters/<id>/model.glb` (nothing saved).
+3. Approve: `status: 'approved'` in `data/characterModels.js`. Revert = set it back; the 2D art takes over again.
+
+## Not done yet
+
+- 3D closet *screen* (waits for Amy's base body + separate clothing parts).
+- Move visuals for the rest of the red flags, friends and green flags (they keep today's 2D effects).
+- Blink / lip-sync, reduced-motion toggle on the title screen (it's in the HUD), real-phone performance test.
+- Paid mesh generation: none spent (handoff: needs Amber's approval).

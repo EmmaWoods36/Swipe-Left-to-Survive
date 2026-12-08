@@ -1,4 +1,5 @@
 import {state,hasSaveData,autosave,advanceGameMinutes,TIME_COSTS,sleepUntilMorning,isDayZeroSleepLocked,getClockPeriod,formatClockTime,getClockHour,getDaypartFromClock,startPassiveClock,stopPassiveClock} from './state.js';
+import {motionReduced, setMotionReduced} from './settings.js';
 import {t,tx,toggleLanguage} from './localization.js';
 import {setBackground} from './assets.js';
 import {visitSafeArea} from './scenes/safeAreas.js';
@@ -87,9 +88,11 @@ export function renderHud(){
     <span class="hud-chip">${t('funds')} <b>${state.funds}</b></span>
     <button id="langToggle" class="lang-toggle" type="button"><b>${state.lang==='ja'?'和':'EN'}</b> / ${state.lang==='ja'?'EN':'和'}</button>
     <button id="muteToggle" class="lang-toggle" type="button" title="${muted?'Unmute':'Mute'}">${muted?'🔇':'🔊'}</button>
+    <button id="motionToggle" class="lang-toggle" type="button" title="${motionReduced()?tx('Reduced motion is on','視覚効果を控えめ中'):tx('Full motion','フル演出')}">${motionReduced()?'🍃':'✨'}</button>
   `;
   document.getElementById('langToggle').onclick = toggleLanguage;
   document.getElementById('muteToggle').onclick = () => { AudioManager.toggleMute(); renderHud(); };
+  document.getElementById('motionToggle').onclick = () => { setMotionReduced(!motionReduced()); renderHud(); };
 }
 
 export function button(label, onClick, classes=''){

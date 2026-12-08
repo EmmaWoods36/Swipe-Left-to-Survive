@@ -7,62 +7,86 @@
 //
 // To preview a model in a real fight before approving it, open the game with
 //   ?model=<characterId>:<path-or-registry-key>
-// e.g. ?model=amy:assets/models/amy/amy.glb   (several: ?model=amy:...,love_bomber:...)
+// e.g. ?model=amy:assets/3d/characters/amy/model.glb   (several: ?model=amy:...,love_bomber:...)
 // See docs/3D_PIPELINE.md for what each GLB must contain.
 //
 // Entry fields (all optional except glb when approved):
 //   status     'pending' | 'review' | 'approved'
 //   glb        path to the rigged .glb (meters, Y-up, facing +Z, feet at origin)
-//   clips      { action: 'ClipNameInTheGLB' } for actions the auto-matcher can't guess.
-//              Actions: idle, attack, attack2, special, guard, heal, hit, victory, defeat, transform, walk, talk
+//   clips      { clip: 'ClipNameInTheGLB' } for clips the auto-matcher can't guess. Shared library:
+//              idle, walk, run, talk, guard, hit_reaction, dodge, punch, kick, cast, victory, defeat
+//              + signature, ultimate, transform (character-specific)
 //   expressions { name: { MorphTargetName: weight, ... } }
-//              Names: neutral, happy, smug, angry, hurt, shocked, sad, determined
+//              neutral, smile, laugh, surprised, annoyed, angry, sad, concerned, embarrassed,
+//              disgusted, determined, smirk
+//   skullFrac  where the skull ends as a fraction of the model's full height, if the file has no
+//              HeadTop_End bone (body height is measured soles to skull: no afro, heels, crown, halo)
 //   palettes   [ { name, materials: { MaterialName: '#hex' } } ]  (index 0 = default look)
 //   yaw        extra turn (radians) if the model doesn't face +Z
 //   headBone   bone name for close-ups if it isn't called *Head*
 //   parts      true if this model accepts modular closet parts (Amy)
 
 export const CHARACTER_MODELS = {
-  // Amy and her transformation
-  // Draft v1 (Dec 2026): image-to-3D mesh + proof-of-concept auto-rig. In review, NOT approved:
-  // the game keeps Amy's 2D art. Preview: ?model=amy:amy_draft_v1
-  amy:          {status: 'pending', glb: null, parts: true},
-  goddess_amy:  {status: 'pending', glb: null},
+  // Generated from docs/handoff/3d/roster_manifest.json (36 entries). Heights come from
+  // data/characterHeights.js; Eli, Sabrina and Val have proposed (not canon) heights only.
+  // pilot: the first models to test before the whole cast (Amy, Goddess Amy, The Pattern, Malik).
+  amy: {name: "Amy", group: 'hero', status: 'pending', glb: 'assets/3d/characters/amy/model.glb', reference: 'assets/3d/references/amy/front.png', pilot: true, parts: true},
+  goddess_amy: {name: "Goddess Amy", group: 'transformation', status: 'pending', glb: 'assets/3d/characters/goddess_amy/model.glb', reference: 'assets/3d/references/goddess_amy/front.png', pilot: true},
+  malik: {name: "Malik", group: 'friends', status: 'pending', glb: 'assets/3d/characters/malik/model.glb', reference: 'assets/3d/references/malik/front.png', pilot: true},
+  min: {name: "Min", group: 'friends', status: 'pending', glb: 'assets/3d/characters/min/model.glb'},
+  jade: {name: "Jade", group: 'friends', status: 'pending', glb: 'assets/3d/characters/jade/model.glb'},
+  chloe: {name: "Chloe", group: 'friends', status: 'pending', glb: 'assets/3d/characters/chloe/model.glb'},
+  mia: {name: "Mia", group: 'friends', status: 'pending', glb: 'assets/3d/characters/mia/model.glb'},
+  xavier: {name: "Xavier", group: 'green_flags', status: 'pending', glb: 'assets/3d/characters/xavier/model.glb'},
+  james: {name: "James", group: 'green_flags', status: 'pending', glb: 'assets/3d/characters/james/model.glb'},
+  andrew: {name: "Andrew", group: 'green_flags', status: 'pending', glb: 'assets/3d/characters/andrew/model.glb'},
+  christy: {name: "Christy", group: 'green_flags', status: 'pending', glb: 'assets/3d/characters/christy/model.glb'},
+  two_am: {name: "Jay / The 2 A.M. Summoner", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/two_am/model.glb'},
+  preference: {name: "Connor / The Preference Paladin", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/preference/model.glb'},
+  house_date: {name: "Terrence / House Date Economist", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/house_date/model.glb'},
+  demon: {name: "Dante / Fighting Demons Guy", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/demon/model.glb'},
+  broke_dreamer: {name: "Joey / The Broke Dreamer", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/broke_dreamer/model.glb'},
+  millionaire: {name: "Marquis / Low-Key Millionaire", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/millionaire/model.glb'},
+  coworker: {name: "The Experimental Coworker", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/coworker/model.glb'},
+  body_bag: {name: "Reggie / True Crime Date", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/body_bag/model.glb'},
+  dark_humor: {name: "Derrick / Dark Humor Guy", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/dark_humor/model.glb'},
+  old_young: {name: "Victor / Old Young-Girl Guy", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/old_young/model.glb'},
+  lucien_reservation_mirage: {name: "Lucien Moreau", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/lucien_reservation_mirage/model.glb'},
+  roman_industry_mystery: {name: "Roman Vega", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/roman_industry_mystery/model.glb'},
+  nico_boundary_pusher: {name: "Nico Hart", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/nico_boundary_pusher/model.glb'},
+  blake_disruptor: {name: "Blake Sterling", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/blake_disruptor/model.glb'},
+  julian_softboi_savior: {name: "Julian Cross", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/julian_softboi_savior/model.glb'},
+  love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/love_bomber/model.glb'},
+  normal_fake: {name: "Evan / Guy Who Seems Normal", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/normal_fake/model.glb'},
+  ivy_mercer: {name: "Ivy Mercer", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/ivy_mercer/model.glb'},
+  simone_brooks: {name: "Simone Brooks", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/simone_brooks/model.glb'},
+  camila_reyes: {name: "Camila Reyes", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/camila_reyes/model.glb'},
+  algorithm: {name: "The Algorithm", group: 'boss', status: 'pending', glb: 'assets/3d/characters/algorithm/model.glb', reference: 'assets/3d/references/algorithm/front.png'},
+  pattern: {name: "The Pattern", group: 'boss', status: 'pending', glb: 'assets/3d/characters/pattern/model.glb', reference: 'assets/3d/references/pattern/front.png', pilot: true, customRig: true},
+  eli: {name: "Eli", group: 'npc', status: 'pending', glb: 'assets/3d/characters/eli/model.glb', proposedHeightCm: 175},
+  sabrina: {name: "Sabrina", group: 'npc', status: 'pending', glb: 'assets/3d/characters/sabrina/model.glb', proposedHeightCm: 165},
+  val: {name: "Val", group: 'npc', status: 'pending', glb: 'assets/3d/characters/val/model.glb', proposedHeightCm: 168},
+};
 
-  // friends (summons) and their green-flag forms
-  malik: {status: 'pending', glb: null}, min: {status: 'pending', glb: null}, jade: {status: 'pending', glb: null},
-  chloe: {status: 'pending', glb: null}, mia: {status: 'pending', glb: null},
-
-  // green flags
-  xavier: {status: 'pending', glb: null}, james: {status: 'pending', glb: null},
-  andrew: {status: 'pending', glb: null}, christy: {status: 'pending', glb: null},
-
-  // red flags
-  two_am: {status: 'pending', glb: null}, preference: {status: 'pending', glb: null}, coworker: {status: 'pending', glb: null},
-  house_date: {status: 'pending', glb: null}, demon: {status: 'pending', glb: null}, broke_dreamer: {status: 'pending', glb: null},
-  millionaire: {status: 'pending', glb: null}, body_bag: {status: 'pending', glb: null}, dark_humor: {status: 'pending', glb: null},
-  old_young: {status: 'pending', glb: null}, lucien_reservation_mirage: {status: 'pending', glb: null},
-  roman_industry_mystery: {status: 'pending', glb: null}, nico_boundary_pusher: {status: 'pending', glb: null},
-  blake_disruptor: {status: 'pending', glb: null}, julian_softboi_savior: {status: 'pending', glb: null},
-  love_bomber: {status: 'pending', glb: null}, normal_fake: {status: 'pending', glb: null},
-  ivy_mercer: {status: 'pending', glb: null}, simone_brooks: {status: 'pending', glb: null}, camila_reyes: {status: 'pending', glb: null},
-
-  // bosses
-  algorithm: {status: 'pending', glb: null},
-  pattern:   {status: 'pending', glb: null}
+// Green-flag combat forms share their friend's body and rig: same person, different kit/aura.
+export const SHARED_FORMS = {
+  malik_gf: {base: 'malik', variation: "green flag combat kit, aura and optional outfit; same body and height"},
+  min_gf: {base: 'min', variation: "green flag combat kit, aura and optional outfit; same body and height"},
+  mia_gf: {base: 'mia', variation: "green flag combat kit, aura and optional outfit; same body and height"},
 };
 
 // Development fixtures: open-licensed test models used ONLY to prove the pipeline.
 // They are never assigned to a character unless you ask for one with ?model=.
 export const DEV_MODELS = {
   amy_draft_v1: {
-    glb: 'assets/models/amy/drafts/amy_draft_v1_autorig.glb',   // tools/autorig_blender.py on the Higgsfield/ChatGPT mesh
-    clips: {idle: 'Idle', attack: 'Punch', attack2: 'Kick', special: 'Special', guard: 'Guard', heal: 'Victory', hit: 'Hit', victory: 'Victory', defeat: 'Defeat', transform: 'Transform'}
+    glb: 'assets/3d/characters/amy/drafts/amy_draft_v1_autorig.glb',   // tools/autorig_blender.py on the Higgsfield/ChatGPT mesh
+    clips: {idle: 'Idle', punch: 'Punch', kick: 'Kick', cast: 'Special', signature: 'Special', ultimate: 'Special', guard: 'Guard', hit_reaction: 'Hit', victory: 'Victory', defeat: 'Defeat', transform: 'Transform'},
+    skullFrac: 0.942   // afro is ~6% of her full height in this mesh (163 cm body / 173 cm with hair)
   },
   _test_robot: {
-    glb: 'assets/models/_dev/RobotExpressive.glb',   // CC0, Tomás Laulhé (Quaternius), via three.js examples
-    clips: {idle: 'Idle', attack: 'Punch', attack2: 'Punch', special: 'Jump', guard: 'No', heal: 'Yes', hit: 'No', victory: 'Dance', defeat: 'Death', transform: 'ThumbsUp', walk: 'Walking', talk: 'Wave'},
-    expressions: {neutral: {}, happy: {Surprised: 0.25}, smug: {Angry: 0.2}, angry: {Angry: 1}, hurt: {Sad: 0.8}, shocked: {Surprised: 1}, sad: {Sad: 1}, determined: {Angry: 0.5}},
+    glb: 'assets/3d/_dev/RobotExpressive.glb',   // CC0, Tomás Laulhé (Quaternius), via three.js examples
+    clips: {idle: 'Idle', punch: 'Punch', kick: 'Punch', cast: 'Jump', guard: 'No', hit_reaction: 'No', dodge: 'Jump', victory: 'Dance', defeat: 'Death', transform: 'ThumbsUp', walk: 'Walking', run: 'Running', talk: 'Wave'},
+    expressions: {neutral: {}, smile: {Surprised: 0.25}, laugh: {Surprised: 0.5}, surprised: {Surprised: 1}, annoyed: {Angry: 0.4}, angry: {Angry: 1}, sad: {Sad: 1}, concerned: {Sad: 0.6}, embarrassed: {Sad: 0.3, Surprised: 0.3}, disgusted: {Angry: 0.6, Sad: 0.3}, determined: {Angry: 0.5}, smirk: {Angry: 0.2}},
     palettes: [{name: 'Default'}, {name: 'Alt', materials: {Main: '#2fb7ff', Grey: '#3a3f5c'}}]
   }
 };
@@ -86,6 +110,7 @@ export function studioModelFor(id){
 // The model entry a fight should use for this character, or null (= keep 2D art)
 export function modelFor(id){
   if(!id) return null;
+  if(SHARED_FORMS[id]) id = SHARED_FORMS[id].base;
   const o = overrides()[id];
   if(o){
     if(DEV_MODELS[o]) return {...DEV_MODELS[o], id, preview: true};

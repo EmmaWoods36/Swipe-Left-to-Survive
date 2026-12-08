@@ -14,7 +14,7 @@ import {playCameraFlash} from '../battle/vfx.js';
 import {measureFigure} from '../battle/stage3d.js';
 import {createModelFighter} from '../battle/models3d.js';
 import {studioModelFor} from '../../data/characterModels.js';
-import {drawnHeightCm} from '../../data/characterHeights.js';
+import {drawnHeightCm, heightCm} from '../../data/characterHeights.js';
 import {LOCATION_BACKGROUNDS} from '../../data/locations.js';
 import {garmentPlacement} from '../closet/paperDoll.js';
 import {outfitItems, initializeWardrobe} from '../closet/outfit.js';
@@ -199,7 +199,7 @@ function setAmy(){
   const token = S.token = {};
   const entry = studioModelFor('amy');
   if(opts.amy3d && entry){
-    createModelFighter(entry, {heightUnits: drawnHeightCm('amy') / 100 * UNITS, side: 'amy'}).then(m => {
+    createModelFighter(entry, {heightUnits: drawnHeightCm('amy') / 100 * UNITS, bodyUnits: heightCm('amy') / 100 * UNITS, side: 'amy'}).then(m => {
       if(!S || S.token !== token){ m.dispose(); return; }
       m.yawGroup.rotation.y = opts.companion === 'solo' ? 0.15 : 0.45;
       m.group.position.x = placeOf('amy');
@@ -230,7 +230,7 @@ function setCompanion(){
   const want = c;
   const entry = studioModelFor(c);
   if(entry){
-    createModelFighter(entry, {heightUnits: drawnHeightCm(c) / 100 * UNITS, side: 'enemy'}).then(m => {
+    createModelFighter(entry, {heightUnits: drawnHeightCm(c) / 100 * UNITS, bodyUnits: heightCm(c) / 100 * UNITS, side: 'enemy'}).then(m => {
       if(!S || opts.companion !== want){ m.dispose(); return; }
       m.yawGroup.rotation.y = -0.45; m.group.position.x = placeOf('comp');
       swapSlot('comp', {model: m, obj: m.group, h: m.heightUnits}); m.pose('victory', 1);
