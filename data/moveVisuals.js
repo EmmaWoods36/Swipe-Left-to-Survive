@@ -23,7 +23,7 @@ const AMY_PINK = '#ff4fa3', BOUNDARY = '#7fd3ff', GOLD = '#ffd36b';
 export const MOVE_VISUALS = {
   amy: {
     'Phone Punch': {clip: 'punch', markers: {start: 0, impact: 0.18, recovery: 0.6},
-      prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.34},
+      prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.5, count: 2},
       vfx: {impact: AMY_PINK}, camera: 'push', fallback: 'pose'},
     'Kick of Discernment': {clip: 'kick', markers: {start: 0, impact: 0.2, recovery: 0.6},
       vfx: {trail: 'arc', impact: AMY_PINK}, camera: 'shake', fallback: 'pose'},
@@ -32,7 +32,7 @@ export const MOVE_VISUALS = {
       also: {file: 'boundary_barrier', mode: 'wave', size: 1.5, color: BOUNDARY},
       vfx: {impact: BOUNDARY}, camera: 'push', fallback: 'pose'},
     'Check Receipts': {clip: 'cast', markers: {start: 0, impact: 0.28, recovery: 0.8},
-      prop: {file: 'receipts_projectile', mode: 'throw', anchor: 'hand', size: 0.42, count: 3},
+      prop: {file: 'receipts_projectile', mode: 'throw', anchor: 'hand', size: 0.55, count: 6},
       vfx: {impact: '#fff3c4'}, fallback: 'pose',
       guard: {clip: 'guard', prop: {file: 'receipts_projectile', mode: 'orbit', anchor: 'chest', size: 0.36, count: 4}}},
     'Girl, Stand Up!': {clip: 'ultimate', markers: {start: 0, impact: 0.5, recovery: 1.6},
@@ -52,8 +52,8 @@ export const MOVE_VISUALS = {
   },
 
   love_bomber: {
-    'Future Fake Grenade': {clip: 'cast', markers: {impact: 0.55, recovery: 1}, prop: {file: 'love_bomb', mode: 'lob', anchor: 'hand', size: 0.55}, vfx: {impact: '#ff3b6b'}, camera: 'shake'},
-    'Love Bomb Airstrike': {clip: 'signature', markers: {impact: 0.6, recovery: 1.2}, prop: {file: 'love_bomb', mode: 'lob', anchor: 'overhead', size: 0.5, count: 3}, vfx: {impact: '#ff3b6b'}, camera: 'shake'}
+    'Future Fake Grenade': {clip: 'cast', markers: {impact: 0.55, recovery: 1}, prop: {file: 'love_bomb', mode: 'lob', anchor: 'hand', size: 0.75, count: 2}, vfx: {impact: '#ff3b6b'}, camera: 'shake'},
+    'Love Bomb Airstrike': {clip: 'signature', markers: {impact: 0.6, recovery: 1.2}, prop: {file: 'love_bomb', mode: 'lob', anchor: 'overhead', size: 0.65, count: 5}, vfx: {impact: '#ff3b6b'}, camera: 'shake'}
   },
 
   algorithm: {

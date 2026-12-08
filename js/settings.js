@@ -4,10 +4,8 @@ let cache = null;
 function load(){
   if(cache) return cache;
   try{ cache = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ cache = {}; }
-  if(cache.reducedMotion === undefined){
-    // follow the device's own "reduce motion" setting until the player chooses
-    try{ cache.reducedMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ cache.reducedMotion = false; }
-  }
+  // Off unless the player turns it on (🍃 in the HUD): the fights are meant to be chaos.
+  if(cache.reducedMotion === undefined) cache.reducedMotion = false;
   return cache;
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(cache)); }catch(e){} }

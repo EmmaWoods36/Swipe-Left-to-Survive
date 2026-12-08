@@ -115,15 +115,14 @@ function runParticles(canvas, theme){
 }
 
 // who: 'amy' | 'goddess' | enemy id. side: 'player' | 'enemy'.
-// Big-move cutscenes play in full the first time a fighter uses that move in a battle;
-// repeats (and reduced-motion mode) get a short version so fights don't drag.
+// Big-move cutscenes always play in full (tap to skip); only reduced-motion mode shortens them.
 const seenThisBattle = new Set();
 export function resetBigMoveMemory(){ seenThisBattle.clear(); }
 
 export function playBigMove({who, side = 'enemy', moveName, characterName, subtitle = ''}, done){
   const key = `${side}|${who}|${moveName}`;
   const calm = motionReduced();
-  const short = calm || seenThisBattle.has(key);
+  const short = calm;
   seenThisBattle.add(key);
   const theme = BIG_MOVE_THEMES[who] || {colors: ['#ff4060', '#ffb0c0', '#1a0610'], motifs: ['🚩', '♥', '✕'], style: 'burst'};
   const art = theme.art || TALK(who);
