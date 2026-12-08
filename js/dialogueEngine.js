@@ -251,7 +251,9 @@ function renderLine(){
       const turn = current.lines.slice(0,current.index+1).filter(l=>l.character===sceneId).length-1;
       const spritePath = line.sceneSprite || line.reactions?.[sceneId] || resolveSceneSprite(sceneId,Math.max(0,turn));
       if(spritePath){
-        spriteEl.append(imageWithFallback(spritePath, speakerName(current.lastSceneCharacter), 'vn-scene-sprite-img'));
+        const img = imageWithFallback(spritePath, speakerName(current.lastSceneCharacter), 'vn-scene-sprite-img');
+        spriteEl.append(img);
+        frameBust(img, spriteEl);
       }
     }
   }
@@ -302,4 +304,49 @@ function finishScene(skipped){
   const cb = current && current.onComplete;
   stopDialogue();
   if(cb) cb({skipped});
+}
+
+
+// Dialogue framing: a chest-up shot so faces can act. Measures the drawn figure (ignoring
+// transparent padding), puts the top of the head a little below the top of the frame and
+// the head in the middle, and zooms so roughly head-to-chest fills the frame. The frame
+// sits right above the dialogue panel, so the panel never covers a face. Results are cached
+// per image so every turn of a conversation frames a character the same way.
+const bustCache = new Map();
+function measureFigure(img){
+  if(bustCache.has(img.src)) return bustCache.get(img.src);
+  const k = Math.min(1, 320 / img.naturalHeight), w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+  let a; try{ a = g.getImageData(0, 0, w, h).data; }catch(e){ return null; }
+  let top = -1, bottom = -1;
+  for(let y = 0; y < h && top < 0; y++) for(let x = 0; x < w; x++) if(a[(y*w+x)*4+3] > 60){ top = y; break; }
+  for(let y = h-1; y >= 0 && bottom < 0; y--) for(let x = 0; x < w; x++) if(a[(y*w+x)*4+3] > 60){ bottom = y; break; }
+  if(top < 0) return null;
+  let sx = 0, n = 0; const band = Math.round((bottom - top) * .1);
+  for(let y = top; y < top + band; y++) for(let x = 0; x < w; x++) if(a[(y*w+x)*4+3] > 60){ sx += x; n++; }
+  const m = {top: top / h, bottom: bottom / h, headX: n ? sx / n / w : .5};
+  bustCache.set(img.src, m);
+  return m;
+}
+function frameBust(img, box){
+  const run = () => {
+    const wrap = document.querySelector('.vn-wrap');
+    if(wrap) box.style.setProperty('--vn-box-h', wrap.offsetHeight + 'px');   // sit right on top of the panel
+    box.classList.add('framed');
+    if(!img.naturalWidth || !box.clientHeight) return;
+    const m = measureFigure(img); if(!m) return;
+    const bh = box.clientHeight, bw = box.clientWidth;
+    const fig = (m.bottom - m.top);                       // figure height as a share of the image
+    const full = fig * img.naturalHeight / img.naturalWidth > 1.7;   // full-body art vs. an existing bust
+    const show = fig * (full ? .5 : .82);                 // how much of the figure (from the head down) to show
+    const headroom = .07;
+    const scale = bh * (1 - headroom) / (show * img.naturalHeight);
+    const W = img.naturalWidth * scale, H = img.naturalHeight * scale;
+    img.style.width = Math.round(W) + 'px'; img.style.height = Math.round(H) + 'px';
+    img.style.top = Math.round(bh * headroom - m.top * H) + 'px';
+    img.style.left = Math.round(bw / 2 - m.headX * W) + 'px';
+    box.classList.add('framed');
+  };
+  if(img.complete && img.naturalWidth) run(); else img.addEventListener('load', run, {once: true});
 }

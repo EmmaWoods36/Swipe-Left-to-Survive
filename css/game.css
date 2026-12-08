@@ -933,3 +933,9 @@ body.reduced-motion .bigmove .bm-panel, body.reduced-motion .bigmove .bm-name{an
   .battle-buttons{grid-template-columns:repeat(3,minmax(0,1fr));align-content:start}
   .battle-buttons .wide{grid-column:1/-1}
 }
+
+/* dialogue: chest-up framing right above the panel (faces never under the text) */
+.vn-scene-sprite.framed{bottom:calc(var(--vn-box-h,190px) - 6px);width:min(760px,92vw);height:min(58vh,560px);overflow:hidden;display:block;
+  -webkit-mask-image:linear-gradient(to bottom,#000 80%,transparent);mask-image:linear-gradient(to bottom,#000 80%,transparent)}
+.vn-scene-sprite.framed .vn-scene-sprite-img{position:absolute;max-width:none;max-height:none;object-fit:fill}
+@media (max-width:820px){ .vn-scene-sprite.framed{height:min(46vh,420px);width:100vw} }
