@@ -473,10 +473,10 @@ body.stage3d .fighter-row{visibility:hidden}
 /* eye-strip cut-in flash (Amber's dedicated close-ups): whooshes across the screen */
 .support-cutin.strip{overflow:hidden;display:block}
 .support-cutin.strip::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(0,0,0,.45) 20%,rgba(0,0,0,.45) 80%,transparent);animation:scDim 1.35s ease both}
-.sc2-flash{position:absolute;left:0;right:0;top:50%;translate:0 -50%;animation:scFlashL 1.35s cubic-bezier(.12,.9,.88,.1) both}
-.support-cutin.strip:has(span) .sc2-flash,.support-cutin.strip:has(span)::before{animation-duration:1.7s}
-.support-cutin.from-right .sc2-flash{animation-name:scFlashR}
-.sc2-stripbox{position:relative;width:100%;height:calc(var(--sh,42vh));overflow:visible}
+.sc2-flash{position:absolute;left:0;right:0;top:50%;translate:0 -50%}
+.support-cutin.strip:has(span)::before{animation-duration:1.7s}
+
+.sc2-stripbox{position:relative;width:100%;height:50vh;overflow:visible}
 .sc2-strip{position:absolute;top:50%;translate:0 -50%;max-width:none;height:auto;filter:drop-shadow(0 10px 26px rgba(0,0,0,.6))}
 .support-cutin.strip .sc2-text{position:relative;top:auto;right:auto;left:auto;transform:none;max-width:none;margin:-2vh 0 0 6vw;text-align:left;
   text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.9);animation:none}
@@ -501,8 +501,6 @@ body.stage3d .fighter-row{visibility:hidden}
 .vs3-half.bottom .vs3-lines{animation-direction:reverse}
 .vs3-img{position:absolute;max-width:none;z-index:1}
 .vs3-half.has-strip .vs3-img{top:50%;translate:0 -50%;height:auto;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5))}
-.vs3-half.top.has-strip .vs3-img{animation:vs3StripL 2.5s ease-out both}
-.vs3-half.bottom.has-strip .vs3-img{animation:vs3StripR 2.5s ease-out .2s both}
 .vs3-half.has-art .vs3-img{top:50%;translate:0 -50%;height:auto;filter:drop-shadow(0 0 24px rgba(0,0,0,.6))}
 .vs3-name{position:absolute;font-size:clamp(26px,4.6vw,54px);font-weight:1000;color:#fff;line-height:1;opacity:0;transition:opacity .25s,transform .25s;z-index:2;
   text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 20px rgba(0,0,0,.7)}
@@ -598,8 +596,7 @@ body.stage3d .fighter-row{visibility:hidden}
 .bigmove.enemy .bm-art{transform:translateX(-50%) scaleX(-1)}
 /* the dedicated eye strip replaces the computed crop */
 .bigmove.has-strip .bm-eyes{display:none}
-.bm-stripbox{position:absolute;left:0;right:0;top:40%;height:42vh;translate:0 -50%;z-index:3;animation:bmStripL var(--dur) cubic-bezier(.12,.9,.88,.1) both}
-.bigmove.enemy .bm-stripbox{animation-name:bmStripR}
+.bm-stripbox{position:absolute;left:0;right:0;top:40%;height:50vh;translate:0 -50%;z-index:3}
 .bm-strip{position:absolute;top:50%;translate:0 -50%;max-width:none;height:auto;filter:drop-shadow(0 0 22px var(--c1)) drop-shadow(0 10px 24px rgba(0,0,0,.6))}
 @keyframes bmStripL{0%{transform:translateX(-105%)}14%{transform:translateX(0)}86%{transform:translateX(2.5%)}100%{transform:translateX(105%)}}
 @keyframes bmStripR{0%{transform:translateX(105%)}14%{transform:translateX(0)}86%{transform:translateX(-2.5%)}100%{transform:translateX(-105%)}}
@@ -912,3 +909,14 @@ body.stage3d .fighter-row{visibility:hidden}
 body.reduced-motion .bm-rays, body.reduced-motion .lb-star, body.reduced-motion .lb-star span, body.reduced-motion .ll-radar:before, body.reduced-motion .ll-radar:after{animation:none!important}
 body.reduced-motion .bigmove .bm-panel, body.reduced-motion .bigmove .bm-name{animation-duration:.01ms!important}
 .bigmove.calm .bm-fx{display:none}
+
+/* cut-in strips travel across the screen: in, hold on the face, out the other side */
+.strip-pass{animation:stripPass var(--pass-dur,1.35s) both}
+.strip-in{animation:stripIn 2.4s both}
+@keyframes stripPass{0%{transform:translateX(var(--from));animation-timing-function:cubic-bezier(.15,.75,.3,1)}
+  26%{transform:translateX(0);animation-timing-function:linear}
+  78%{transform:translateX(var(--drift));animation-timing-function:cubic-bezier(.6,0,.9,.4)}
+  100%{transform:translateX(var(--to))}}
+@keyframes stripIn{0%{transform:translateX(var(--from));animation-timing-function:cubic-bezier(.15,.75,.3,1)}
+  35%{transform:translateX(0);animation-timing-function:linear}
+  100%{transform:translateX(var(--drift))}}

@@ -278,19 +278,43 @@ export function screenShake(){
 // Place one of Amber's eye strips inside a box: big enough to fill it (cover) or a set share
 // of the screen height (flash), with the face (about 60% across a strip) at a target spot,
 // and never leaving a gap at either edge. Mirrored strips have the face at about 40%.
-export function fitStrip(img, {box, target = .5, mirrored = false, fill = 'cover', share = .42}){
-  // Amber: the WHOLE drawing, always. A strip is scaled down until all of it fits (never
-  // zoomed past the screen edge or the box height), then centred on the target spot.
+export function fitStrip(img, {box, target = .5, mirrored = false, fill = 'cover', share = .5, pass = 'left', dur = 1.35, stay = false}){
+  // Sized by HEIGHT so a cut-in owns about half the screen (each VS band, or a flash),
+  // face centred on the target spot. On a narrow phone the strip is wider than the
+  // screen, so it travels all the way across while it plays: every part of the drawing
+  // goes by, nothing is chopped off and left sitting there.
+  const run = () => {
+    if(!img.naturalWidth) return;
+    const bw = box.clientWidth, ar = img.naturalWidth / img.naturalHeight;
+    let H;
+    if(fill === 'cover') H = box.clientHeight * .92;
+    else { H = window.innerHeight * share; box.style.height = Math.round(H) + 'px'; }
+    let W = H * ar;
+    if(W < bw * .5){ W = bw * .5; }                       // tiny landscape boxes: keep it readable
+    const face = mirrored ? .4 : .6;
+    let left = target * bw - face * W;
+    left = W <= bw ? Math.min(bw - W, Math.max(0, left)) : Math.min(0, Math.max(bw - W, left));
+    img.style.width = Math.round(W) + 'px'; img.style.left = Math.round(left) + 'px';
+    if(mirrored) img.style.scale = '-1 1';
+    const fromLeft = pass !== 'right';
+    const offL = -(left + W) - 20, offR = (bw - left) + 20;   // shifts that put the strip fully off each edge
+    img.style.setProperty('--from', (fromLeft ? offL : offR) + 'px');
+    img.style.setProperty('--to', (fromLeft ? offR : offL) + 'px');
+    img.style.setProperty('--drift', (fromLeft ? 1 : -1) * bw * .03 + 'px');
+    img.style.setProperty('--pass-dur', dur + 's');
+    img.classList.add(stay ? 'strip-in' : 'strip-pass');
+  };
+  if(img.complete && img.naturalWidth) run(); else img.addEventListener('load', run, {once: true});
+}
+
+// Fallback art (no strip yet): the whole figure fitted inside its half.
+function fitArt(img, box, target){
   const run = () => {
     if(!img.naturalWidth) return;
     const bw = box.clientWidth, bh = box.clientHeight, ar = img.naturalWidth / img.naturalHeight;
-    const maxH = fill === 'cover' ? bh * .94 : window.innerHeight * share;
-    const W = Math.round(Math.min(bw * .98, maxH * ar));
-    const face = mirrored ? .4 : .6;
-    let left = target * bw - face * W;
-    left = Math.max(bw * .01, Math.min(bw * .99 - W, left));
-    img.style.width = W + 'px'; img.style.left = Math.round(left) + 'px';
-    if(mirrored) img.style.scale = '-1 1';
+    const H = Math.min(bh * .92, bw * .98 / ar), W = H * ar;
+    img.style.width = Math.round(W) + 'px';
+    img.style.left = Math.round(Math.min(bw - W, Math.max(0, target * bw - W / 2))) + 'px';
   };
   if(img.complete && img.naturalWidth) run(); else img.addEventListener('load', run, {once: true});
 }
@@ -311,11 +335,11 @@ export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', p
   const [ph, eh] = wrap.querySelectorAll('.vs3-half');
   const [pi, ei] = wrap.querySelectorAll('.vs3-img');
   const setup = (box, img, strip, art, fallback, flip, target, stripMirror) => {
-    if(strip){ box.classList.add('has-strip'); img.src = strip; fitStrip(img, {box, target, mirrored: stripMirror, fill: 'cover'}); return; }
+    if(strip){ box.classList.add('has-strip'); img.src = strip; fitStrip(img, {box, target, mirrored: stripMirror, fill: 'cover', pass: target < .5 ? 'left' : 'right', stay: true}); return; }
     box.classList.add('has-art');
     img.src = art || fallback; img.onerror = ()=>{ img.onerror = null; img.src = fallback; };
     if(flip) img.style.scale = '-1 1';
-    fitStrip(img, {box, target, mirrored: false, fill: 'cover'});   // whole drawing, fitted in the half
+    fitArt(img, box, target);   // whole drawing, fitted in the half
   };
   setup(ph, pi, playerStrip, playerArt || 'assets/sprites/clean/fullbody/amy.png', playerImg, playerFlip, .36, true);
   setup(eh, ei, enemyStrip, enemyArt || enemyImg, enemyImg, enemyFlip, .64, false);
@@ -338,7 +362,7 @@ export function playSupportCutin({name, art, title, line='', glitch=false, strip
   fx().append(wrap);
   if(strip){
     const img = wrap.querySelector('.sc2-strip'); img.src = strip;
-    fitStrip(img, {box: wrap.querySelector('.sc2-stripbox'), target: .52, fill: 'flash', share: .42});
+    fitStrip(img, {box: wrap.querySelector('.sc2-stripbox'), target: .52, fill: 'flash', share: .5, pass: side === 'enemy' ? 'right' : 'left', dur: line ? 1.7 : 1.35});
   } else wrap.querySelector('.sc2-art').src = art;
   try{ AudioManager.playSfx('levelup'); }catch(e){}
   setTimeout(()=>{ wrap.remove(); done&&done(); }, line ? 1700 : 1350);
