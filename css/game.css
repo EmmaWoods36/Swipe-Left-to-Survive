@@ -493,9 +493,9 @@ body.stage3d .fighter-row{visibility:hidden}
 .vs3-half::before{content:"";position:absolute;inset:0}
 .vs3-half.top{top:0;animation:vs3InL .5s cubic-bezier(.2,.9,.2,1) both}
 .vs3-half.top::before,.vs3-half.top .vs3-lines{clip-path:polygon(0 0,100% 0,100% 92%,0 100%)}
-.vs3-half.p1::before{background:linear-gradient(120deg,#ff5fc4,#7a3cff)}
+.vs3-half.top::before{background:linear-gradient(120deg,#ff5fc4,#7a3cff)}
 .vs3-half.bottom::before,.vs3-half.bottom .vs3-lines{clip-path:polygon(0 8%,100% 0,100% 100%,0 100%)}
-.vs3-half.p2::before{background:linear-gradient(300deg,var(--enemy),#22071f)}
+.vs3-half.bottom::before{background:linear-gradient(300deg,var(--enemy),#22071f)}
 .vs3-half.bottom{bottom:0;z-index:2;animation:vs3InR .5s cubic-bezier(.2,.9,.2,1) .2s both}
 .vs3-lines{position:absolute;inset:0;opacity:.3;background:repeating-linear-gradient(100deg,rgba(255,255,255,.5) 0 2px,transparent 2px 46px);animation:vs2Lines .5s linear infinite}
 .vs3-half.bottom .vs3-lines{animation-direction:reverse}
@@ -505,8 +505,8 @@ body.stage3d .fighter-row{visibility:hidden}
 .vs3-name{position:absolute;font-size:clamp(26px,4.6vw,54px);font-weight:1000;color:#fff;line-height:1;opacity:0;transition:opacity .25s,transform .25s;z-index:6;
   text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 20px rgba(0,0,0,.7)}
 .vs3-name small{display:block;font-size:.3em;letter-spacing:.3em;opacity:.9;margin-bottom:6px;text-transform:uppercase}
-.vs3-half.top .vs3-name{left:auto;right:4%;top:8%;bottom:auto;text-align:right;transform:translateX(30px)}  /* P2: top-right */
-.vs3-half.bottom .vs3-name{left:4%;bottom:10%;transform:translateX(-30px)}  /* P1: bottom-left */
+.vs3-half.top .vs3-name{left:4%;bottom:36%;transform:translateX(-30px)}  /* clear of P2's strip */
+.vs3-half.bottom .vs3-name{left:auto;right:4%;bottom:10%;text-align:right;transform:translateX(30px)}  /* P1 left, P2 right */
 .vs3.slam .vs3-name{opacity:1;transform:none}
 .vs3-slash{position:absolute;left:-10%;right:-10%;top:50%;height:8px;background:#fff;box-shadow:0 0 30px #fff,0 0 70px #ff8de0;transform:translateY(-50%) rotate(-5deg) scaleX(0);transition:transform .25s ease-out;z-index:3}
 .vs3.slam .vs3-slash{transform:translateY(-50%) rotate(-5deg) scaleX(1)}
