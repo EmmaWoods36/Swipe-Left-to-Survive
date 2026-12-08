@@ -505,7 +505,7 @@ body.stage3d .fighter-row{visibility:hidden}
 .vs3-name{position:absolute;font-size:clamp(26px,4.6vw,54px);font-weight:1000;color:#fff;line-height:1;opacity:0;transition:opacity .25s,transform .25s;z-index:6;
   text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 20px rgba(0,0,0,.7)}
 .vs3-name small{display:block;font-size:.3em;letter-spacing:.3em;opacity:.9;margin-bottom:6px;text-transform:uppercase}
-.vs3-half.top .vs3-name{left:4%;bottom:20%;transform:translateX(-30px)}
+.vs3-half.top .vs3-name{left:4%;bottom:36%;transform:translateX(-30px)}  /* clear of P2's strip */
 .vs3-half.bottom .vs3-name{left:auto;right:4%;bottom:10%;text-align:right;transform:translateX(30px)}  /* P1 left, P2 right */
 .vs3.slam .vs3-name{opacity:1;transform:none}
 .vs3-slash{position:absolute;left:-10%;right:-10%;top:50%;height:8px;background:#fff;box-shadow:0 0 30px #fff,0 0 70px #ff8de0;transform:translateY(-50%) rotate(-5deg) scaleX(0);transition:transform .25s ease-out;z-index:3}
@@ -687,7 +687,7 @@ body.stage3d .fighter-row{visibility:hidden}
 @keyframes lbIn{0%{transform:translateX(-50%) rotate(-20deg) scale(2.2);opacity:0}60%{opacity:1}100%{transform:translateX(-50%) rotate(-4deg) scale(1);opacity:1}}
 @keyframes lbOut{to{transform:translateX(-50%) rotate(8deg) scale(.6) translateY(-60px);opacity:0}}
 @keyframes lbSpin{to{rotate:360deg}}
-.vs-result{position:absolute;inset:0;z-index:49;display:grid;place-items:center;background:rgba(8,2,14,.6);animation:bmIn .3s both}
+.vs-result{position:absolute;inset:0;z-index:49;pointer-events:auto;display:grid;place-items:center;background:rgba(8,2,14,.6);animation:bmIn .3s both}
 .vs-result-card{width:min(460px,90%);padding:20px 22px;border-radius:22px;text-align:center;background:rgba(20,8,30,.92);border:1px solid rgba(255,160,220,.35);color:#fff;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .vs-result-card small{letter-spacing:.3em;color:#ffd36b;font-weight:900}
 .vs-result-card h2{margin:6px 0;font-size:clamp(26px,5vw,40px);font-weight:1000;font-style:italic}

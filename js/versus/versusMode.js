@@ -380,7 +380,13 @@ function finish(w){
     const g = r.querySelector('.menu-grid');
     const go = fn => () => { r.remove(); fn(); };
     const cpu = V.cpu;
+    // Play again (same two) or a new match (keep your fighter, random new opponent)
     g.append(button(L('Rematch', '再戦'), go(() => startVersus(ids[0], ids[1], events, cpu)), 'primary'));
+    g.append(button(L('New Match', '新しい対戦'), go(() => {
+      const pool = VERSUS_ROSTER.filter(f => isUnlocked(f) && f.id !== ids[0] && f.id !== ids[1]);
+      const next = (pool[rand(0, pool.length - 1)] || ROSTER_BY_ID[ids[1]]).id;
+      V = null; disposeStage3D(); startVersus(ids[0], next, events, cpu);
+    })));
     g.append(button(L('Change Fighters', 'キャラ変更'), go(() => { V = null; disposeStage3D(); sel.p2 = null; showVersus(); })));
     g.append(button(L('Title', 'タイトル'), go(() => { V = null; disposeStage3D(); backToTitle(); })));
   }, 1400);
