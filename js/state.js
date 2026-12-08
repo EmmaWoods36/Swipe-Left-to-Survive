@@ -302,5 +302,12 @@ export function autosave(){
   if(saveDebounce) clearTimeout(saveDebounce);
   saveDebounce = setTimeout(()=>{ saveGame(); saveDebounce = null; }, 2000);
 }
+// A save waiting on the 2 s debounce is written right away if the tab is hidden or closed,
+// so closing the game straight after a fight or a night's sleep can't lose it.
+export function flushSave(){ if(saveDebounce){ clearTimeout(saveDebounce); saveDebounce = null; saveGame(); } }
+if(typeof window !== 'undefined'){
+  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') flushSave(); });
+}
 
 export function clamp(n,min=0,max=100){ return Math.max(min, Math.min(max, n)); }

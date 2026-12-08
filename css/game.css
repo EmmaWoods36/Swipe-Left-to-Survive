@@ -872,6 +872,7 @@ body.stage3d .fighter-row{visibility:hidden}
 .ll-row-evan{border:2px solid #7fe0a8;margin-bottom:4px}
 .ll-evan-places{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .ll-evan-go{flex:1;min-width:30%;border:0;border-radius:14px;padding:10px 6px;background:linear-gradient(135deg,#29c776,#1a9e8a);color:#fff;font-weight:900;cursor:pointer}
+.ll-evan-rematch{flex:1;border:0;border-radius:14px;padding:12px 8px;background:linear-gradient(135deg,#ff3f6c,#8a1238);color:#fff;font-weight:900;cursor:pointer}
 .ll-evan-wait{width:100%;text-align:center;font-size:13px;color:#4c9a70;font-weight:700;padding:6px}
 
 /* ================= Date Fit Studio (3D photo studio) ================= */

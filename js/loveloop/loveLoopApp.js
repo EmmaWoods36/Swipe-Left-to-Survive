@@ -58,7 +58,10 @@ function pool(){
 // Red-flag dates Amy has survived (not counting Evan)
 export function datesWon(){ return storyIds().filter(id => id !== LAST && state.defeated.has(id)).length; }
 const evanReady = () => datesWon() >= ll().evanAt || pool().length === 0;
-const evanDateToday = () => { const e = ll().evan; return e.met && !state.defeated.has(LAST) && e.lastDay !== state.day; };
+// After the third date the mask is off: if Amy lost that fight, Evan stays as a REMATCH
+// (any time, any day: the second chance the nightmare promised). Winning removes him.
+const evanNeedsRematch = () => { const e = ll().evan; return e.met && !state.defeated.has(LAST) && e.dates.length >= 3; };
+const evanDateToday = () => { const e = ll().evan; return e.met && !state.defeated.has(LAST) && (evanNeedsRematch() || e.lastDay !== state.day); };
 export function deck(){ const s = ll(); return pool().filter(id => !s.passed.includes(id)); }
 export function likesLeft(){ const s = ll(); return s.gold ? Infinity : Math.max(0, DAILY_LIKES - s.likes); }
 export function pendingMatches(){ return ll().matches.slice(); }
@@ -297,6 +300,7 @@ function renderMatches(){
   b.querySelectorAll('.ll-date').forEach(x => x.onclick = () => confirmDate(x.dataset.id));
   b.querySelectorAll('.ll-row-txt[data-id]').forEach(x => x.onclick = () => showProfileSheet(x.dataset.id));
   b.querySelectorAll('.ll-evan-go').forEach(x => x.onclick = () => goEvanDate(x.dataset.loc));
+  b.querySelectorAll('.ll-evan-rematch').forEach(x => x.onclick = () => goEvanRematch());
 }
 
 function showProfileSheet(id){
@@ -434,7 +438,17 @@ function deleteFlow(){
     return import('../battle/battleEngine.js').then(m => m.startBattle('algorithm'));
   }
   if(s.evan.met){
-    return showPush(tx('Evan: Deleting the app? Good 🙂 You won’t need it anymore.','エヴァン：アプリ消すの？いいね🙂 もう必要ないもんね。'));
+    showPush(tx('Evan: Deleting the app? Good 🙂 You won’t need it anymore.','エヴァン：アプリ消すの？いいね🙂 もう必要ないもんね。'));
+    if(evanNeedsRematch()){   // the fight isn't finished: point Amy at it instead of a dead end
+      const sheet = document.createElement('div'); sheet.className = 'll-sheet';
+      sheet.innerHTML = `<div class="ll-sheet-card"><div class="ll-big">🙂</div><h3>${tx('Not yet.','まだ。')}</h3>
+        <p>${tx('Evan isn’t done with you. Finish it first, then delete.','エヴァンはまだ終わってない。先に決着をつけてから削除しよう。')}</p>
+        <button class="ll-delete" id="llRematch">⚔ ${tx('Rematch Evan','エヴァンと再戦')}</button><button class="ll-ghost" id="llRmNo">${tx('Later','あとで')}</button></div>`;
+      body().append(sheet);
+      sheet.querySelector('#llRmNo').onclick = () => sheet.remove();
+      sheet.querySelector('#llRematch').onclick = () => { sheet.remove(); goEvanRematch(); };
+    }
+    return;
   }
   const sheet = document.createElement('div'); sheet.className = 'll-sheet';
   sheet.innerHTML = `<div class="ll-sheet-card"><div class="ll-big">🗑</div><h3>${tx('Delete LoveLoop?','LoveLoopを削除しますか？')}</h3>
@@ -474,6 +488,12 @@ function evanIntercept(){
 function evanRow(){
   const e = ll().evan;
   if(!e.met || state.defeated.has(LAST)) return '';
+  if(evanNeedsRematch()){
+    const loc = e.dates[e.dates.length - 1];
+    return `<div class="ll-row ll-row-evan"><div class="ll-circle sm"><img src="${photoOf(LAST)}" alt=""></div>
+      <div class="ll-row-txt" data-id="${LAST}"><b>Evan 🚩</b><p>${tx('Unfinished business · “You’ll come back. You always do 🙂”','決着がまだ ·「戻ってくるでしょ。いつもそう🙂」')}</p></div></div>
+      <div class="ll-evan-places"><button class="ll-evan-rematch">⚔ ${tx('Rematch','再戦')} · ${EVAN_DATE_PLACES[loc][2]} ${esc(L(EVAN_DATE_PLACES[loc]))}</button></div>`;
+  }
   const left = Object.keys(EVAN_DATE_PLACES).filter(k => !e.dates.includes(k));
   const today = e.lastDay === state.day;
   const btns = today ? `<div class="ll-evan-wait">${tx('“Can’t wait to see you again 🙂” (one date a day)','「また会えるの楽しみ🙂」（デートは1日1回）')}</div>`
@@ -483,9 +503,27 @@ function evanRow(){
     <div class="ll-evan-places">${btns}</div>`;
 }
 
+// Rematch after losing the third-date fight: same place, the mask already off, no date
+// scene again and no date counted again. Rewards only come from the one win.
+function goEvanRematch(){
+  const e = ll().evan;
+  if(!evanNeedsRematch()) return;
+  const loc = e.dates[e.dates.length - 1];
+  e.lastDay = state.day; ll().datedDay = state.day;
+  advanceGameMinutes(TIME_COSTS.longMealOrDate);
+  autosave();
+  state.screen = 'date';
+  clearStage(); setBackground(EVAN_DATE_BG[loc]); renderHud();
+  try{ AudioManager.playSceneMusic(loc === 'bar' ? 'bar' : loc === 'beach' ? 'beach' : 'restaurant'); }catch(err){}
+  playScene([
+    {character: LAST, speaker: {en: 'Evan', ja: 'エヴァン'}, text: {en: 'You came back. 🙂 I knew you would.', ja: '戻ってきたね。🙂 わかってたよ。'}},
+    {character: 'amy', speaker: {en: 'Amy', ja: 'エイミー'}, text: {en: 'I came back to finish this. Not you. This.', ja: '終わらせに来たの。あなたじゃない。これを。'}}
+  ], {skippable: true, onComplete: () => import('../battle/battleEngine.js').then(m => m.startBattleRaw(LAST, {bgKey: EVAN_DATE_BG[loc]}))});
+}
+
 function goEvanDate(loc){
   const s = ll(), e = s.evan;
-  if(e.lastDay === state.day || e.dates.includes(loc)) return;
+  if(e.lastDay === state.day || e.dates.includes(loc) || e.dates.length >= 3) return;
   s.datedDay = state.day; e.lastDay = state.day;
   advanceGameMinutes(TIME_COSTS.longMealOrDate);
   autosave();
