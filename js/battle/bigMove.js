@@ -152,7 +152,7 @@ export function playBigMove({who, side = 'enemy', moveName, characterName, subti
     const box = document.createElement('div'); box.className = 'bm-stripbox';
     const st = document.createElement('img'); st.className = 'bm-strip'; st.alt = ''; st.src = stripUrl;
     box.append(st); root.querySelector('.bm-eyes').after(box);
-    requestAnimationFrame(() => fitStrip(st, {box, target: .52, fill: 'flash', share: 1, pass: side === 'enemy' ? 'right' : 'left', dur: (parseFloat(root.style.getPropertyValue('--dur')) || 2600) / 1000}));
+    requestAnimationFrame(() => fitStrip(st, {box, target: .52, fill: 'flash', share: .86, pass: side === 'enemy' ? 'right' : 'left', dur: (parseFloat(root.style.getPropertyValue('--dur')) || 2600) / 1000}));
   }
   const eyes = root.querySelector('.bm-eyes-inner');
   eyes.style.backgroundImage = `url("${art}")`;

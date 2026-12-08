@@ -279,7 +279,7 @@ export function screenShake(){
 // Place one of Amber's eye strips inside a box: big enough to fill it (cover) or a set share
 // of the screen height (flash), with the face (about 60% across a strip) at a target spot,
 // and never leaving a gap at either edge. Mirrored strips have the face at about 40%.
-export function fitStrip(img, {box, target = .5, mirrored = false, fill = 'cover', share = .5, pass = 'left', dur = 1.35, stay = false, grow = 1.6}){
+export function fitStrip(img, {box, target = .5, mirrored = false, fill = 'cover', share = .5, pass = 'left', dur = 1.35, stay = false, grow = 1.38}){
   // Sized by HEIGHT so a cut-in owns about half the screen (each VS band, or a flash),
   // face centred on the target spot. On a narrow phone the strip is wider than the
   // screen, so it travels all the way across while it plays: every part of the drawing
@@ -289,7 +289,7 @@ export function fitStrip(img, {box, target = .5, mirrored = false, fill = 'cover
     const bw = box.clientWidth, ar = img.naturalWidth / img.naturalHeight;
     // big: at least the full screen width, and taller than its half / most of the screen
     // The drawing is a diagonal ribbon about 60% as tall as its image, so the image has to be
-    // much taller than the space it should fill: grow 1.6 makes each VS face ≈ its whole half.
+    // much taller than the space it should fill: grow 1.38 keeps each VS face a bit under its whole half (1.6 was too much).
     let H = fill === 'cover' ? box.clientHeight * grow : window.innerHeight * share;
     H = Math.max(H, bw / ar);
     if(fill !== 'cover') box.style.height = Math.round(H) + 'px';
@@ -374,7 +374,7 @@ export function playSupportCutin({name, art, title, line='', glitch=false, strip
   fx().append(wrap);
   if(strip){
     const img = wrap.querySelector('.sc2-strip'); img.src = strip;
-    fitStrip(img, {box: wrap.querySelector('.sc2-stripbox'), target: .52, fill: 'flash', share: 1, pass: side === 'enemy' ? 'right' : 'left', dur: line ? 1.7 : 1.35});
+    fitStrip(img, {box: wrap.querySelector('.sc2-stripbox'), target: .52, fill: 'flash', share: .86, pass: side === 'enemy' ? 'right' : 'left', dur: line ? 1.7 : 1.35});
   } else wrap.querySelector('.sc2-art').src = art;
   try{ AudioManager.playSfx('levelup'); }catch(e){}
   setTimeout(()=>{ wrap.remove(); done&&done(); }, line ? 1700 : 1350);

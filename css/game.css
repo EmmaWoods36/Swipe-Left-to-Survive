@@ -506,7 +506,7 @@ body.stage3d .fighter-row{visibility:hidden}
   text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 20px rgba(0,0,0,.7)}
 .vs3-name small{display:block;font-size:.3em;letter-spacing:.3em;opacity:.9;margin-bottom:6px;text-transform:uppercase}
 .vs3-half.top .vs3-name{left:4%;bottom:20%;transform:translateX(-30px)}
-.vs3-half.bottom .vs3-name{left:4%;bottom:10%;transform:translateX(-30px)}
+.vs3-half.bottom .vs3-name{left:auto;right:4%;bottom:10%;text-align:right;transform:translateX(30px)}  /* P1 left, P2 right */
 .vs3.slam .vs3-name{opacity:1;transform:none}
 .vs3-slash{position:absolute;left:-10%;right:-10%;top:50%;height:8px;background:#fff;box-shadow:0 0 30px #fff,0 0 70px #ff8de0;transform:translateY(-50%) rotate(-5deg) scaleX(0);transition:transform .25s ease-out;z-index:3}
 .vs3.slam .vs3-slash{transform:translateY(-50%) rotate(-5deg) scaleX(1)}
