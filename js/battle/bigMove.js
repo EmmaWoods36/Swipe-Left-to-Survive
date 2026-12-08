@@ -6,6 +6,7 @@
 import {state} from '../state.js';
 import {motionReduced} from '../settings.js';
 import {AudioManager} from '../audioManager.js';
+import {eyeStrip} from '../../data/eyeStrips.js';
 
 const T = (en, ja) => state.lang === 'ja' ? (ja || en) : en;
 const TALK = id => `assets/sprites/clean/talk/${id}.png`;
@@ -19,7 +20,7 @@ const EYES = {two_am: .165, preference: .17, coworker: .135, house_date: .15, de
 // colors: [main, accent, dark]; motifs: glyphs/words that fly; style: how they move
 export const BIG_MOVE_THEMES = {
   amy:        {art: 'assets/sprites/clean/fullbody/amy.png', face: .195, eyeZoom: 3.2, colors: ['#ff5fc4', '#ffd36b', '#2a0a2e'], motifs: ['✦', '♡', '✧', '👑', '💅', '✦'], style: 'rise', title: ['Amy', 'エイミー']},
-  goddess:    {art: 'assets/sprites/clean/amy/goddess_amy.png', face: .21, eyeZoom: 3.4, colors: ['#ffd36b', '#ff9ad5', '#3a1030'], motifs: ['✦', '♡', '☾', '✧', '❀'], style: 'orbit', rays: true, title: ['Goddess Amy', '女神エイミー']},
+  goddess:    {art: 'assets/sprites/clean/amy/goddess_amy_v2.webp', face: .2, eyeZoom: 3.4, colors: ['#ffd36b', '#ff9ad5', '#3a1030'], motifs: ['✦', '♡', '☾', '✧', '❀'], style: 'orbit', rays: true, title: ['Goddess Amy', '女神エイミー']},
   two_am:     {colors: ['#5a6cff', '#b28dff', '#070a22'], motifs: ['wyd', 'u up?', '💬', '📱', '🌙', 'come thru', '2:00'], style: 'rain'},
   preference: {colors: ['#d8a541', '#c01f3a', '#1d0c07'], motifs: ['⚔️', '🛡️', '“exotic”', '“preference”', '👑'], style: 'burst'},
   coworker:   {colors: ['#38c6b7', '#9aa7b3', '#0b1b22'], motifs: ['📎', '📊', '☕', '💼', '🔔 Slack', '“quick sync?”'], style: 'rain'},
@@ -143,6 +144,13 @@ export function playBigMove({who, side = 'enemy', moveName, characterName, subti
   root.querySelector('.bm-name b').textContent = moveName;
   root.querySelector('.bm-name b').dataset.t = moveName;
   root.querySelector('.bm-art').src = art;
+  // Amber's dedicated eye-strip close-up, when the character has one (Goddess Amy uses Amy's)
+  const stripUrl = eyeStrip(who === 'goddess' ? 'amy' : who);
+  if(stripUrl){
+    root.classList.add('has-strip');
+    const st = document.createElement('img'); st.className = 'bm-strip'; st.alt = ''; st.src = stripUrl;
+    root.querySelector('.bm-eyes').after(st);
+  }
   const eyes = root.querySelector('.bm-eyes-inner');
   eyes.style.backgroundImage = `url("${art}")`;
   host.append(root);

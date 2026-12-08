@@ -275,7 +275,57 @@ export function screenShake(){
 }
 
 // Pre-battle: Amy's cut-in slides in from the left, the opponent's from the right, then VS slams in.
-export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', playerImg, playerArt, enemyImg, enemyArt, enemyColor='#ff3f6c'}, done){
+// VS art: trim the image to the drawn figure, then slide it so the HEAD sits at a fixed spot in
+// its half (after any mirroring). Opponents face each other and nobody ends up off screen,
+// whatever padding or pose the source art has.
+function frameVsArt(img, side, extraFlip){
+  const scan = (src, w, h) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(src, 0, 0, w, h);
+    return {c, a: g.getImageData(0, 0, w, h).data};
+  };
+  const place = () => {
+    try{
+      const k = Math.min(1, 300 / img.naturalHeight), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+      const {a} = scan(img, w, h);
+      let top = -1; for(let y = 0; y < h && top < 0; y++) for(let x = 0; x < w; x++) if(a[(y * w + x) * 4 + 3] > 80){ top = y; break; }
+      if(top < 0) return;
+      let sx = 0, n = 0; const y1 = Math.min(h, top + Math.round(h * .12));
+      for(let y = top; y < y1; y++) for(let x = 0; x < w; x++) if(a[(y * w + x) * 4 + 3] > 80){ sx += x; n++; }
+      const head = n ? sx / n / w : .5;
+      const mirrored = (side === 'right') !== !!extraFlip;     // the right half is mirrored by CSS
+      const fx = mirrored ? 1 - head : head;
+      const half = img.parentElement.getBoundingClientRect(), bw = img.getBoundingClientRect().width;
+      if(!half.width || !bw) return;
+      img.style.left = Math.round((side === 'left' ? .36 : .64) * half.width - fx * bw) + 'px';
+      img.style.right = 'auto';
+    }catch(e){}
+  };
+  const run = () => {
+    if(!img.naturalWidth) return;
+    if(img.dataset.trimmed){ place(); return; }
+    img.dataset.trimmed = '1';
+    try{
+      const k = Math.min(1, 1400 / img.naturalHeight);
+      const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+      const {c, a} = scan(img, w, h);
+      let x0 = w, x1 = -1;
+      for(let y = 0; y < h; y += 2) for(let x = 0; x < w; x += 2) if(a[(y * w + x) * 4 + 3] > 24){ if(x < x0) x0 = x; if(x > x1) x1 = x; }
+      if(x1 >= 0 && (x1 - x0) < w * .92){
+        x0 = Math.max(0, x0 - 4); x1 = Math.min(w - 1, x1 + 4);
+        const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = h;   // full height: vertical framing unchanged
+        o.getContext('2d').drawImage(c, x0, 0, o.width, h, 0, 0, o.width, h);
+        img.src = o.toDataURL('image/webp', .9);              // fires load again → place()
+        return;
+      }
+    }catch(e){}
+    place();
+  };
+  img.addEventListener('load', run);
+  if(img.complete && img.naturalWidth) run();
+}
+
+export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', playerImg, playerArt, enemyImg, enemyArt, enemyColor='#ff3f6c', playerFlip=false, enemyFlip=false}, done){
   const layer = fx();
   layer.innerHTML = '';
   const wrap = document.createElement('div');
@@ -289,6 +339,10 @@ export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', p
   const [pa, ea] = wrap.querySelectorAll('.vs2-art');
   pa.src = playerArt || 'assets/sprites/clean/fullbody/amy.png'; pa.onerror = ()=>{ pa.onerror = null; pa.src = playerImg; };
   ea.src = enemyArt || enemyImg; ea.onerror = ()=>{ ea.onerror = null; ea.src = enemyImg; };
+  // opponents always face each other: mirror art that faces the wrong way for its side.
+  if(playerFlip) pa.style.scale = '-1 1';
+  if(enemyFlip) ea.style.scale = '-1 1';
+  frameVsArt(pa, 'left', playerFlip); frameVsArt(ea, 'right', enemyFlip);
   let ended = false;
   const end = ()=>{ if(ended) return; ended = true; wrap.classList.add('out'); setTimeout(()=>{ wrap.remove(); done&&done(); }, 380); };
   setTimeout(()=>{ wrap.classList.add('slam'); screenShake(); try{ AudioManager.playSfx('attack'); }catch(e){} }, 780);
@@ -297,11 +351,14 @@ export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', p
 }
 
 // Friend cut-in: a blue band; the friend slides in from the left and out to the right.
-export function playSupportCutin({name, art, title, line='', glitch=false}, done){
+export function playSupportCutin({name, art, title, line='', glitch=false, strip=null}, done){
   const wrap = document.createElement('div');
-  wrap.className = 'support-cutin' + (glitch ? ' glitch' : '');
-  wrap.innerHTML = `<div class="sc2-band"><div class="sc2-lines"></div><img class="sc2-art" alt=""><div class="sc2-text"><small>${title}</small><b>${name}</b>${line?`<span>${line}</span>`:''}</div></div>`;
-  wrap.querySelector('.sc2-art').src = art;
+  wrap.className = 'support-cutin' + (glitch ? ' glitch' : '') + (strip ? ' strip' : '');
+  const text = `<div class="sc2-text"><small>${title}</small><b>${name}</b>${line?`<span>${line}</span>`:''}</div>`;
+  // Amber's eye-strip cut-outs already carry their own band and background: show them as drawn
+  wrap.innerHTML = strip ? `<div class="sc2-stripwrap"><img class="sc2-strip" alt="">${text}</div>`
+                         : `<div class="sc2-band"><div class="sc2-lines"></div><img class="sc2-art" alt="">${text}</div>`;
+  wrap.querySelector(strip ? '.sc2-strip' : '.sc2-art').src = strip || art;
   fx().append(wrap);
   try{ AudioManager.playSfx('levelup'); }catch(e){}
   setTimeout(()=>{ wrap.remove(); done&&done(); }, line ? 1700 : 1350);

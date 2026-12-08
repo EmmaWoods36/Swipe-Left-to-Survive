@@ -16,6 +16,7 @@ import {renderedArt, renderedPoseFor} from '../../data/renderedSprites.js';
 import {playToxicGameOver} from '../scenes/toxicGameOver.js';
 import {markFought, markGreenForm, markCleared, markBeaten} from '../profile.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
+import {GHOST_ART, ghostLine, GHOST_LINES} from './ghosting.js';
 
 let onMapHandlers = {};
 
@@ -126,6 +127,7 @@ export function startBattleRaw(id, {bgKey=null}={}){
     playerImg:Asset.portraits.amy, playerArt: renderedArt('amy', 'cutin') || undefined,
     enemyImg:enemyPortrait(enemy),
     enemyArt:`assets/sprites/clean/talk/${enemy.id}.png`,
+    enemyFlip: true,   // talk art faces left: keep it facing Amy instead of letting the right half mirror it away
     enemyColor: (enemy.id==='algorithm'||enemy.id==='pattern') ? '#a14dff' : '#ff3f6c'
   }, ()=>renderBattle());
 }
@@ -232,13 +234,15 @@ const AMY_POSES = {
   'Girl, Stand Up!': AMY_ART+'amy_ultimate_girl_stand_up.png',
   hurt: AMY_ART+'amy_hurt.png', victory: AMY_ART+'amy_victory.png', defeat: AMY_ART+'amy_defeat.png'
 };
-const GODDESS_ART = AMY_ART+'goddess_amy.png';
+const GODDESS_ART = AMY_ART+'goddess_amy_v2.webp';            // Amber's new Goddess art (old goddess_amy.png kept)
+const GODDESS_DEFEAT_ART = AMY_ART+'goddess_amy_defeat.webp';
 let amyPoseTimer = 0;
 function amyIdleArt(){ return state.battle && state.battle.goddess ? GODDESS_ART : (renderedArt('amy') || AMY_ART+'amy_idle.png'); }
 function amyPose(key, ms=900){
   const img = document.querySelector('#amyFighter img'); if(!img) return;
-  if(state.battle && state.battle.goddess && key !== 'victory') return; // Goddess Amy keeps her form
-  const url = renderedPoseFor('amy', key) || AMY_POSES[key]; if(!url) return;
+  const goddess = state.battle && state.battle.goddess;
+  if(goddess && key !== 'victory' && key !== 'defeat') return; // Goddess Amy keeps her form
+  const url = goddess && key === 'defeat' ? GODDESS_DEFEAT_ART : (renderedPoseFor('amy', key) || AMY_POSES[key]); if(!url) return;
   img.src = url;
   clearTimeout(amyPoseTimer);
   if(ms) amyPoseTimer = setTimeout(()=>{ const i=document.querySelector('#amyFighter img'); if(i) i.src = amyIdleArt(); }, ms);
@@ -262,6 +266,7 @@ function amyAttack(move){
       return afterAmyAction();
     }
     if(b.boostNext){ damage = Math.round(damage * b.boostNext); b.boostNext = 0; }   // a life event set this up
+    if(b.ghost){ damage = Math.round(damage * .5); setTimeout(()=>popFx(tx(...GHOST_LINES.hitGhost)), 420); }   // you can't fully hit someone who isn't there
     b.enemyHp = Math.max(0, b.enemyHp - Math.max(0, damage));
     if(move.name === 'Check Receipts' && (state.delusion||0) > 0){   // receipts are the counter to delusion
       state.delusion = Math.max(0, state.delusion - 15);
@@ -302,7 +307,8 @@ function transformToGoddess(){
     b.goddess = true;
     const img = document.querySelector('#amyFighter img'); if(img) img.src = GODDESS_ART;
     popFx(tx('GODDESS AMY','女神エイミー'));
-    setBattleLog(tx('Goddess Amy stands where the old wound used to be. Now break The Pattern.','古い傷があった場所に、女神エイミーが立つ。さあ、パターンを壊して。'));
+    setBattleLog(tx('Amy remembered who she was. Not because she stopped wanting love. Because she stopped abandoning herself for it.','エイミーは、自分が誰なのかを思い出した。愛を欲しがらなくなったからじゃない。愛のために、自分を捨てるのをやめたからだ。'));
+    setTimeout(()=>{ if(state.battle && state.battle.goddess) setBattleLog(tx('Goddess Amy stands where the old wound used to be. Now break The Pattern.','古い傷があった場所に、女神エイミーが立つ。さあ、パターンを壊して。')); }, 4200);
     updateBattleUi();
     setGoddessActions();
   });
@@ -315,7 +321,10 @@ function setGoddessActions(){
     {label:tx('Block and Delete','ブロックして削除'), onClick:()=>amyAttack({name:tx('Block and Delete','ブロックして削除'),damage:30,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_06_block_and_delete.png'})},
     {label:tx('That’s Not Love','それは愛じゃない'), onClick:()=>amyAttack({name:tx('That’s Not Love','それは愛じゃない'),damage:34,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_04_thats_not_love.png'})},
     {label:tx('Choose Myself','自分を選ぶ'), onClick:()=>{ setActions([]); state.amyHp=Math.min(state.amyMaxHp,state.amyHp+20); state.delusion=Math.max(0,(state.delusion||0)-30); popFx(tx('Choose Myself','自分を選ぶ'),{vfxPath:[GODDESS_FX+'goddess_amy_fx_05_choose_myself.png']}); updateBattleUi(); afterAmyAction(); }},
-    {label:tx('No More Maybe','もう「たぶん」はいらない'), className:'primary wide', onClick:()=>amyAttack({name:tx('No More Maybe','もう「たぶん」はいらない'),damage:45,type:'special',vfx:GODDESS_FX+'goddess_amy_fx_02_no_more_maybe.png'})}
+    {label:tx('I Know This Feeling','この感覚、知ってる'), onClick:()=>{ state.delusion=Math.max(0,(state.delusion||0)-20); amyAttack({name:tx('I Know This Feeling','この感覚、知ってる'),damage:22,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_03_i_know_this_feeling.png'}); }},
+    {label:tx('No More Maybe','もう「たぶん」はいらない'), className:'primary', onClick:()=>amyAttack({name:tx('No More Maybe','もう「たぶん」はいらない'),damage:45,type:'special',vfx:GODDESS_FX+'goddess_amy_fx_02_no_more_maybe.png'})},
+    // the finisher: once per battle, a radiant burst that shatters The Pattern
+    ...(state.battle && !state.battle.goddessFinisherUsed ? [{label:tx('Girl, Stand Up! — Finisher','立ち上がれ！ — フィニッシャー'), className:'primary wide', onClick:()=>{ state.battle.goddessFinisherUsed=true; amyAttack({name:tx('Girl, Stand Up!','立ち上がれ！'),damage:60,type:'special',vfx:GODDESS_FX+'goddess_amy_fx_07_girl_stand_up_finisher.png'}); }}] : [])
   ]);
 }
 
@@ -328,14 +337,42 @@ function afterAmyAction(){
 // Enemy delusion values were tuned too high for the 100 cap: bosses could not be beaten.
 const DELUSION_RATE = 0.5;
 
+// ---------------- ghosting (red flags only in story mode) ----------------
+const enemyDisplayName = b => state.lang==='ja' ? (b.enemy.jaName||b.enemy.name) : b.enemy.name;
+const backToAmy = ()=>{ if(state.battle) (state.battle.goddess ? setGoddessActions() : setAmyActions()); };
+function canGhost(b){ return b.type === 'redFlag' && b.enemy.id !== 'pattern' && (b.ghosts||0) < 2 && b.enemyHp > 0; }
+function startGhost(b){
+  b.ghosts = (b.ghosts||0) + 1;
+  b.ghost = Math.random() < .5 ? 2 : 1;        // Amy's turns until he comes back
+  const el = document.getElementById('enemyFighter');
+  if(el){ b.ghostRestore = el.innerHTML; el.innerHTML = ''; el.append(imageWithFallback(GHOST_ART, 'ghost')); }
+  AudioManager.playSfx('special');
+  popFx(tx('👻 GHOSTED','👻 ゴースト'));
+  setBattleLog(ghostLine('leave', enemyDisplayName(b), state.lang==='ja'));
+  setActions([]); setTimeout(backToAmy, 900);
+}
+function ghostTurn(b){
+  b.ghost--;
+  if(b.ghost > 0){ setBattleLog(ghostLine('silence', enemyDisplayName(b), state.lang==='ja')); setActions([]); return setTimeout(backToAmy, 900); }
+  const el = document.getElementById('enemyFighter');
+  if(el && b.ghostRestore){ el.innerHTML = b.ghostRestore; b.ghostRestore = null; }
+  popFx(tx('He’s back.','戻ってきた。'));
+  setBattleLog(ghostLine('back', enemyDisplayName(b), state.lang==='ja'));
+  b.ghostReturn = true;                         // comes back swinging
+  setTimeout(()=>{ if(state.battle === b) enemyTurn(); }, 1100);
+}
+
 function enemyTurn(){
   const b=state.battle; if(!b) return;
+  if(b.ghost) return ghostTurn(b);
+  if(!b.ghostReturn && canGhost(b) && Math.random() < .13) return startGhost(b);
   const atk = b.enemy.moves[Math.floor(Math.random()*b.enemy.moves.length)];
   swapEnemyAttackPose(b.enemy.id, atk.type==='special' ? 1200 : 700);
   const run = ()=>{
     let dmg = atk.damage;
     if(b.enemy.id === 'algorithm') dmg += 3;
     if(b.enemy.id === 'pattern') dmg += b.patternTransformed ? -4 : 3;
+    if(b.ghostReturn){ dmg = Math.round(dmg * 1.25); b.ghostReturn = false; }
     state.amyHp = Math.max(0, state.amyHp - Math.max(1,dmg));
     state.delusion = clamp(state.delusion + Math.round((atk.delusion||0) * DELUSION_RATE * (b.goddess ? 0.5 : 1)));
     state.peace = clamp(state.peace - Math.floor(dmg/2));

@@ -15,6 +15,7 @@ import {drawnHeightCm} from '../../data/characterHeights.js';
 import {VERSUS_ROSTER, ROSTER_BY_ID, VERSUS_HP, fighterArt} from '../../data/versusRoster.js';
 import {renderedArt, renderedPoseFor} from '../../data/renderedSprites.js';
 import {hasClearedGame, hasFought, hasGreenForm, hasBeaten} from '../profile.js';
+import {GHOST_ART, ghostLine, GHOST_LINES} from '../battle/ghosting.js';
 
 const L = (en, ja) => state.lang === 'ja' ? (ja || en) : en;
 const fname = f => L(f.name, f.ja) + (f.tag ? ` (${L(...f.tag)})` : '');
@@ -131,6 +132,7 @@ const AMY_POSE = {'Phone Punch': 'amy_punch.png', 'Kick of Discernment': 'amy_hi
 function fighterEl(i){ return document.getElementById(i === 0 ? 'amyFighter' : 'enemyFighter'); }
 function pose(i, key, ms = 900){
   const p = V.p[i];
+  if(p.ghost) return;   // a ghost has no poses
   const img = fighterEl(i)?.querySelector('img'); if(!img) return;
   const rendered = !p.f.base && renderedPoseFor(p.f.id, key, p.f);
   if(rendered) img.src = rendered;
@@ -173,9 +175,11 @@ export function startVersus(id1, id2, events = true, cpu = 1){
   updateUi();
   log(`${fname(f1)} ${L('vs', '対')} ${fname(f2)} · CPU ${L(lv.en, lv.ja)}`);
   setActions([]);
-  playVsIntro({playerName: fname(f1), enemyName: fname(f2), enemySub: f2.className ? L(f2.className, f2.jaClassName) : (f2.group === 'red' ? 'Red Flag' : f2.group === 'friend' ? L('Bestie', '親友') : L('Green Flag', 'グリーンフラッグ')),
+  playVsIntro({playerName: fname(f1), enemyName: fname(f2), enemySub: f2.className ? L(f2.className, f2.jaClassName) : f2.id === 'amy' ? L('Main Character', '主人公') : (f2.group === 'red' ? 'Red Flag' : f2.group === 'friend' ? L('Bestie', '親友') : L('Green Flag', 'グリーンフラッグ')),
     playerImg: fighterArt(f1), playerArt: f1.group === 'red' ? `assets/sprites/clean/talk/${f1.id}.png` : (!f1.base && renderedArt(f1.id, 'cutin')) || fighterArt(f1),
     enemyImg: fighterArt(f2), enemyArt: f2.group === 'red' ? `assets/sprites/clean/talk/${f2.id}.png` : (!f2.base && renderedArt(f2.id, 'cutin')) || fighterArt(f2),
+    // same facing rule as the fight itself, so the two always face each other
+    playerFlip: (f1.group === 'red' || f1.group === 'boss') && !renderedArt(f1.id), enemyFlip: f2.id === 'amy' || f2.group === 'red' || (!f2.base && !!renderedArt(f2.id)),   // red-flag talk art faces left already
     enemyColor: f2.color || '#ff3f6c'}, () => playerTurn());
 }
 
@@ -191,9 +195,29 @@ function updateUi(){
   renderHud();
 }
 
+// Arcade: anyone can ghost, Amy included. All hell breaks loose.
+function ghostAway(j){
+  const p = V.p[j]; p.ghost = Math.random() < .5 ? 2 : 1;   // own turns skipped before returning
+  clearTimeout(p.poseT);
+  const img = fighterEl(j)?.querySelector('img'); if(img) img.src = GHOST_ART;
+  popFx(L('👻 GHOSTED', '👻 ゴースト')); screenShake();
+  log(ghostLine('leave', fname(p.f), state.lang === 'ja'));
+}
+// returns true when the ghost used up this turn
+function ghostTurn(i){
+  const p = V.p[i]; if(!p.ghost) return false;
+  p.ghost--;
+  if(p.ghost > 0){ log(ghostLine('silence', fname(p.f), state.lang === 'ja')); setTimeout(() => after(i), 900); return true; }
+  const img = fighterEl(i)?.querySelector('img'); if(img) img.src = fighterArt(p.f);
+  p.hype = Math.min(100, p.hype + 35);   // back like nothing happened, and hyped about it
+  popFx(L('Back.', '戻ってきた。')); log(ghostLine('back', fname(p.f), state.lang === 'ja')); updateUi();
+  return false;
+}
+
 function playerTurn(){
   if(!V) return;
   V.turn = 0; V.busy = false;
+  if(ghostTurn(0)) return;
   const p = V.p[0];
   const acts = p.f.moves.map(m => ({label: L(m.name, m.ja) + (m.kind === 'heal' ? ` (${p.heals})` : ''), disabled: m.kind === 'heal' && p.heals <= 0,
     onClick: () => act(0, m)}));
@@ -211,6 +235,7 @@ function act(i, m){
     let dmg = Math.round((power + rand(-2, 3)) * me.dmg);
     if(V.doubleNext){ dmg *= 2; V.doubleNext = false; }
     if(them.guard){ dmg = Math.round(dmg / 2); them.guard = false; }
+    if(them.ghost){ dmg = Math.round(dmg / 2); setTimeout(() => popFx(L(...GHOST_LINES.hitGhost)), 380); }
     them.hp = Math.max(0, them.hp - dmg);
     me.hype = big ? 0 : Math.min(100, me.hype + 20 * me.hypeK);
     them.hype = Math.min(100, them.hype + 12 * them.hypeK);
@@ -238,6 +263,7 @@ function after(i){
   if(loser >= 0) return setTimeout(() => finish(1 - loser), 700);
   if(i === 1) V.round++;
   const next = () => (i === 0 ? setTimeout(cpuTurn, 900) : setTimeout(playerTurn, 500));
+  if(V.events && !V.p.some(p => p.ghost) && Math.random() < .1){ const j = Math.random() < .5 ? 0 : 1; if(V.p[j].hp > 0){ setTimeout(() => { if(V){ ghostAway(j); setTimeout(next, 1000); } }, 600); return; } }
   if(V.events && i === 1 && Math.random() < .45) setTimeout(() => lifeEvent(next), 650);   // something happens most rounds
   else next();
 }
@@ -245,6 +271,7 @@ function after(i){
 function cpuTurn(){
   if(!V) return;
   V.turn = 1; V.busy = false;
+  if(ghostTurn(1)) return;
   const me = V.p[1];
   let m;
   if(me.hype >= 100) m = me.f.big;

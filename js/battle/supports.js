@@ -1,4 +1,6 @@
 import {state,clamp} from '../state.js';
+import {SCENE_SPRITES} from '../../data/sceneSprites.js';
+import {eyeStrip} from '../../data/eyeStrips.js';
 import {renderedArt} from '../../data/renderedSprites.js';
 import {tx} from '../localization.js';
 import {FRIENDS} from '../../data/characters.js';
@@ -10,17 +12,23 @@ const SUPPORT_MOVES = {
   chloe: ['Receipts', '証拠提出'], mia: ['Soft Reset', 'ソフトリセット']
 };
 const friendArt = id => renderedArt(id) || `assets/sprites/clean/fullbody/${id}.png`;
-const friendCutin = id => renderedArt(id, 'cutin') || `assets/sprites/clean/fullbody/${id}.png`;   // tight crop for the banner
+// Cut-in banners use Amber's dedicated close-up cut-outs (the friends' expression art),
+// a different expression each time; falls back to the rendered crop, then full-body art.
+const friendCutin = id => {
+  const set = SCENE_SPRITES[id];
+  if(set && set.length) return set[Math.floor(Math.random() * set.length)];
+  return renderedArt(id, 'cutin') || `assets/sprites/clean/fullbody/${id}.png`;
+};
 // Summon cut-in -> friend appears with the blue aura -> move cut-in -> the hit.
 // Against The Algorithm the connection glitches: the friend flickers in RGB static, and
 // sometimes the summon fails to send entirely (onFail).
 function summonSequence(id, friend, move, line, hit, {glitch=false, onFail=null}={}){
   const name = state.lang==='ja' ? friend.jaName : friend.name;
-  playSupportCutin({name, art: friendCutin(id), title: glitch ? tx('Connecting… ⚠','接続中… ⚠') : tx('Support Summon','サポート召喚'), glitch}, ()=>{
+  playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id), title: glitch ? tx('Connecting… ⚠','接続中… ⚠') : tx('Support Summon','サポート召喚'), glitch}, ()=>{
     stage3d.summon(friendArt(id), glitch ? '#b04dff' : '#4aa8ff', onFail ? 2.2 : 5.2, {glitch});
     if(onFail) return setTimeout(onFail, 1500);
     setTimeout(()=>{
-      playSupportCutin({name, art: friendCutin(id), title: move, line, glitch}, ()=>{
+      playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id), title: move, line, glitch}, ()=>{
         stage3d.summonStrike();
         setTimeout(hit, 260);
       });

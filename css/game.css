@@ -470,6 +470,13 @@ body.stage3d .fighter-row{visibility:hidden}
 .sc2-text span{display:block;font-size:clamp(13px,1.8vw,19px);font-style:italic;margin-top:4px}
 @keyframes sc2Band{0%{transform:skewY(-4deg) scaleY(0)}12%{transform:skewY(-4deg) scaleY(1)}88%{transform:skewY(-4deg) scaleY(1);opacity:1}100%{transform:skewY(-4deg) scaleY(0);opacity:0}}
 @keyframes sc2Art{0%{left:-45%}50%{left:14%}100%{left:105%}}
+/* eye-strip cut-ins (Amber's dedicated close-ups) */
+.sc2-stripwrap{position:relative;width:min(112vw,1250px);justify-self:center;animation:scStripIn 1.35s cubic-bezier(.15,.85,.85,.15) both}
+.support-cutin.strip:has(span) .sc2-stripwrap{animation-duration:1.7s}
+.sc2-strip{display:block;width:100%;height:auto;filter:drop-shadow(0 8px 22px rgba(0,0,0,.55))}
+.sc2-stripwrap .sc2-text{top:auto;bottom:10%;left:9%;right:auto;text-align:left;transform:none;max-width:42%}
+.support-cutin.glitch .sc2-strip{animation:scGlitchArt .15s steps(2) infinite}
+@keyframes scStripIn{0%{transform:translateX(-70%);opacity:0}16%{transform:translateX(0);opacity:1}84%{transform:translateX(2%);opacity:1}100%{transform:translateX(70%);opacity:0}}
 @keyframes sc2Text{0%,15%{opacity:0;translate:-40px 0}30%,82%{opacity:1;translate:0 0}100%{opacity:0;translate:60px 0}}
 @keyframes sc2Lines{to{background-position:0 22px}}
 
@@ -545,6 +552,12 @@ body.stage3d .fighter-row{visibility:hidden}
 .bigmove.enemy .bm-panel{right:-2%;animation:bmPanelR var(--dur) cubic-bezier(.2,.9,.2,1) both}
 .bm-art{position:absolute;left:50%;bottom:-70%;height:175%;transform:translateX(-50%);filter:drop-shadow(0 0 24px var(--c1)) drop-shadow(0 0 2px #fff);animation:bmPush var(--dur) ease-out both}
 .bigmove.enemy .bm-art{transform:translateX(-50%) scaleX(-1)}
+/* the dedicated eye strip replaces the computed crop */
+.bigmove.has-strip .bm-eyes{display:none}
+.bm-strip{position:absolute;top:2%;left:50%;height:min(46%,38vw);width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 0 22px var(--c1));animation:bmStripL var(--dur) cubic-bezier(.2,.9,.3,1) both}
+.bigmove.enemy .bm-strip{animation-name:bmStripR}
+@keyframes bmStripL{0%{opacity:0;translate:-35% 0}14%{opacity:1;translate:0 0}86%{opacity:1;translate:4% 0}100%{opacity:0;translate:10% 0}}
+@keyframes bmStripR{0%{opacity:0;translate:35% 0}14%{opacity:1;translate:0 0}86%{opacity:1;translate:-4% 0}100%{opacity:0;translate:-10% 0}}
 .bm-eyes{position:absolute;left:0;right:0;top:12%;height:17%;overflow:hidden;border-top:3px solid var(--c2);border-bottom:3px solid var(--c2);
   box-shadow:0 0 30px var(--c1);background:#000;animation:bmEyes var(--dur) ease both}
 .bm-eyes-inner{position:absolute;inset:0;background-repeat:no-repeat;background-size:115% auto;filter:contrast(1.15) saturate(1.2)}

@@ -138,20 +138,21 @@ function fitCard(f, url){
   f.pending = null;
   const fig = measureFigure(img);
   const goddess = url.includes('goddess');
+  const ghost = /\/ghost\./.test(url);   // ghosted: a small floaty ghost stands in for the fighter
   // Poses drawn on the same canvas as the character's standing art keep its scale,
   // so a crouch is shorter and a high kick taller. Other art is fitted to the height.
   let wpp;
-  if(f.ref && !goddess && f.ref.w === img.width && f.ref.h === img.height) wpp = f.ref.wpp;
+  if(f.ref && !goddess && !ghost && f.ref.w === img.width && f.ref.h === img.height) wpp = f.ref.wpp;
   else{
-    const metres = goddess ? drawnHeightCm('goddess_amy') / 100 : f.heightM;
+    const metres = goddess ? drawnHeightCm('goddess_amy') / 100 : ghost ? Math.min(1.1, f.heightM * .6) : f.heightM;
     wpp = metres * UNITS / Math.max(0.2, (fig.bottom - fig.top) * img.height);
-    if(!f.ref && !goddess) f.ref = {w: img.width, h: img.height, wpp};
+    if(!f.ref && !goddess && !ghost) f.ref = {w: img.width, h: img.height, wpp};
   }
   const h = img.height * wpp, w = img.width * wpp;
   if(goddess && f.card.userData.h && !f.grown){ f.sizeK = Math.min(1, (f.card.userData.h * 0.9) / h); f.grown = true; f.baseX = AMY_X - 0.45; }   // she grows into it
   for(const m of [f.card, f.rim]){ m.material.map = t; m.material.needsUpdate = true; }
   f.card.userData.w = w; f.card.userData.h = h;
-  const feet = -(1 - fig.bottom) * h;          // put the lowest visible pixel on the floor
+  const feet = -(1 - fig.bottom) * h + (ghost ? 0.35 * UNITS : 0);   // lowest visible pixel on the floor (a ghost hovers)
   f.feet = feet; f.card.position.y = feet; f.rim.position.y = feet;
 }
 
@@ -319,7 +320,12 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         f.src = src; fitCard(f, src);
         // the engine changed the pose art: a 3D fighter plays the matching animation instead
         if(/goddess/.test(src)) f.charId = 'goddess_amy';   // her moves now use Goddess visuals
-        if(f.model){
+        const ghosted = /\/ghost\./.test(src);
+        if(f.model && ghosted !== !!f.ghosted){   // a 3D fighter hides while their ghost stands in
+          f.ghosted = ghosted;
+          if(!f.modelOff){ f.model.setVisible(!ghosted); f.card.visible = f.rim.visible = ghosted; }
+        }
+        if(f.model && !ghosted){
           const act = actionFromArt(src);
           if(act === 'goddess' && !f.goddessModel){ f.model.setVisible(false); f.card.visible = f.rim.visible = true; f.modelOff = true; }   // no Goddess model yet: her 2D art takes over
           else if(act && act !== 'goddess') f.model.play(act);
