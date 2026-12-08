@@ -420,7 +420,7 @@ function storyLifeEvent(back){
   const e = STORY_EVENTS[Math.floor(Math.random()*STORY_EVENTS.length)];
   e.fx(b);
   const name = state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name;
-  const text = tx(...e.t).replace(/\{E\}/g, name);
+  const text = tx(...e.t).replace(/\{E\}/g, name).replace(/\{their\}/g, b.enemy.gender === 'female' ? 'her' : b.enemy.gender === 'boss' ? 'its' : 'his');
   setBattleLog(text); updateBattleUi();
   showLifeNotification({icon:e.icon, app:tx(...e.app), text, hl:tx(...e.hl), tone:e.tone}, ()=>{
     if(!state.battle) return;
