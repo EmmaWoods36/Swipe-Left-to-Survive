@@ -59,7 +59,7 @@ export const CHARACTER_MODELS = {
   love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/love_bomber/model.glb'},
   normal_fake: {name: "Evan / Guy Who Seems Normal", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/normal_fake/model.glb'},
   ivy_mercer: {name: "Ivy Mercer", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/ivy_mercer/model.glb'},
-  simone_brooks: {name: "Nia Brooks", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/simone_brooks/model.glb'},
+  simone_brooks: {name: "Simone Brooks", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/simone_brooks/model.glb'},
   camila_reyes: {name: "Camila Reyes", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/camila_reyes/model.glb'},
   algorithm: {name: "The Algorithm", group: 'boss', status: 'pending', glb: 'assets/3d/characters/algorithm/model.glb', reference: 'assets/3d/references/algorithm/front.png'},
   pattern: {name: "The Pattern", group: 'boss', status: 'pending', glb: 'assets/3d/characters/pattern/model.glb', reference: 'assets/3d/references/pattern/front.png', pilot: true, customRig: true},

@@ -236,7 +236,7 @@ export const LOVELOOP_PROFILES = {
     opener: ['you look like a sentence i almost wrote', 'あなた、私が書きかけた一文みたい']
   },
   simone_brooks: {
-    name: ['Nia', 'ニア'], age: 31, miles: 4,
+    name: ['Simone', 'シモーヌ'], age: 31, miles: 4,
     job: ['Community Organizer', 'コミュニティ・オーガナイザー'],
     bio: ['Out, proud, and very involved in the community. I know everyone. Looking for someone who knows who they are and can prove it.',
           'カミングアウト済みで誇りを持ってて、コミュニティにすごく関わってる。みんな知り合い。自分が何者かわかってて、それを証明できる人を探してる。'],

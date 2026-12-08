@@ -41,11 +41,11 @@ export const STORY_ORDER = ['two_am','preference','house_date','demon','broke_dr
 export const GIRL_RED_FLAGS = ['ivy_mercer','simone_brooks','camila_reyes'];
 
 // ---- Amber's character sheets (docs/character_sheets/) -------------------------------
-// The sheets are newer than the first data pass: they rename two characters and give
+// The sheets are newer than the first data pass: they rename one character and give
 // fuller move lists. Existing moves stay; the missing ones from the sheets are added.
 // selfHeal: the red flag recovers HP instead of only hitting. ghost: the move IS ghosting.
 const SHEET_RENAMES = {
-  simone_brooks: {name: 'NIA BROOKS', jaName: 'ニア・ブルックス'},
+  // Simone stays Simone: her sheet says "Nia", but Nia was renamed because it's too close to Mia
   broke_dreamer: {name: 'JOEY DELIVERY', jaName: 'ジョーイ・デリバリー', className: 'The Broke Balladeer', jaClassName: '金欠バラード歌い', quote: 'I’m not broke, I’m pre-successful.'}
 };
 const m = (name, jaName, damage, delusion, text, extra = {}) => ({name, jaName, damage, delusion, type: 'normal', text, ...extra});
