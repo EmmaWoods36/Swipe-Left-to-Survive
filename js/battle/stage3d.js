@@ -562,7 +562,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       if(!spec) atk.model && atk.model.play('attack');
       const reduced = motionReduced();
       if(!reduced){ cam.focusTarget = def.baseX * 0.35; cam.zoomTarget = Math.max(cam.zoomTarget, 1.3); }
-      setTimeout(()=>{ def.knock = 1; def.flash = 1; if(!reduced) cam.shake = Math.max(cam.shake, 0.18); def.model && def.model.play('hit'); burst(def.baseX, side === 'amy' ? 0xff7cc7 : new THREE.Color(enemyColor).getHex());   // props add to the chaos, never replace it }, impact);
+      setTimeout(()=>{ def.knock = 1; def.flash = 1; if(!reduced) cam.shake = Math.max(cam.shake, 0.18); def.model && def.model.play('hit'); burst(def.baseX, side === 'amy' ? 0xff7cc7 : new THREE.Color(enemyColor).getHex()); /* props add to the chaos, never replace it */ }, impact);
       setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, Math.max(700, impact + 450));
     },
     guard(side, moveName){ runMoveVisual(side, moveName, 'guard'); const f = fighters[side]; f.model && f.model.play('guard'); },
