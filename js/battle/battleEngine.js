@@ -18,6 +18,7 @@ import {markFought, markGreenForm, markCleared, markBeaten} from '../profile.js'
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from './ghosting.js';
 import {eyeStrip} from '../../data/eyeStrips.js';
+import {applyPrep} from '../prep.js';
 
 let onMapHandlers = {};
 
@@ -123,6 +124,7 @@ export function startBattleRaw(id, {bgKey=null}={}){
     log: message => setBattleLog(message)
   };
   state.battle = battle;
+  const prepLines = applyPrep(battle);   // what Amy's afternoon set up (friends, quiet time)
   playVsIntro({
     playerName:'Amy', enemyName:state.lang==='ja'?enemy.jaName:enemy.name,
     enemySub:state.lang==='ja'?enemy.jaClassName:enemy.className,
@@ -132,7 +134,10 @@ export function startBattleRaw(id, {bgKey=null}={}){
     enemyFlip: false,  // VS is top/bottom now: talk art already faces left, toward Amy's side
     playerStrip: eyeStrip('amy', 'vs'), enemyStrip: eyeStrip(enemy.id, 'vs'),
     enemyColor: (enemy.id==='algorithm'||enemy.id==='pattern') ? '#a14dff' : '#ff3f6c'
-  }, ()=>renderBattle());
+  }, ()=>{
+    renderBattle();
+    if(prepLines.length) setTimeout(()=>{ if(state.battle === battle){ setBattleLog(prepLines.join('  ·  ')); popFx(tx('PREPARED','準備OK')); } }, 700);
+  });
 }
 
 export function startGreenFlagBattle(id){
@@ -380,9 +385,11 @@ function enemyTurn(){
     if(b.enemy.id === 'algorithm') dmg += 3;
     if(b.enemy.id === 'pattern') dmg += b.patternTransformed ? -4 : 3;
     if(b.ghostReturn){ dmg = Math.round(dmg * 1.25); b.ghostReturn = false; }
-    state.amyHp = Math.max(0, state.amyHp - Math.max(1,dmg));
+    if(b.softenNextHit){ dmg = Math.round(dmg * (1 - b.softenNextHit)); b.softenNextHit = 0; }   // prep: composure / Mia
+    if(b.shield){ const absorbed = Math.min(b.shield, dmg); b.shield -= absorbed; dmg -= absorbed; if(absorbed) setTimeout(()=>popFx(tx(`🛡 −${absorbed}`,`🛡 −${absorbed}`)), 300); }   // prep: Jade
+    state.amyHp = Math.max(0, state.amyHp - Math.max(dmg > 0 ? 1 : 0, dmg));
     if(atk.selfHeal){ b.enemyHp = Math.min(b.enemyMaxHp, b.enemyHp + atk.selfHeal); setTimeout(()=>popFx(`+${atk.selfHeal}`), 380); }
-    state.delusion = clamp(state.delusion + Math.round((atk.delusion||0) * DELUSION_RATE * (b.goddess ? 0.5 : 1)));
+    state.delusion = clamp(state.delusion + Math.round((atk.delusion||0) * DELUSION_RATE * (b.goddess ? 0.5 : 1) * (b.delusionMult || 1)));
     state.peace = clamp(state.peace - Math.floor(dmg/2));
     AudioManager.playSfx('damage');
     const moveName = state.lang==='ja'?(atk.jaName||atk.name):atk.name;
@@ -449,8 +456,10 @@ function winBattle(){
   if(!state.coworkerEvent.battleCompleted && state.defeated.size >= 3 && !state.coworkerEvent.unlocked){
     state.coworkerEvent.unlocked = true;
   }
-  autosave();
+  const hpWas = state.amyHp, maxWas = state.amyMaxHp;
   syncAmyHp({healOnWin:true});
+  const heal = {hp: state.amyHp - hpWas, max: state.amyMaxHp - maxWas};   // shown on the victory screen, nothing hidden
+  autosave();
   AudioManager.playSceneMusic('victory');
   AudioManager.playSfx('levelup');
   popFx(tx('VICTORY','勝利'));
@@ -460,13 +469,15 @@ function winBattle(){
   amyPose('victory', 0); stage3d.defeat('enemy');
   state.battle = null;
   setTimeout(()=>{
-    if(hasPostDefeatScene(id)) return playPostDefeatScene(id, () => showVictoryMessage(name));
-    showVictoryMessage(name);
+    if(hasPostDefeatScene(id)) return playPostDefeatScene(id, () => showVictoryMessage(name, heal));
+    showVictoryMessage(name, heal);
   }, 1600);
 }
 
-function showVictoryMessage(name){
-  showMessage(tx('Victory','勝利'), tx(`${name} was defeated. Amy gained clarity, receipts, and self-respect.`,`${name}を倒した。エイミーはクラリティ、証拠、自尊心を手に入れた。`), [
+function showVictoryMessage(name, heal = {hp: 0, max: 0}){
+  const healLine = (heal.max > 0 ? tx(`\nMax HP +${heal.max}. `,`\n最大HP+${heal.max}。`) : '\n') +
+    tx(`Victory heal: HP +${heal.hp} (${state.amyHp}/${state.amyMaxHp}).`,`勝利の回復：HP+${heal.hp}（${state.amyHp}/${state.amyMaxHp}）。`);
+  showMessage(tx('Victory','勝利'), tx(`${name} was defeated. Amy gained clarity, receipts, and self-respect.`,`${name}を倒した。エイミーはクラリティ、証拠、自尊心を手に入れた。`) + healLine, [
     {label:tx('Back to Map','マップへ戻る'), className:'primary', onClick:()=>{ AudioManager.playSceneMusic('city_map'); showMap(onMapHandlers); }},
     ...(state.defeated.has('normal_fake') && !state.defeated.has('algorithm')?[{label:tx('Give Up on LoveLoop','LoveLoopをやめる'), className:'danger', onClick:()=>startBattle('algorithm')}]:[]),
     ...(state.defeated.has('algorithm') && !state.defeated.has('pattern')?[{label:tx('Go to Sleep — Major Cutscene','眠る — 重要なカットシーン'), className:'danger', onClick:()=>startBattle('pattern')}]:[])
@@ -483,10 +494,11 @@ function gameOver(reason='hp'){
   // Amy ends up in a toxic relationship... then wakes up at the start of the same day.
   playToxicGameOver({enemyName: titleCase(shortName), enemyId, reason}, () => {
     state.clockMinutes = 8 * 60;              // morning of the same day
-    state.amyHp = state.amyMaxHp; state.delusion = 0;
+    // Fair checkpoint: back to how she woke up this morning (never below 60%), not a free full heal
+    state.amyHp = Math.min(state.amyMaxHp, Math.max(state.morningHp ?? state.amyMaxHp, Math.round(state.amyMaxHp * 0.6))); state.delusion = 0;
     autosave && autosave();
     AudioManager.playSceneMusic('city_map');
-    showMessage(tx('It was a nightmare.','悪夢だった。'), tx('Amy wakes up in her own bed. Same day. Second chance. Her boundaries are right where she left them.','エイミーは自分のベッドで目を覚ます。同じ日、二度目のチャンス。境界線はちゃんとそこにある。'), [
+    showMessage(tx('It was a nightmare.','悪夢だった。'), tx('Amy wakes up in her own bed. Same day. Second chance. Her boundaries are right where she left them.','エイミーは自分のベッドで目を覚ます。同じ日、二度目のチャンス。境界線はちゃんとそこにある。') + `\nHP ${state.amyHp}/${state.amyMaxHp} · ${tx('8:00 AM','午前8時')}`, [
       {label:tx('Get Up','起きる'), onClick:()=>showMap(onMapHandlers), className:'primary'}
     ]);
   });

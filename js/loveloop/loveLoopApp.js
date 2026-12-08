@@ -392,7 +392,7 @@ function currentBack(){ return state.screen === 'apartment' ? routes.showApartme
 
 // Bedtime: LoveLoop won't let you sleep without a date if one was possible.
 // Returns true if sleep is allowed.
-export function sleepGate(onOpen){
+export function sleepGate(onOpen, onSleepAnyway){
   const s = ll();
   if(s.gold || datedToday() || !dateStillPossible()) return true;
   const sheetHost = document.getElementById('screenLayer');
@@ -404,9 +404,11 @@ export function sleepGate(onOpen){
       ? tx(`You haven’t gone on a single date today. ${esc(nameOf(m[0]))} is literally waiting for you.`,`今日はまだ一度もデートしてないよ。${esc(nameOf(m[0]))}が本当に待ってる。`)
       : tx('You haven’t gone on a single date today. Love doesn’t find you in bed. (Well. Not like that.)','今日はまだ一度もデートしてないよ。恋はベッドの中では見つからない。（まあ、そういう意味じゃなくて。）')}</p>
     <button class="ll-go" id="llBedOpen">♥ ${tx('Open LoveLoop','LoveLoopを開く')}</button>
-    <button class="ll-ghost" id="llBedBack">${tx('Fine…','わかったよ…')}</button></div>`;
+    ${onSleepAnyway ? `<button class="ll-ghost ll-sleep-anyway" id="llBedSleep">😴 ${tx('Sleep anyway','それでも寝る')}<small>${tx('No date today. The story waits; Amy rests.','今日はデートなし。物語は待ってくれる。エイミーは休む。')}</small></button>` : ''}
+    <button class="ll-ghost" id="llBedBack">${tx('Not yet','まだ起きてる')}</button></div>`;
   sheetHost.append(ov);
   ov.querySelector('#llBedBack').onclick = () => ov.remove();
+  const sa = ov.querySelector('#llBedSleep'); if(sa) sa.onclick = () => { ov.remove(); onSleepAnyway(); };   // a boundary, not a fake choice
   ov.querySelector('#llBedOpen').onclick = () => { ov.remove(); (onOpen || (() => openLoveLoop({tab: m.length ? 'matches' : 'discover'})))(); };
   try{ AudioManager.playSfx('notification'); }catch(e){}
   return false;

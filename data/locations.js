@@ -277,6 +277,7 @@ export const LIBRARY_BOOKS = [
 
 // --- Restaurant Menu ---
 export const RESTAURANT_MENU = [
+  { id: 'soup',     label: { en: 'Soup of the Day', ja: '本日のスープ' },   price: 120, timeCostMinutes: 30 },
   { id: 'pasta',    label: { en: 'Solo Pasta', ja: 'パスタ' },           price: 350, timeCostMinutes: 90 },
   { id: 'salad',    label: { en: 'Fancy Salad', ja: 'サラダ' },          price: 280, timeCostMinutes: 60 },
   { id: 'steak',    label: { en: 'Steak Dinner', ja: 'ステーキ' },       price: 700, timeCostMinutes: 120 },
@@ -286,11 +287,11 @@ export const RESTAURANT_MENU = [
 
 // --- Bar Menu ---
 export const BAR_MENU = [
-  { id: 'fries',     label: { en: 'Parmesan Fries', ja: 'パルメザンフライ' },     price: 250, timeCostMinutes: 30 },
+  { id: 'fries',     label: { en: 'Parmesan Fries', ja: 'パルメザンフライ' },     price: 250, timeCostMinutes: 30, food: true },
   { id: 'mocktail',  label: { en: 'Mocktail', ja: 'モックテール' },              price: 180, timeCostMinutes: 20 },
   { id: 'water',     label: { en: 'Sparkling Water', ja: 'スパークリングウォーター' }, price: 80, timeCostMinutes: 10 },
   { id: 'cocktail',  label: { en: 'Pink Cocktail', ja: 'ピンクカクテル' },        price: 300, timeCostMinutes: 30 },
-  { id: 'sliders',  label: { en: 'Late-Night Sliders', ja: '深夜スライダー' },   price: 400, timeCostMinutes: 45 }
+  { id: 'sliders',  label: { en: 'Late-Night Sliders', ja: '深夜スライダー' },   price: 400, timeCostMinutes: 45, food: true }
 ];
 
 // --- Beachside Cafe Menu ---
@@ -303,6 +304,7 @@ export const CAFE_DRINKS = [
 ];
 
 export const CAFE_FOOD = [
+  { id: 'granola',       label: { en: 'Banana & Granola Bar', ja: 'バナナとグラノーラバー' },              price: 60, timeCostMinutes: 10 },
   { id: 'fruit_tart',    label: { en: 'Fruit Tart', ja: 'フルーツタルト' },                             price: 250, timeCostMinutes: 30 },
   { id: 'croissant',     label: { en: 'Croissant Sandwich', ja: 'クロワッサンサンド' },                  price: 300, timeCostMinutes: 30 },
   { id: 'coconut_shrimp',label: { en: 'Coconut Shrimp', ja: 'ココナッツシュリンプ' },                   price: 320, timeCostMinutes: 45 },

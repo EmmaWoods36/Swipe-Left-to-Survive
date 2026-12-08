@@ -8,6 +8,7 @@ import {AudioManager} from '../audioManager.js';
 import {getDaypartFromClock,getLocationBg} from '../../data/locations.js';
 import {GREEN_FLAGS} from '../../data/greenFlags.js';
 import {isGreenFlagUnlocked} from '../routes/unlocks.js';
+import {hangOut} from '../prep.js';
 
 // A named action must always target that person. Random selection is confined
 // to the area's friend pool and never changes a named NPC action's identity.
@@ -45,6 +46,11 @@ export function visitSafeArea(areaId,onReturn,{characterId=null,friendsOnly=fals
         tx(`${gf.name} challenges Amy to a friendly “battle.” Nobody is getting hurt. It’s mostly an excuse to ask her out.`,`${nm}がエイミーに友好的な「バトル」を挑む。誰も傷つかない。ほぼデートに誘う口実。`),[
         {label:tx('Let’s do it','やろう'),className:'primary',onClick:()=>import('../battle/battleEngine.js').then(m=>m.startGreenFlagBattle(id))},
         {label:tx('Maybe another time','また今度'),onClick:onReturn}]);
+    }
+    // Friends: Group Chat + one thing set up for the next fight (once a day)
+    if(area.friends?.includes(id)){
+      const line=hangOut(id);
+      if(line){ renderHud(); return showMessage(tx('Friend time','友達との時間'),line,[{label:tx('Back','戻る'),className:'primary',onClick:onReturn}]); }
     }
     onReturn?.();
   }});

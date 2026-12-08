@@ -1,3 +1,4 @@
+import {eat, quietTime, prepChips, foodTag} from './prep.js';
 import {state,hasSaveData,autosave,advanceGameMinutes,TIME_COSTS,sleepUntilMorning,isDayZeroSleepLocked,getClockPeriod,formatClockTime,getClockHour,getDaypartFromClock,startPassiveClock,stopPassiveClock} from './state.js';
 import {motionReduced, setMotionReduced} from './settings.js';
 import {t,tx,toggleLanguage} from './localization.js';
@@ -86,6 +87,7 @@ export function renderHud(){
     <span class="hud-chip hud-clock"><b>${clockStr}</b> <span class="hud-period">${period}</span></span>
     <span class="hud-chip">${t('hp')} <b>${state.amyHp}/${state.amyMaxHp}</b></span>
     <span class="hud-chip">${t('funds')} <b>${state.funds}</b></span>
+    ${prepChips().length ? `<span class="hud-chip hud-prep" title="${tx('Set up for the next fight','次の戦闘の準備')}">${tx('Prep','準備')} <b>${prepChips().join('')}</b></span>` : ''}
     <button id="langToggle" class="lang-toggle" type="button"><b>${state.lang==='ja'?'和':'EN'}</b> / ${state.lang==='ja'?'EN':'和'}</button>
     <button id="muteToggle" class="lang-toggle" type="button" title="${muted?'Unmute':'Mute'}">${muted?'🔇':'🔊'}</button>
     <button id="motionToggle" class="lang-toggle" type="button" title="${motionReduced()?tx('Reduced motion is on','視覚効果を控えめ中'):tx('Full motion','フル演出')}">${motionReduced()?'🍃':'✨'}</button>
@@ -300,7 +302,8 @@ export function showApartmentMenu({goBattle, showCloset, showPhoto}={}){
   g.append(button(tx('Date Fit Studio','デートコーデスタジオ'), showPhoto));
   // Sleep — advance to next day at 8:00 AM, restore stats (v1.34)
   // Day 0 story gate: Sleep is locked until the mandatory 2AM Summoner prologue is won.
-  g.append(button(tx('Sleep','寝る'), () => {
+  const tomorrowHp = Math.min(state.amyMaxHp, Math.round((state.amyHp||0) + state.amyMaxHp * 0.5));
+  g.append(button(isDayZeroSleepLocked() ? tx('Sleep','寝る') : tx(`Sleep · HP ${state.amyHp} → ${tomorrowHp}`,`寝る · HP ${state.amyHp} → ${tomorrowHp}`), () => {
     if(isDayZeroSleepLocked()){
       showMessage(tx('Not Yet','まだ早い'), tx('Amy is too wired to sleep. Something needs to be dealt with first tonight.', 'エイミーは眠るには気が張りすぎている。今夜、まず片付けないといけないことがある。'),
         [{label:tx('Open LoveLoop','LoveLoopを開く'), className:'primary', onClick:() => { if(goBattle) goBattle(); }},
@@ -313,7 +316,7 @@ export function showApartmentMenu({goBattle, showCloset, showPhoto}={}){
     }
     // LoveLoop won't let you sleep without a date if one was possible (LoveLoop Gold skips this).
     import('./loveloop/loveLoopApp.js').then(({sleepGate}) => {
-      if(!sleepGate()) return;
+      if(!sleepGate(null, doSleep)) return;   // the nag pops up; "Sleep anyway" is a real option
       doSleep();
     });
   }, 'primary'));
@@ -430,16 +433,16 @@ function showLibraryReadMenu({goBattle, showCloset, showPhoto}={}){
   const g = document.getElementById('libReadActions');
   LIBRARY_BOOKS.forEach(book => {
     const label = tx(book.label.en, book.label.ja);
-    const statDesc = Object.entries(book.stats).map(([k,v]) => `${k} ${v>0?'+':''}${v}`).join(', ');
+    const statDesc = Object.entries(book.stats).filter(([k]) => k !== 'amyHp').map(([k,v]) => `${k} ${v>0?'+':''}${v}`).join(', ');
     g.append(button(label, () => {
       if(book.stats.peace) state.peace = Math.min(100, (state.peace||50) + book.stats.peace);
       if(book.stats.hope) state.hope = (state.hope||50) + book.stats.hope;
       if(book.stats.clarity) state.clarity = Math.min(100, (state.clarity||40) + book.stats.clarity);
       if(book.stats.selfRespect) state.selfRespect = Math.min(100, (state.selfRespect||45) + book.stats.selfRespect);
-      if(book.stats.amyHp) state.amyHp = Math.min(state.amyMaxHp, state.amyHp + book.stats.amyHp);
-      // Reading = 2 hours
+      // Reading = 2 hours. Quiet time: composure for the next fight, not an HP heal.
       advanceGameMinutes(TIME_COSTS.reading);
-      showMessage(tx('Reading','読書'), tx(`Amy read a ${label.toLowerCase()} book. (${statDesc})\nTime advanced to ${formatClockTime()}.`, `エイミーは${label}の本を読んだ。(${statDesc})\n時間が${formatClockTime()}に進んだ。`),
+      const calm = quietTime();
+      showMessage(tx('Reading','読書'), tx(`Amy read a ${label.toLowerCase()} book. (${statDesc})\nTime advanced to ${formatClockTime()}.`, `エイミーは${label}の本を読んだ。(${statDesc})\n時間が${formatClockTime()}に進んだ。`) + '\n' + calm,
         [{label:tx('Back','戻る'), className:'primary', onClick:() => showLibraryReadMenu({goBattle, showCloset, showPhoto})}]);
     }));
   });
@@ -480,7 +483,7 @@ function showBarOrderMenu({goBattle, showCloset, showPhoto}={}){
   const g = document.getElementById('barOrderActions');
   BAR_MENU.forEach(item => {
     const label = tx(item.label.en, item.label.ja);
-    g.append(button(`${label} (${item.price})`, () => {
+    g.append(button(`${label} (${item.price}${item.food ? ` · ${foodTag(item.price)}` : ''})`, () => {
       if(state.funds < item.price){
         showMessage(tx('Not Enough Funds','資金不足'), tx('Amy can\'t afford that right now.','今はそれを買う余裕がない。'),
           [{label:tx('Back','戻る'), className:'primary', onClick:() => showBarOrderMenu({goBattle, showCloset, showPhoto})}]);
@@ -489,8 +492,9 @@ function showBarOrderMenu({goBattle, showCloset, showPhoto}={}){
       state.funds -= item.price;
       // Use per-item time cost (snacks/drinks are short, not 2 hours)
       advanceGameMinutes(item.timeCostMinutes || 30);
+      const fed = item.food ? '\n' + eat(item.price) : '';
       renderHud();
-      showMessage(tx('Ordered','注文'), tx(`Amy ordered ${label}. Soft Life Funds: ${state.funds}.\nTime advanced to ${formatClockTime()}.`, `エイミーは${label}を注文した。ソフトライフファンド: ${state.funds}。\n時間が${formatClockTime()}に進んだ。`),
+      showMessage(tx('Ordered','注文'), tx(`Amy ordered ${label}. Soft Life Funds: ${state.funds}.\nTime advanced to ${formatClockTime()}.`, `エイミーは${label}を注文した。ソフトライフファンド: ${state.funds}。\n時間が${formatClockTime()}に進んだ。`) + fed,
         [{label:tx('Back','戻る'), className:'primary', onClick:() => showBarOrderMenu({goBattle, showCloset, showPhoto})}]);
     }));
   });
@@ -515,17 +519,18 @@ function showParkMenu({goBattle, showCloset, showPhoto}={}){
   g.append(button(tx('Take a Walk','散歩する'), () => {
     state.peace = Math.min(100, (state.peace||50) + 10);
     advanceGameMinutes(TIME_COSTS.relax);
+    const calm = quietTime();
     renderHud();
-    showMessage(tx('Walking','散歩'), tx('Amy took a peaceful walk through the park. Peace +10.','エイミーは公園を穏やかに散歩した。ピース+10。'),
+    showMessage(tx('Walking','散歩'), tx('Amy took a peaceful walk through the park. Peace +10.','エイミーは公園を穏やかに散歩した。ピース+10。') + '\n' + calm,
       [{label:tx('Back','戻る'), className:'primary', onClick:() => showParkMenu({goBattle, showCloset, showPhoto})}]);
   }, 'primary'));
   // Relax in Park
   g.append(button(tx('Relax in Park','公園でリラックス'), () => {
     state.peace = Math.min(100, (state.peace||50) + 15);
-    state.amyHp = Math.min(state.amyMaxHp, state.amyHp + 5);
     advanceGameMinutes(TIME_COSTS.relax);
+    const calm = quietTime();
     renderHud();
-    showMessage(tx('Relaxing','リラックス'), tx('Amy sat on a bench and watched the clouds. Peace +15, HP +5.','エイミーはベンチに座って雲を眺めた。ピース+15、HP+5。'),
+    showMessage(tx('Relaxing','リラックス'), tx('Amy sat on a bench and watched the clouds. Peace +15.','エイミーはベンチに座って雲を眺めた。ピース+15。') + '\n' + calm,
       [{label:tx('Back','戻る'), className:'primary', onClick:() => showParkMenu({goBattle, showCloset, showPhoto})}]);
   }));
   // Talk to Friends (Min, Mia)
@@ -578,11 +583,11 @@ function showBeachMenu({goBattle, showCloset, showPhoto}={}){
   // Beach activity
   g.append(button(tx('Relax on the Beach','海辺でリラックス'), () => {
     state.peace = Math.min(100, (state.peace||50) + 15);
-    state.amyHp = Math.min(state.amyMaxHp, state.amyHp + 10);
     // Relax = 1 hour
     advanceGameMinutes(TIME_COSTS.relax);
+    const calm = quietTime();
     renderHud();
-    showMessage(tx('Relaxing','リラックス'), tx('Amy soaked up the sun. Peace +15, HP +10.','エイミーは日差しを浴びた。ピース+15、HP+10。'),
+    showMessage(tx('Relaxing','リラックス'), tx('Amy walked the shoreline and soaked up the sun. Peace +15.','エイミーは波打ち際を歩いて日差しを浴びた。ピース+15。') + '\n' + calm,
       [{label:tx('Back','戻る'), className:'primary', onClick:() => showBeachMenu({goBattle, showCloset, showPhoto})}]);
   }, 'primary'));
   // Talk to [location person]
@@ -629,11 +634,11 @@ function showBeachsideCafeMenu({goBattle, showCloset, showPhoto}={}){
   // Relax by the Window
   g.append(button(tx('Relax by the Window','窓際でリラックス'), () => {
     state.peace = Math.min(100, (state.peace||50) + 20);
-    state.amyHp = Math.min(state.amyMaxHp, state.amyHp + 15);
     // Relax = 1 hour
     advanceGameMinutes(TIME_COSTS.relax);
+    const calm = quietTime();
     renderHud();
-    showMessage(tx('Relaxing','リラックス'), tx('Amy watched the waves through the window. Peace +20, HP +15.','エイミーは窓から波を眺めた。ピース+20、HP+15。'),
+    showMessage(tx('Relaxing','リラックス'), tx('Amy watched the waves through the window. Peace +20.','エイミーは窓から波を眺めた。ピース+20。') + '\n' + calm,
       [{label:tx('Back','戻る'), className:'primary', onClick:() => showBeachsideCafeMenu({goBattle, showCloset, showPhoto})}]);
   }));
   // Talk to [location person] (context-sensitive: Mia/Chloe, Sabrina, Christy)
@@ -686,7 +691,7 @@ function showCafeFoodMenu({goBattle, showCloset, showPhoto}={}){
   const g = document.getElementById('cafeFoodActions');
   CAFE_FOOD.forEach(item => {
     const label = tx(item.label.en, item.label.ja);
-    g.append(button(`${label} (${item.price})`, () => {
+    g.append(button(`${label} (${item.price} · ${foodTag(item.price)})`, () => {
       if(state.funds < item.price){
         showMessage(tx('Not Enough Funds','資金不足'), tx('Amy can\'t afford that right now.','今はそれを買う余裕がない。'),
           [{label:tx('Back','戻る'), className:'primary', onClick:() => showCafeFoodMenu({goBattle, showCloset, showPhoto})}]);
@@ -695,8 +700,9 @@ function showCafeFoodMenu({goBattle, showCloset, showPhoto}={}){
       state.funds -= item.price;
       // Use per-item time cost (snacks are quick, not 2 hours)
       advanceGameMinutes(item.timeCostMinutes || 30);
+      const fed = eat(item.price);
       renderHud();
-      showMessage(tx('Ordered','注文'), tx(`Amy ordered ${label}. Soft Life Funds: ${state.funds}.\nTime advanced to ${formatClockTime()}.`, `エイミーは${label}を注文した。ソフトライフファンド: ${state.funds}。\n時間が${formatClockTime()}に進んだ。`),
+      showMessage(tx('Ordered','注文'), tx(`Amy ordered ${label}. Soft Life Funds: ${state.funds}.\nTime advanced to ${formatClockTime()}.`, `エイミーは${label}を注文した。ソフトライフファンド: ${state.funds}。\n時間が${formatClockTime()}に進んだ。`) + '\n' + fed,
         [{label:tx('Back','戻る'), className:'primary', onClick:() => showCafeFoodMenu({goBattle, showCloset, showPhoto})}]);
     }));
   });
@@ -814,10 +820,11 @@ export function showRestaurantMenu({foodCourt=false,onReturn=()=>showMap()}={}){
     clearStage();setLocationBg('restaurant');
     screenLayer().innerHTML=`<div class="center-screen"><section class="panel"><h2>${tx('Order Food','料理を注文')}</h2><div id="mealActions" class="menu-grid"></div></section></div>`;
     const menu=document.getElementById('mealActions');
-    RESTAURANT_MENU.forEach(item=>menu.append(button(`${tx(item.label.en,item.label.ja)} (${item.price})`,()=>{
+    RESTAURANT_MENU.forEach(item=>menu.append(button(`${tx(item.label.en,item.label.ja)} (${item.price} · ${foodTag(item.price)})`,()=>{
       if(state.funds<item.price){showMessage(tx('Not Enough Funds','資金不足'),tx('Choose something within your budget.','予算に合うものを選ぼう。'),[{label:tx('Back','戻る'),onClick:back}]);return;}
       state.funds-=item.price;advanceGameMinutes(item.timeCostMinutes);
-      showMessage(tx('Ordered','注文しました'),tx(`Amy ordered ${item.label.en}.`,`エイミーは${item.label.ja}を注文した。`),[{label:tx('Back','戻る'),onClick:back}]);
+      const fed=eat(item.price);renderHud();
+      showMessage(tx('Ordered','注文しました'),tx(`Amy ordered ${item.label.en}.`,`エイミーは${item.label.ja}を注文した。`)+'\n'+fed,[{label:tx('Back','戻る'),onClick:back}]);
     })));
     menu.append(button(tx('Back','戻る'),back));renderHud();
   },'primary'));

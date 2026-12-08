@@ -2140,3 +2140,9 @@ export const CLOSET_ITEMS = [
     "shopVisible": true
   }
 ];
+
+// Starter pieces: one affordable early look (Amber's hoops, a puff, ribbons, a basic
+// outfit) so first-time outfit expression doesn't need seven paychecks. Premium pieces
+// keep their prices and stay aspirational.
+const STARTER_PRICES = {amy_earrings_001: 400, amy_hair_ribbons_001: 350, amy_hair_002: 650, amy_tops_001: 700, amy_bottoms_009: 750, amy_shoes_001: 800};
+for(const item of CLOSET_ITEMS){ if(STARTER_PRICES[item.id] != null){ item.price = STARTER_PRICES[item.id]; item.starter = true; } }

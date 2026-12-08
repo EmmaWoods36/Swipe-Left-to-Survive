@@ -52,6 +52,7 @@ function renderItems(){
   grid.replaceChildren(); pager.replaceChildren();
   const mode=state.screen;
   const items=CLOSET_ITEMS.filter(i=>i.category===category && (mode==='closet'?ownsItem(state,i):i.shopVisible!==false));
+  if(mode!=='closet') items.sort((a,b)=>(b.starter?1:0)-(a.starter?1:0));   // affordable starter pieces first in the shop
   const pages=Math.max(1,Math.ceil(items.length/PAGE_SIZE)); page=Math.min(page,pages-1);
   if(!items.length){const p=document.createElement('p');p.textContent=tx('Nothing here yet. Visit Heart & Hem at the mall.','まだ何もないよ。モールのHeart & Hemに行こう。');grid.append(p);}
   const equipped=new Set(outfitItems(mode==='fittingRoom'?preview:state.outfit).map(i=>i.id));
@@ -60,7 +61,7 @@ function renderItems(){
     card.dataset.item=item.id;
     const img=imageWithFallback([item.thumb,item.overlay],state.lang==='ja'?item.ja:item.name);card.append(img);
     const title=document.createElement('b');title.textContent=state.lang==='ja'?item.ja:item.name;card.append(title);
-    const cost=document.createElement('small');cost.textContent=owned?tx('Owned','所有済み'):`${item.price.toLocaleString()} SLF`;card.append(cost);
+    const cost=document.createElement('small');cost.textContent=owned?tx('Owned','所有済み'):`${item.starter?tx('Starter · ','スターター · '):''}${item.price.toLocaleString()} SLF`;card.append(cost);
     if(mode==='closet'){
       const removable=state.outfit.accessories?.some(i=>i.id===item.id);
       const wear=button(removable?tx('Remove','外す'):equipped.has(item.id)?tx('Wearing','着用中'):tx('Wear','着る'),()=>{state.outfit=equipItem(state.outfit,item);saveGame();renderDoll();renderItems();});
