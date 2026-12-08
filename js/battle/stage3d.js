@@ -424,7 +424,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   function closeUp(side, seconds = 1.4){ cam.cu = {side, until: clock.elapsedTime + seconds}; }
   const extras = [];   // summoned friends: {mesh, life, dur}
   // Summoned friend with a blue power-up aura (swirling flame particles + glowing outline)
-  function summon(url, color='#4aa8ff', dur=4.6, {glitch=false}={}){
+  function summon(url, color='#4aa8ff', dur=4.6, {glitch=false, side='amy'}={}){
     for(const e of extras) e.dur = Math.min(e.dur, e.life + 0.4);   // one friend on screen at a time
     const t = tex(url);
     const mat = new THREE.MeshBasicMaterial({map: t, transparent: true, premultipliedAlpha: true, opacity: 0, depthWrite: false, fog: false});
@@ -439,7 +439,8 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       H = img.height * wpp; W = img.width * wpp; feet = -(1 - fig.bottom) * H;
       m.scale.set(W, H, 1); glow.scale.set(W * 1.14, H * 1.07, 1); return true; };
     let placed = place();
-    const cx = portrait ? AMY_X - 0.75 : AMY_X - 1.25, cz = portrait ? -1.4 : -0.35;
+    // a support stands behind whoever called them (player 2's supports appear on the right)
+    const cx = side === 'enemy' ? (portrait ? ENEMY_X + 0.75 : ENEMY_X + 1.25) : (portrait ? AMY_X - 0.75 : AMY_X - 1.25), cz = portrait ? -1.4 : -0.35;
     m.position.set(cx, -0.6, cz); m.renderOrder = 2; glow.position.set(cx, -0.65, cz - 0.02); glow.renderOrder = 1;
     scene.add(glow); scene.add(m);
     const aura = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.6), new THREE.MeshBasicMaterial({map: radialTexture('rgba(90,170,255,0.9)', 'rgba(0,0,0,0)'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending}));
@@ -464,14 +465,15 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         width: 0.05 + Math.random() * 0.05, tint: i % 3});
     }
     scene.add(swirls); const pts = swirls;
-    extras.push({glitch, feet: ()=>feet, ensurePlaced: ()=>{ if(!placed) placed = place(); return placed; }, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1});
-    cam.focusTarget = AMY_X * 0.45; cam.zoomTarget = 1.0;
+    extras.push({side, glitch, feet: ()=>feet, ensurePlaced: ()=>{ if(!placed) placed = place(); return placed; }, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1});
+    cam.focusTarget = (side === 'enemy' ? ENEMY_X : AMY_X) * 0.45; cam.zoomTarget = 1.0;
     setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, 1700);
   }
   function summonStrike(){
     const e = extras[extras.length - 1]; if(!e) return;
     e.strike = 0;
-    setTimeout(()=>{ enemy.flash = 1.2; enemy.knock = 1.2; cam.shake = 0.2; burst(ENEMY_X, 0x7cc4ff); }, 220);
+    const target = e.side === 'enemy' ? amy : enemy;
+    setTimeout(()=>{ target.flash = 1.2; target.knock = 1.2; cam.shake = 0.2; burst(target.baseX, e.side === 'enemy' ? 0xff6080 : 0x7cc4ff); }, 220);
   }
   let pillar = null;
   function transform(url, done){
@@ -507,7 +509,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       if(e.ensurePlaced && !e.ensurePlaced()){ e.m.material.opacity = 0; continue; }   // wait for the art to load
       const vis = Math.min(Math.min(1, e.life / 0.35), Math.max(0, (e.dur - e.life) / 0.45));
       let dx = 0;
-      if(e.strike >= 0){ e.strike += dt / 0.55; dx = Math.sin(Math.min(1, e.strike) * Math.PI) * (ENEMY_X - e.cx - 1.6); if(e.strike >= 1) e.strike = -1; }
+      if(e.strike >= 0){ e.strike += dt / 0.55; dx = Math.sin(Math.min(1, e.strike) * Math.PI) * (e.side === 'enemy' ? (AMY_X - e.cx + 1.6) : (ENEMY_X - e.cx - 1.6)); if(e.strike >= 1) e.strike = -1; }
       const bob = Math.sin(e.life * 3) * 0.03, rise = -0.6 + Math.min(1, e.life / 0.5) * 0.6 + e.feet();
       let gx = 0;
       if(e.glitch){   // bad connection: jitter, flicker, RGB tint

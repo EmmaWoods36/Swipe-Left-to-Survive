@@ -470,16 +470,52 @@ body.stage3d .fighter-row{visibility:hidden}
 .sc2-text span{display:block;font-size:clamp(13px,1.8vw,19px);font-style:italic;margin-top:4px}
 @keyframes sc2Band{0%{transform:skewY(-4deg) scaleY(0)}12%{transform:skewY(-4deg) scaleY(1)}88%{transform:skewY(-4deg) scaleY(1);opacity:1}100%{transform:skewY(-4deg) scaleY(0);opacity:0}}
 @keyframes sc2Art{0%{left:-45%}50%{left:14%}100%{left:105%}}
-/* eye-strip cut-ins (Amber's dedicated close-ups): HUGE, they own the screen */
-.support-cutin.strip{background:radial-gradient(ellipse at 55% 50%,rgba(0,0,0,.15),rgba(0,0,0,.55));overflow:hidden}
-.sc2-stripwrap{position:absolute;left:50%;top:50%;width:max(140vw,min(230vh,290vw));translate:-58% -50%;animation:scStripIn 1.35s cubic-bezier(.15,.85,.85,.15) both}
-.support-cutin.strip:has(span) .sc2-stripwrap{animation-duration:1.7s}
-.sc2-strip{display:block;width:100%;height:auto;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6))}
-.support-cutin.strip > .sc2-text{top:auto;bottom:7%;left:5%;right:auto;text-align:left;transform:none;max-width:70%;z-index:2;
-  text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.9)}
-.support-cutin.strip > .sc2-text b{font-size:clamp(40px,8vw,104px)}
+/* eye-strip cut-in flash (Amber's dedicated close-ups): whooshes across the screen */
+.support-cutin.strip{overflow:hidden;display:block}
+.support-cutin.strip::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(0,0,0,.45) 20%,rgba(0,0,0,.45) 80%,transparent);animation:scDim 1.35s ease both}
+.sc2-flash{position:absolute;left:0;right:0;top:50%;translate:0 -50%;animation:scFlashL 1.35s cubic-bezier(.12,.9,.88,.1) both}
+.support-cutin.strip:has(span) .sc2-flash,.support-cutin.strip:has(span)::before{animation-duration:1.7s}
+.support-cutin.from-right .sc2-flash{animation-name:scFlashR}
+.sc2-stripbox{position:relative;width:100%;height:calc(var(--sh,42vh));overflow:visible}
+.sc2-strip{position:absolute;top:50%;translate:0 -50%;max-width:none;height:auto;filter:drop-shadow(0 10px 26px rgba(0,0,0,.6))}
+.support-cutin.strip .sc2-text{position:relative;top:auto;right:auto;left:auto;transform:none;max-width:none;margin:-2vh 0 0 6vw;text-align:left;
+  text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.9);animation:none}
+.support-cutin.strip.from-right .sc2-text{margin:-2vh 6vw 0 0;text-align:right}
+.support-cutin.strip .sc2-text b{font-size:clamp(34px,6vw,76px)}
 .support-cutin.glitch .sc2-strip{animation:scGlitchArt .15s steps(2) infinite}
-@keyframes scStripIn{0%{transform:translateX(-60%) scale(1.15);opacity:0}14%{transform:translateX(0) scale(1);opacity:1}86%{transform:translateX(3%) scale(1.03);opacity:1}100%{transform:translateX(60%);opacity:0}}
+@keyframes scFlashL{0%{transform:translateX(-105%)}16%{transform:translateX(0)}84%{transform:translateX(2.5%)}100%{transform:translateX(105%)}}
+@keyframes scFlashR{0%{transform:translateX(105%)}16%{transform:translateX(0)}84%{transform:translateX(-2.5%)}100%{transform:translateX(-105%)}}
+@keyframes scDim{0%,100%{opacity:0}15%,85%{opacity:1}}
+
+/* VS screen: player 1 across the top half, player 2 across the bottom half */
+.vs3{position:absolute;inset:0;z-index:45;overflow:hidden;background:#0d0412;pointer-events:auto;cursor:pointer}
+.vs3-half{position:absolute;left:0;right:0;height:52%;overflow:hidden}
+.vs3-half.top{top:0;clip-path:polygon(0 0,100% 0,100% 84%,0 100%);background:linear-gradient(120deg,#ff5fc4,#7a3cff);animation:vs3InL .5s cubic-bezier(.2,.9,.2,1) both}
+.vs3-half.bottom{bottom:0;clip-path:polygon(0 16%,100% 0,100% 100%,0 100%);background:linear-gradient(300deg,var(--enemy),#22071f);animation:vs3InR .5s cubic-bezier(.2,.9,.2,1) .2s both}
+.vs3-lines{position:absolute;inset:0;opacity:.3;background:repeating-linear-gradient(100deg,rgba(255,255,255,.5) 0 2px,transparent 2px 46px);animation:vs2Lines .5s linear infinite}
+.vs3-half.bottom .vs3-lines{animation-direction:reverse}
+.vs3-img{position:absolute;max-width:none}
+.vs3-half.has-strip .vs3-img{top:50%;translate:0 -50%;height:auto;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5))}
+.vs3-half.top.has-strip .vs3-img{animation:vs3StripL 2.5s ease-out both}
+.vs3-half.bottom.has-strip .vs3-img{animation:vs3StripR 2.5s ease-out .2s both}
+.vs3-half.has-art .vs3-img{top:6%;height:260%;filter:drop-shadow(0 0 24px rgba(0,0,0,.6))}
+.vs3-name{position:absolute;font-size:clamp(26px,4.6vw,54px);font-weight:1000;color:#fff;line-height:1;opacity:0;transition:opacity .25s,transform .25s;z-index:2;
+  text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 20px rgba(0,0,0,.7)}
+.vs3-name small{display:block;font-size:.3em;letter-spacing:.3em;opacity:.9;margin-bottom:6px;text-transform:uppercase}
+.vs3-half.top .vs3-name{left:4%;bottom:20%;transform:translateX(-30px)}
+.vs3-half.bottom .vs3-name{left:4%;bottom:10%;transform:translateX(-30px)}
+.vs3.slam .vs3-name{opacity:1;transform:none}
+.vs3-slash{position:absolute;left:-10%;right:-10%;top:50%;height:8px;background:#fff;box-shadow:0 0 30px #fff,0 0 70px #ff8de0;transform:translateY(-50%) rotate(-5deg) scaleX(0);transition:transform .25s ease-out;z-index:3}
+.vs3.slam .vs3-slash{transform:translateY(-50%) rotate(-5deg) scaleX(1)}
+.vs3-vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(3);opacity:0;z-index:4;font-size:clamp(70px,12vw,150px);font-weight:1000;font-style:italic;color:#fff;
+  -webkit-text-stroke:4px #2a0a2e;text-shadow:0 0 30px #ff5fc4,0 0 80px #a14dff}
+.vs3.slam .vs3-vs{animation:vs2Slam .38s cubic-bezier(.3,1.6,.5,1) forwards}
+.vs3.slam::after{content:"";position:absolute;inset:0;background:#fff;animation:scFlash .5s ease forwards;pointer-events:none;z-index:5}
+.vs3.out{animation:vs2Out .38s ease-in forwards}
+@keyframes vs3InL{from{transform:translateX(-105%)}to{transform:none}}
+@keyframes vs3InR{from{transform:translateX(105%)}to{transform:none}}
+@keyframes vs3StripL{from{transform:translateX(-12%)}to{transform:translateX(2%)}}
+@keyframes vs3StripR{from{transform:translateX(12%)}to{transform:translateX(-2%)}}
 @keyframes sc2Text{0%,15%{opacity:0;translate:-40px 0}30%,82%{opacity:1;translate:0 0}100%{opacity:0;translate:60px 0}}
 @keyframes sc2Lines{to{background-position:0 22px}}
 
@@ -557,10 +593,11 @@ body.stage3d .fighter-row{visibility:hidden}
 .bigmove.enemy .bm-art{transform:translateX(-50%) scaleX(-1)}
 /* the dedicated eye strip replaces the computed crop */
 .bigmove.has-strip .bm-eyes{display:none}
-.bm-strip{position:absolute;top:50%;left:50%;width:max(135vw,min(220vh,280vw));height:auto;max-width:none;transform:translate(-58%,-58%);filter:drop-shadow(0 0 22px var(--c1));z-index:3;animation:bmStripL var(--dur) cubic-bezier(.2,.9,.3,1) both}
-.bigmove.enemy .bm-strip{animation-name:bmStripR}
-@keyframes bmStripL{0%{opacity:0;translate:-35% 0}14%{opacity:1;translate:0 0}86%{opacity:1;translate:4% 0}100%{opacity:0;translate:10% 0}}
-@keyframes bmStripR{0%{opacity:0;translate:35% 0}14%{opacity:1;translate:0 0}86%{opacity:1;translate:-4% 0}100%{opacity:0;translate:-10% 0}}
+.bm-stripbox{position:absolute;left:0;right:0;top:40%;height:42vh;translate:0 -50%;z-index:3;animation:bmStripL var(--dur) cubic-bezier(.12,.9,.88,.1) both}
+.bigmove.enemy .bm-stripbox{animation-name:bmStripR}
+.bm-strip{position:absolute;top:50%;translate:0 -50%;max-width:none;height:auto;filter:drop-shadow(0 0 22px var(--c1)) drop-shadow(0 10px 24px rgba(0,0,0,.6))}
+@keyframes bmStripL{0%{transform:translateX(-105%)}14%{transform:translateX(0)}86%{transform:translateX(2.5%)}100%{transform:translateX(105%)}}
+@keyframes bmStripR{0%{transform:translateX(105%)}14%{transform:translateX(0)}86%{transform:translateX(-2.5%)}100%{transform:translateX(-105%)}}
 .bm-eyes{position:absolute;left:0;right:0;top:12%;height:17%;overflow:hidden;border-top:3px solid var(--c2);border-bottom:3px solid var(--c2);
   box-shadow:0 0 30px var(--c1);background:#000;animation:bmEyes var(--dur) ease both}
 .bm-eyes-inner{position:absolute;inset:0;background-repeat:no-repeat;background-size:115% auto;filter:contrast(1.15) saturate(1.2)}

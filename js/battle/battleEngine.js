@@ -17,6 +17,7 @@ import {playToxicGameOver} from '../scenes/toxicGameOver.js';
 import {markFought, markGreenForm, markCleared, markBeaten} from '../profile.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from './ghosting.js';
+import {eyeStrip} from '../../data/eyeStrips.js';
 
 let onMapHandlers = {};
 
@@ -128,7 +129,8 @@ export function startBattleRaw(id, {bgKey=null}={}){
     playerImg:Asset.portraits.amy, playerArt: renderedArt('amy', 'cutin') || undefined,
     enemyImg:enemyPortrait(enemy),
     enemyArt:`assets/sprites/clean/talk/${enemy.id}.png`,
-    enemyFlip: true,   // talk art faces left: keep it facing Amy instead of letting the right half mirror it away
+    enemyFlip: false,  // VS is top/bottom now: talk art already faces left, toward Amy's side
+    playerStrip: eyeStrip('amy'), enemyStrip: eyeStrip(enemy.id),
     enemyColor: (enemy.id==='algorithm'||enemy.id==='pattern') ? '#a14dff' : '#ff3f6c'
   }, ()=>renderBattle());
 }

@@ -7,7 +7,9 @@ import {tx} from '../localization.js';
 import {clearStage, setActions, renderHud, button} from '../screens.js';
 import {setBackground, Asset} from '../assets.js';
 import {renderHealthBar, hpForBars} from '../battle/healthBars.js';
-import {popFx, playVsIntro, screenShake, showLifeNotification} from '../battle/vfx.js';
+import {popFx, playVsIntro, screenShake, showLifeNotification, playSupportCutin} from '../battle/vfx.js';
+import {FRIENDS} from '../../data/characters.js';
+import {SUPPORT_MOMENTS, WINGMAN_MOMENTS, pickMoment} from '../../data/supportMoments.js';
 import {mountStage3D, stage3d, disposeStage3D} from '../battle/stage3d.js';
 import {playBigMove, resetBigMoveMemory} from '../battle/bigMove.js';
 import {AudioManager} from '../audioManager.js';
@@ -16,6 +18,7 @@ import {VERSUS_ROSTER, ROSTER_BY_ID, VERSUS_HP, fighterArt} from '../../data/ver
 import {renderedArt, renderedPoseFor} from '../../data/renderedSprites.js';
 import {hasClearedGame, hasFought, hasGreenForm, hasBeaten} from '../profile.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from '../battle/ghosting.js';
+import {eyeStrip} from '../../data/eyeStrips.js';
 
 const L = (en, ja) => state.lang === 'ja' ? (ja || en) : en;
 const fname = f => L(f.name, f.ja) + (f.tag ? ` (${L(...f.tag)})` : '');
@@ -150,7 +153,7 @@ export function startVersus(id1, id2, events = true, cpu = 1){
   V = {events, cpu, lv, turn: 0, round: 0, busy: false, doubleNext: false,
     p: [f1, f2].map((f, i) => {
       const max = i === 1 ? lv.hp : VERSUS_HP;
-      return {f, hp: max, max, bars: Math.max(1, Math.round(max / hpForBars(1))), hype: 0, guard: false, heals: 2, dmg: i === 1 ? lv.dmg : 1, hypeK: i === 1 ? lv.hype : 1};
+      return {f, hp: max, max, bars: Math.max(1, Math.round(max / hpForBars(1))), hype: 0, guard: false, heals: 2, supports: 1, dmg: i === 1 ? lv.dmg : 1, hypeK: i === 1 ? lv.hype : 1};
     })};
   clearStage(); state.screen = 'versus';
   setBackground(f2.home || 'battle');
@@ -179,7 +182,8 @@ export function startVersus(id1, id2, events = true, cpu = 1){
     playerImg: fighterArt(f1), playerArt: f1.group === 'red' ? `assets/sprites/clean/talk/${f1.id}.png` : (!f1.base && renderedArt(f1.id, 'cutin')) || fighterArt(f1),
     enemyImg: fighterArt(f2), enemyArt: f2.group === 'red' ? `assets/sprites/clean/talk/${f2.id}.png` : (!f2.base && renderedArt(f2.id, 'cutin')) || fighterArt(f2),
     // same facing rule as the fight itself, so the two always face each other
-    playerFlip: (f1.group === 'red' || f1.group === 'boss') && !renderedArt(f1.id), enemyFlip: f2.id === 'amy' || f2.group === 'red' || (!f2.base && !!renderedArt(f2.id)),   // red-flag talk art faces left already
+    playerFlip: (f1.group === 'red' || f1.group === 'boss') && !renderedArt(f1.id), enemyFlip: f2.group !== 'red' && f2.group !== 'boss',   // player 2 faces left: red-flag talk art already does, everyone else's art faces right
+    playerStrip: eyeStrip(f1.id), enemyStrip: eyeStrip(f2.id), playerSub: L('Player 1', 'プレイヤー1'),
     enemyColor: f2.color || '#ff3f6c'}, () => playerTurn());
 }
 
@@ -193,6 +197,48 @@ function updateUi(){
     card.insertAdjacentHTML('beforeend', `<div class="hype-meter${h >= 100 ? ' full' : ''}"><span>${L('Hype', 'ハイプ')}</span><div><i style="width:${h}%"></i></div><b>${h >= 100 ? L('BIG MOVE!', '必殺技！') : h}</b></div>`);
   });
   renderHud();
+}
+
+// Arcade supports: one call per fighter per match. Friends (and Amy, green flags) call a
+// friend; red flags call another red flag as their wingman. The support flashes across the
+// screen, shows up on the caller's side with the swirlies, does their thing, then vanishes.
+const FRIEND_IDS = ['malik', 'min', 'jade', 'chloe', 'mia'];
+const isRed = f => f.group === 'red' || f.group === 'boss';
+function pickSupport(me){
+  if(isRed(me.f)){
+    const pool = VERSUS_ROSTER.filter(x => x.group === 'red' && x.id !== me.f.id);
+    const w = pool[Math.floor(Math.random() * pool.length)];
+    return {id: w.id, name: fname(w), shortName: L(w.name, w.ja), art: fighterArt(w), wingman: true};
+  }
+  const ids = FRIEND_IDS.filter(x => x !== (me.f.base || me.f.id));
+  const id = ids[Math.floor(Math.random() * ids.length)], f = FRIENDS[id];
+  return {id, name: L(f.name, f.jaName), shortName: L(f.name, f.jaName), art: renderedArt(id) || `assets/sprites/clean/fullbody/${id}.png`, wingman: false};
+}
+function callSupport(i){
+  if(!V || V.busy) return;
+  const me = V.p[i], them = V.p[1 - i];
+  if(me.supports <= 0) return;
+  V.busy = true; setActions([]); me.supports--;
+  const sup = pickSupport(me), side = i === 0 ? 'amy' : 'enemy';
+  playSupportCutin({name: sup.name, art: sup.art, strip: eyeStrip(sup.id), side: i === 0 ? 'player' : 'enemy',
+    title: sup.wingman ? L('Wingman', 'ウィングマン') : L('Support Summon', 'サポート召喚')}, () => {
+    if(!V) return;
+    stage3d.summon(sup.art, sup.wingman ? '#ff4d7a' : '#4aa8ff', 5.4, {side});
+    setTimeout(() => {
+      if(!V) return;
+      stage3d.summonStrike();
+      setTimeout(() => {
+        if(!V) return;
+        let dmg = 14; if(them.ghost) dmg = 7;
+        them.hp = Math.max(0, them.hp - dmg);
+        pose(1 - i, 'hurt', 650); popFx(`−${dmg}`); screenShake(); updateUi();
+        const mo = sup.wingman ? pickMoment(WINGMAN_MOMENTS) : pickMoment(SUPPORT_MOMENTS[sup.id]);
+        const text = L(...mo.t).replace(/\{E\}/g, fname(them.f)).replace(/\{W\}/g, sup.shortName);
+        log(text);
+        showLifeNotification({icon: mo.icon, app: sup.shortName, hl: L(...mo.hl), text, tone: 'wild'}, () => after(i));
+      }, 260);
+    }, 1400);
+  });
 }
 
 // Arcade: anyone can ghost, Amy included. All hell breaks loose.
@@ -221,6 +267,7 @@ function playerTurn(){
   const p = V.p[0];
   const acts = p.f.moves.map(m => ({label: L(m.name, m.ja) + (m.kind === 'heal' ? ` (${p.heals})` : ''), disabled: m.kind === 'heal' && p.heals <= 0,
     onClick: () => act(0, m)}));
+  acts.push({label: `📞 ${isRed(p.f) ? L('Wingman', 'ウィングマン') : L('Support', 'サポート')} (${p.supports})`, disabled: p.supports <= 0, onClick: () => callSupport(0)});
   acts.push({label: `★ ${L(p.f.big.name, p.f.big.ja)}`, className: 'primary wide' + (p.hype >= 100 ? ' ready' : ''), disabled: p.hype < 100, onClick: () => act(0, p.f.big)});
   setActions(acts);
 }
@@ -274,6 +321,7 @@ function cpuTurn(){
   if(ghostTurn(1)) return;
   const me = V.p[1];
   let m;
+  if(me.supports > 0 && me.hp < me.max * .6 && Math.random() < .35) return callSupport(1);
   if(me.hype >= 100) m = me.f.big;
   else {
     const heal = me.f.moves.find(x => x.kind === 'heal'), guard = me.f.moves.find(x => x.kind === 'guard');

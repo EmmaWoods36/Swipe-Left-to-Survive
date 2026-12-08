@@ -7,6 +7,7 @@ import {state} from '../state.js';
 import {motionReduced} from '../settings.js';
 import {AudioManager} from '../audioManager.js';
 import {eyeStrip} from '../../data/eyeStrips.js';
+import {fitStrip} from './vfx.js';
 
 const T = (en, ja) => state.lang === 'ja' ? (ja || en) : en;
 const TALK = id => `assets/sprites/clean/talk/${id}.png`;
@@ -148,8 +149,10 @@ export function playBigMove({who, side = 'enemy', moveName, characterName, subti
   const stripUrl = eyeStrip(who === 'goddess' ? 'amy' : who);
   if(stripUrl){
     root.classList.add('has-strip');
+    const box = document.createElement('div'); box.className = 'bm-stripbox';
     const st = document.createElement('img'); st.className = 'bm-strip'; st.alt = ''; st.src = stripUrl;
-    root.querySelector('.bm-eyes').after(st);
+    box.append(st); root.querySelector('.bm-eyes').after(box);
+    requestAnimationFrame(() => fitStrip(st, {box, target: .52, fill: 'flash', share: .42}));
   }
   const eyes = root.querySelector('.bm-eyes-inner');
   eyes.style.backgroundImage = `url("${art}")`;

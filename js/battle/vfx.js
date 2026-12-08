@@ -278,7 +278,7 @@ export function screenShake(){
 // VS art: trim the image to the drawn figure, then slide it so the HEAD sits at a fixed spot in
 // its half (after any mirroring). Opponents face each other and nobody ends up off screen,
 // whatever padding or pose the source art has.
-function frameVsArt(img, side, extraFlip){
+function frameVsArt(img, mirrored, target){
   const scan = (src, w, h) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'); g.drawImage(src, 0, 0, w, h);
@@ -293,11 +293,10 @@ function frameVsArt(img, side, extraFlip){
       let sx = 0, n = 0; const y1 = Math.min(h, top + Math.round(h * .12));
       for(let y = top; y < y1; y++) for(let x = 0; x < w; x++) if(a[(y * w + x) * 4 + 3] > 80){ sx += x; n++; }
       const head = n ? sx / n / w : .5;
-      const mirrored = (side === 'right') !== !!extraFlip;     // the right half is mirrored by CSS
       const fx = mirrored ? 1 - head : head;
       const half = img.parentElement.getBoundingClientRect(), bw = img.getBoundingClientRect().width;
       if(!half.width || !bw) return;
-      img.style.left = Math.round((side === 'left' ? .36 : .64) * half.width - fx * bw) + 'px';
+      img.style.left = Math.round(target * half.width - fx * bw) + 'px';
       img.style.right = 'auto';
     }catch(e){}
   };
@@ -325,41 +324,71 @@ function frameVsArt(img, side, extraFlip){
   if(img.complete && img.naturalWidth) run();
 }
 
-export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', playerImg, playerArt, enemyImg, enemyArt, enemyColor='#ff3f6c', playerFlip=false, enemyFlip=false}, done){
+// Place one of Amber's eye strips inside a box: big enough to fill it (cover) or a set share
+// of the screen height (flash), with the face (about 60% across a strip) at a target spot,
+// and never leaving a gap at either edge. Mirrored strips have the face at about 40%.
+export function fitStrip(img, {box, target = .5, mirrored = false, fill = 'cover', share = .42}){
+  const run = () => {
+    if(!img.naturalWidth) return;
+    const bw = box.clientWidth, bh = box.clientHeight, ar = img.naturalWidth / img.naturalHeight;
+    // never more than 1.7x the box width: on a tall phone screen a strip blown up to fill
+    // the height turns into an extreme close-up of one eye
+    const want = fill === 'cover' ? bh * 1.04 * ar : window.innerHeight * share * ar;
+    const W = Math.round(Math.max(bw, Math.min(want, bw * 1.7)));
+    const face = mirrored ? .4 : .6;
+    let left = target * bw - face * W;
+    left = Math.min(0, Math.max(bw - W, left));
+    img.style.width = W + 'px'; img.style.left = Math.round(left) + 'px';
+    if(mirrored) img.style.scale = '-1 1';
+  };
+  if(img.complete && img.naturalWidth) run(); else img.addEventListener('load', run, {once: true});
+}
+
+// VS screen: player 1 slides in across the TOP half, player 2 across the BOTTOM half, using
+// Amber's eye-strip cut-ins (player 1 mirrored, so the two face each other). A fighter with
+// no strip yet shows their art framed on the head in that half.
+export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', playerSub='', playerImg, playerArt, enemyImg, enemyArt, enemyColor='#ff3f6c', playerFlip=false, enemyFlip=false, playerStrip=null, enemyStrip=null}, done){
   const layer = fx();
   layer.innerHTML = '';
   const wrap = document.createElement('div');
-  wrap.className = 'vs2';
+  wrap.className = 'vs3';
   wrap.style.setProperty('--enemy', enemyColor);
-  wrap.innerHTML = `
-    <div class="vs2-half left"><div class="vs2-lines"></div><img class="vs2-art" alt=""><div class="vs2-name"><small>${tx('Player','プレイヤー')}</small>${playerName}</div></div>
-    <div class="vs2-half right"><div class="vs2-lines"></div><img class="vs2-art" alt=""><div class="vs2-name"><small>${enemySub||tx('Opponent','対戦相手')}</small>${enemyName}</div></div>
-    <div class="vs2-slash"></div><div class="vs2-vs">VS</div>`;
+  const half = (cls, sub, name) => `<div class="vs3-half ${cls}"><div class="vs3-lines"></div><img class="vs3-img" alt=""><div class="vs3-name"><small>${sub}</small>${name}</div></div>`;
+  wrap.innerHTML = half('top', playerSub || tx('Player 1','プレイヤー1'), playerName) + half('bottom', enemySub || tx('Player 2','プレイヤー2'), enemyName) +
+    `<div class="vs3-slash"></div><div class="vs3-vs">VS</div>`;
   layer.append(wrap);
-  const [pa, ea] = wrap.querySelectorAll('.vs2-art');
-  pa.src = playerArt || 'assets/sprites/clean/fullbody/amy.png'; pa.onerror = ()=>{ pa.onerror = null; pa.src = playerImg; };
-  ea.src = enemyArt || enemyImg; ea.onerror = ()=>{ ea.onerror = null; ea.src = enemyImg; };
-  // opponents always face each other: mirror art that faces the wrong way for its side.
-  if(playerFlip) pa.style.scale = '-1 1';
-  if(enemyFlip) ea.style.scale = '-1 1';
-  frameVsArt(pa, 'left', playerFlip); frameVsArt(ea, 'right', enemyFlip);
+  const [ph, eh] = wrap.querySelectorAll('.vs3-half');
+  const [pi, ei] = wrap.querySelectorAll('.vs3-img');
+  const setup = (box, img, strip, art, fallback, flip, target, stripMirror) => {
+    if(strip){ box.classList.add('has-strip'); img.src = strip; fitStrip(img, {box, target, mirrored: stripMirror, fill: 'cover'}); return; }
+    box.classList.add('has-art');
+    img.src = art || fallback; img.onerror = ()=>{ img.onerror = null; img.src = fallback; };
+    if(flip) img.style.scale = '-1 1';
+    frameVsArt(img, !!flip, target);
+  };
+  setup(ph, pi, playerStrip, playerArt || 'assets/sprites/clean/fullbody/amy.png', playerImg, playerFlip, .36, true);
+  setup(eh, ei, enemyStrip, enemyArt || enemyImg, enemyImg, enemyFlip, .64, false);
   let ended = false;
   const end = ()=>{ if(ended) return; ended = true; wrap.classList.add('out'); setTimeout(()=>{ wrap.remove(); done&&done(); }, 380); };
-  setTimeout(()=>{ wrap.classList.add('slam'); screenShake(); try{ AudioManager.playSfx('attack'); }catch(e){} }, 780);
-  setTimeout(end, 2300);
+  setTimeout(()=>{ wrap.classList.add('slam'); screenShake(); try{ AudioManager.playSfx('attack'); }catch(e){} }, 820);
+  setTimeout(end, 2500);
   wrap.addEventListener('click', end);
 }
 
-// Friend cut-in: a blue band; the friend slides in from the left and out to the right.
-export function playSupportCutin({name, art, title, line='', glitch=false, strip=null}, done){
+// Cut-in flash: the character's eye strip whooshes across the screen (left to right for
+// player 1 and Amy's side, right to left for player 2), name plate underneath. Without a
+// strip it falls back to the old blue band with their art.
+export function playSupportCutin({name, art, title, line='', glitch=false, strip=null, side='player'}, done){
   const wrap = document.createElement('div');
-  wrap.className = 'support-cutin' + (glitch ? ' glitch' : '') + (strip ? ' strip' : '');
+  wrap.className = 'support-cutin' + (glitch ? ' glitch' : '') + (strip ? ' strip' : '') + (side === 'enemy' ? ' from-right' : '');
   const text = `<div class="sc2-text"><small>${title}</small><b>${name}</b>${line?`<span>${line}</span>`:''}</div>`;
-  // Amber's eye-strip cut-outs already carry their own band and background: show them as drawn
-  wrap.innerHTML = strip ? `<div class="sc2-stripwrap"><img class="sc2-strip" alt=""></div>${text}`
+  wrap.innerHTML = strip ? `<div class="sc2-flash"><div class="sc2-stripbox"><img class="sc2-strip" alt=""></div>${text}</div>`
                          : `<div class="sc2-band"><div class="sc2-lines"></div><img class="sc2-art" alt="">${text}</div>`;
-  wrap.querySelector(strip ? '.sc2-strip' : '.sc2-art').src = strip || art;
   fx().append(wrap);
+  if(strip){
+    const img = wrap.querySelector('.sc2-strip'); img.src = strip;
+    fitStrip(img, {box: wrap.querySelector('.sc2-stripbox'), target: .52, fill: 'flash', share: .42});
+  } else wrap.querySelector('.sc2-art').src = art;
   try{ AudioManager.playSfx('levelup'); }catch(e){}
   setTimeout(()=>{ wrap.remove(); done&&done(); }, line ? 1700 : 1350);
 }

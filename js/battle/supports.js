@@ -4,7 +4,8 @@ import {eyeStrip} from '../../data/eyeStrips.js';
 import {renderedArt} from '../../data/renderedSprites.js';
 import {tx} from '../localization.js';
 import {FRIENDS} from '../../data/characters.js';
-import {playSupportCutin, popFx} from './vfx.js';
+import {playSupportCutin, popFx, showLifeNotification} from './vfx.js';
+import {SUPPORT_MOMENTS, pickMoment} from '../../data/supportMoments.js';
 import {stage3d} from './stage3d.js';
 
 const SUPPORT_MOVES = {
@@ -22,20 +23,19 @@ const friendCutin = id => {
 // Summon cut-in -> friend appears with the blue aura -> move cut-in -> the hit.
 // Against The Algorithm the connection glitches: the friend flickers in RGB static, and
 // sometimes the summon fails to send entirely (onFail).
-// Amber: the cut-in plays when a friend is summoned and before their FIRST move of the
-// fight; after that their moves go straight to the hit (no repeat cut-ins every time).
-function summonSequence(id, friend, move, line, hit, {glitch=false, onFail=null, battle=null}={}){
+// Story mode: the friend's cut-in flashes across the screen, they appear with the blue
+// swirlies, their move cut-in flashes, something funny/unhinged/relatable happens (a chaos
+// pop-up) and it hits the red flag. Then they're gone. Every summon, every friend.
+function summonSequence(id, friend, move, line, hit, {glitch=false, onFail=null}={}){
   const name = state.lang==='ja' ? friend.jaName : friend.name;
-  const seen = battle ? (battle.supportMoveCutins = battle.supportMoveCutins || new Set()) : new Set();
-  const firstMove = !seen.has(id);
   playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id), title: glitch ? tx('Connecting… ⚠','接続中… ⚠') : tx('Support Summon','サポート召喚'), glitch}, ()=>{
-    stage3d.summon(friendArt(id), glitch ? '#b04dff' : '#4aa8ff', onFail ? 2.2 : 5.2, {glitch});
+    stage3d.summon(friendArt(id), glitch ? '#b04dff' : '#4aa8ff', onFail ? 2.2 : 6.2, {glitch});
     if(onFail) return setTimeout(onFail, 1500);
-    const strike = ()=>{ stage3d.summonStrike(); setTimeout(hit, 260); };
-    if(!firstMove) return setTimeout(()=>{ popFx(move); strike(); }, 700);
-    seen.add(id);
     setTimeout(()=>{
-      playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id), title: move, line, glitch}, strike);
+      playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id), title: move, line, glitch}, ()=>{
+        stage3d.summonStrike();
+        setTimeout(hit, 260);
+      });
     }, 700);
   });
 }
@@ -73,10 +73,13 @@ export function useSupport(id, battle, done){
     if(id === 'jade') state.selfRespect = clamp(state.selfRespect + 14);
     if(id === 'mia') state.peace = clamp(state.peace + 10);
     battle.enemyHp = Math.max(0, battle.enemyHp - damage);
-    battle.log(tx(`${friend.name}: ${friend.line}`,`${friend.jaName}: ${friend.line}`));
-    popFx(id==='min'?'SIDE-EYE':id==='chloe'?'RECEIPTS':id==='jade'?'STAND UP':'SUPPORT');
-    done&&done(true);
-  }, {glitch, battle, onFail: fail ? ()=>{
+    popFx(`−${damage}`);
+    const mo = pickMoment(SUPPORT_MOMENTS[id] || SUPPORT_MOMENTS.mia);
+    const enemyName = state.lang==='ja' ? (battle.enemy.jaName||battle.enemy.name) : battle.enemy.name;
+    const text = tx(...mo.t).replace(/\{E\}/g, enemyName);
+    battle.log(text);
+    showLifeNotification({icon: mo.icon, app: tx(...mo.app), hl: tx(...mo.hl), text, tone: 'wild'}, ()=> done&&done(true));
+  }, {glitch, onFail: fail ? ()=>{
     state.groupChat = clamp(state.groupChat + 10);   // refunded: it never sent
     battle.log(tx(`⚠ Message failed to send. ${friend.name} glitched out of existence. (Group Chat refunded.)`,`⚠ 送信に失敗しました。${friend.jaName}はバグって消えた。（グルチャ返却）`));
     popFx(tx('FAILED TO SEND','送信失敗'));
