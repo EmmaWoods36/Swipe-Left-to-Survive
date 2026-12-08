@@ -38,6 +38,7 @@ const FRAMES = [['full', 'Full body', '全身'], ['waist', 'Waist up', '上半�
 const UNITS = 1.9 / 1.73;
 const PHOTO_KEY = 'slts_photos_v1';
 const L = (en, ja) => tx(en, ja);
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 let routes = {};
 export function configurePhoto(handlers){ routes = handlers || {}; }
@@ -71,16 +72,17 @@ export function showDateFitStudio(){
   view.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
-  scene.add(new THREE.HemisphereLight(0xfff0f7, 0x3a2040, 2.4));
+  const hemi = new THREE.HemisphereLight(0xfff0f7, 0x3a2040, 2.4); scene.add(hemi);
   const key = new THREE.DirectionalLight(0xffffff, 3.0); key.position.set(1.5, 3, 5); scene.add(key);
   const rim = new THREE.DirectionalLight(0xd9a8ff, 1.1); rim.position.set(-2, 3, -3); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffe4d0, 0); fill.position.set(0, 1.4, 6); scene.add(fill);   // 'phone flash' fill, night only
   // the place photo as a big backdrop that runs below the floor line (no empty band)
   const back = new THREE.Mesh(new THREE.PlaneGeometry(16, 9), new THREE.MeshBasicMaterial({color: 0xffffff}));
   back.position.set(0, 2.2, -4); scene.add(back);
   // soft contact shadows under whoever is in the photo
   const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.userData.keep = true; return t; })();
   const texLoader = new THREE.TextureLoader();
-  S = {shadowTex, renderer, scene, camera, back, view, texLoader, amy: null, comp: null, raf: 0, token: {}, look: new THREE.Vector3(), camPos: new THREE.Vector3()};
+  S = {lights: {hemi, key, rim, fill}, shadowTex, renderer, scene, camera, back, view, texLoader, amy: null, comp: null, raf: 0, token: {}, look: new THREE.Vector3(), camPos: new THREE.Vector3()};
   const ro = new ResizeObserver(resize); ro.observe(view); S.ro = ro;
   function resize(){ const r = view.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
   resize();
@@ -164,7 +166,23 @@ function setPlace(){
   if(!S) return;
   const url = bgUrl(opts.place, opts.time);
   S.texLoader.load(url, t => { if(!S) return; t.colorSpace = THREE.SRGBColorSpace; S.back.material.map = t; S.back.material.needsUpdate = true; const a = t.image.width / t.image.height; S.back.scale.set(a / (16 / 9), 1, 1); });
+  lightFor(opts.time);
   updateTag();
+}
+
+// Light Amy like the picture behind her: daylight at day, low warm sun at sunset, cool
+// moonlight at night (plus a soft front fill so her face never drops into the dark).
+const LIGHTS = {
+  day:    {hemi: [0xfff0f7, 0x3a2040, 2.4], key: [0xffffff, 3.0, [1.5, 3, 5]],   rim: [0xd9a8ff, 1.1], fill: 0,   back: 0xffffff},
+  sunset: {hemi: [0xffd6b8, 0x3a2030, 2.0], key: [0xffb27a, 2.8, [3.2, 1.6, 4]], rim: [0xff8fb5, 1.6], fill: 0,   back: 0xffffff},
+  night:  {hemi: [0x9fb4ff, 0x2a1838, 1.9], key: [0xb8c8ff, 1.8, [-2, 3.5, 4]],  rim: [0x8f9cff, 1.8], fill: 2.8, back: 0xffffff}
+};
+function lightFor(time){
+  const L0 = LIGHTS[time] || LIGHTS.day, l = S.lights;
+  l.hemi.color.setHex(L0.hemi[0]); l.hemi.groundColor.setHex(L0.hemi[1]); l.hemi.intensity = L0.hemi[2];
+  l.key.color.setHex(L0.key[0]); l.key.intensity = L0.key[1]; l.key.position.set(...L0.key[2]);
+  l.rim.color.setHex(L0.rim[0]); l.rim.intensity = L0.rim[1];
+  l.fill.intensity = L0.fill;
 }
 
 function billboard(url, heightM, cb){
@@ -345,7 +363,7 @@ function showPolaroid(data, caption){
 function showGallery(){
   const list = photos();
   const ov = document.createElement('div'); ov.className = 'studio-ov';
-  ov.innerHTML = `<div class="studio-gal"><h3>🖼 ${L('Gallery','ギャラリー')}</h3>${list.length ? `<div class="studio-grid">${list.map((p, i) => `<button data-i="${i}"><img src="${p.img}" alt=""></button>`).join('')}</div>` : `<p class="studio-note">${L('No photos yet. Strike a pose!','まだ写真がありません。ポーズを決めよう！')}</p>`}<button class="btn" id="stGalClose">${L('Close','閉じる')}</button></div>`;
+  ov.innerHTML = `<div class="studio-gal"><h3>🖼 ${L('Gallery','ギャラリー')}</h3>${list.length ? `<div class="studio-grid">${list.map((p, i) => { const cap = esc(p.caption || L('Photo','写真')); const when = p.day != null ? `${L('Day','Day')} ${p.day}` : ''; return `<button data-i="${i}" aria-label="${cap}${when ? ' · ' + when : ''}"><img src="${p.img}" alt=""><span class="studio-cap">${cap}${when ? `<small>${when}</small>` : ''}</span></button>`; }).join('')}</div>` : `<p class="studio-note">${L('No photos yet. Strike a pose!','まだ写真がありません。ポーズを決めよう！')}</p>`}<button class="btn" id="stGalClose">${L('Close','閉じる')}</button></div>`;
   document.querySelector('.studio').append(ov);
   ov.querySelector('#stGalClose').onclick = () => ov.remove();
   ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ov.remove(); showPolaroid(list[+b.dataset.i].img, list[+b.dataset.i].caption); });

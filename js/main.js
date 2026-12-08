@@ -1,8 +1,8 @@
 import {state,setLanguage,hasSaveData,loadGame,saveGame,autosave,startPassiveClock,getClockPeriod,isDayZeroSleepLocked} from './state.js';
 import {updateStaticText,tx} from './localization.js';
-import {showTitle,showMap,configureScreens,renderHud,clearStage,screenLayer,showApartmentMenu,showMallMenu} from './screens.js';
+import {showTitle,showMap,configureScreens,renderHud,clearStage,screenLayer,showApartmentMenu,showMallMenu,redrawCityScreen} from './screens.js';
 import {startOpening} from './scenes/opening.js';
-import {startNextBattle,configureBattleRoutes,startGreenFlagBattle,startBattle} from './battle/battleEngine.js';
+import {startNextBattle,configureBattleRoutes,startGreenFlagBattle,startBattle,refreshBattleLanguage} from './battle/battleEngine.js';
 import {showCloset,showBoutique,showFittingRoom,configureCloset} from './closet/closetEngine.js';
 import {showDateFitStudio,configurePhoto} from './photo/dateFitStudio.js';
 import {AudioManager} from './audioManager.js';
@@ -93,6 +93,7 @@ function boot(){
 
 window.addEventListener('slts:languageChanged', () => {
   updateStaticText();
+  renderHud();
   // Re-render the current major screen so buttons and labels update immediately.
   if(state.dialogueActive) return;
   if(state.screen === 'closet') routes().showCloset();
@@ -101,8 +102,13 @@ window.addEventListener('slts:languageChanged', () => {
   else if(state.screen === 'title') showTitle(routes());
   else if(state.screen === 'map') routes().showMap();
   else if(state.screen === 'loveloop') openLoveLoop();
-  else if(state.screen === 'apartment') showApartmentMenu({goBattle:openLoveLoop, showCloset:routes().showCloset, showPhoto:routes().showPhoto});
-  else if(state.screen === 'mall') showMallMenu({goBattle:openLoveLoop, showCloset:routes().showCloset, showPhoto:routes().showPhoto, showBoutique:routes().showBoutique});
+  else if(state.screen === 'battle') refreshBattleLanguage();
+  else if(['versus','versusSelect','opening','splash','date'].includes(state.screen)) {}   // mid-sequence: they switch at their next screen
+  else if(['bar','beach','beachsideCafe','library','office','park','restaurant','spa','apartment','mall'].includes(state.screen) && !redrawCityScreen()){
+    if(state.screen === 'apartment') showApartmentMenu({goBattle:openLoveLoop, showCloset:routes().showCloset, showPhoto:routes().showPhoto});
+    else if(state.screen === 'mall') showMallMenu({goBattle:openLoveLoop, showCloset:routes().showCloset, showPhoto:routes().showPhoto, showBoutique:routes().showBoutique});
+  }
+  renderHud();   // the HUD (clock, HP, funds, prep chip) is on every screen
 });
 
 window.SLTS_V2 = {state, boot, startOpening, startNextBattle, showCloset, showDateFitStudio};

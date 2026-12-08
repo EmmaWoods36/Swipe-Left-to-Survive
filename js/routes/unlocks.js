@@ -4,7 +4,10 @@ export function applyCheat(code){
   const normalized = String(code||'').trim().toUpperCase();
   if(normalized === 'BESTIE ROUTES'){
     state.unlocked.bestieRoutes = true;
-    return {ok:true, message:'BESTIE ROUTES unlocked: Malik, Min, and Mia.', ja:'親友ルート解放：マリク、ミン、ミア。'};
+    // the routes themselves only open once the story is cleared — say so, or the code looks broken
+    return state.unlocked.postPattern
+      ? {ok:true, message:'BESTIE ROUTES unlocked: Malik, Min, and Mia. Hang out with them in the city to start a route.', ja:'親友ルート解放：マリク、ミン、ミア。街で一緒に過ごすとルートが始まる。'}
+      : {ok:true, message:'BESTIE ROUTES saved: Malik, Min, and Mia. Their routes open after you clear the story (beat The Pattern), then hang out with them in the city.', ja:'親友ルートを登録：マリク、ミン、ミア。ストーリークリア（The Pattern撃破）後、街で一緒に過ごすとルートが始まる。'};
   }
   if(normalized === 'LOVELOOP GOLD'){
     if(!state.ll) state.ll = {day: state.day, likes: 0, passed: [], matches: [], datedDay: -1};

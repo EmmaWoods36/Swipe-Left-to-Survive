@@ -148,7 +148,7 @@ function profileHtml(id){
   const tags = p.tags.map(t => `<span>${esc(L(t))}</span>`).join('');
   return `<div class="ll-photo" style="background-image:url('${bgOf(id)}')"><img src="${photoOf(id)}" alt="" draggable="false">${id === LAST ? `<div class="ll-badge">💚 ${tx('98% compatible','相性98%')}</div>` : ''}
       <div class="ll-stamp like">${tx('LIKE','いいね')}</div><div class="ll-stamp nope">${tx('NOPE','ナシ')}</div>
-      <div class="ll-name"><b>${esc(L(p.name))}</b> <span>${p.age}</span><small>💼 ${esc(L(p.job))}</small><small>📍 ${tx(`${p.miles} miles away`,`${Math.round(p.miles*1.6)}km先`)} · 📏 ${heightStr(id)}</small></div>
+      <div class="ll-name"><b>${esc(L(p.name))}</b> <span>${p.age}</span><small>💼 ${esc(L(p.job))}</small><small>📍 ${tx(`${p.miles} ${p.miles===1?'mile':'miles'} away`,`${Math.round(p.miles*1.6)}km先`)} · 📏 ${heightStr(id)}</small></div>
       <div class="ll-more">${tx('scroll to read','スクロールして読む')} ⌄</div></div>
     <div class="ll-info">
       <p class="ll-bio">${esc(fill(L(p.bio)))}</p>
@@ -201,6 +201,14 @@ function swipe(id, like){
   autosave();
   setTimeout(() => like ? showMatch(id) : render(), 380);
 }
+
+// keyboard: ← nope, → like (same as the buttons; ignored while typing in a field)
+window.addEventListener('keydown', e => {
+  if(state.screen !== 'loveloop' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  const k = e.key === 'ArrowLeft' ? '#llNo' : e.key === 'ArrowRight' ? '#llYes' : null;
+  const btn = k && document.querySelector(k);
+  if(btn){ e.preventDefault(); btn.click(); }
+});
 
 function enableDrag(card, id){
   const photo = card.querySelector('.ll-photo');

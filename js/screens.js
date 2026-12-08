@@ -106,6 +106,10 @@ export function button(label, onClick, classes=''){
   return b;
 }
 
+// The last city screen drawn, so switching language redraws it in place.
+let redraw = null;
+export function redrawCityScreen(){ if(redraw){ redraw(); return true; } return false; }
+
 export function showTitle({startGame, showMap, showCloset, showPhoto, continueGame}={}){
   state.screen = 'title';
   clearStage();
@@ -141,6 +145,7 @@ export function showTitle({startGame, showMap, showCloset, showPhoto, continueGa
 }
 
 export function showMap(options={}){
+  redraw = () => showMap(options);
   const {goBattle,showCloset,showPhoto,startBattle,showBoutique} = {...worldRoutes,...Object.fromEntries(Object.entries(options).filter(([,v])=>v!==undefined))};
   state.screen = 'map';
   clearStage();
@@ -225,7 +230,8 @@ export function showMap(options={}){
   state._mapResizeHandler = fitPinOverlay;
   MAP_PINS.forEach(pin => {
     const name = tx(pin.label.en, pin.label.ja);
-    const isClosed = !isLocationOpen(pin.id, state.clockMinutes);
+    // closed now, or closed by the time the 30-minute trip gets you there
+    const isClosed = !isLocationOpen(pin.id, state.clockMinutes) || !isLocationOpen(pin.id, state.clockMinutes + TIME_COSTS.travel);
     const hoursStr = formatHours(pin.id);
     let action;
     // Wire each pin to its proper game function (+30 min travel time)
@@ -250,8 +256,12 @@ export function showMap(options={}){
     if(isClosed){
       pinEl.classList.add('pin-closed');
       pinEl.title = hoursStr ? `Closed (${hoursStr})` : 'Closed';
+      pinEl.setAttribute('aria-label', `${name} — ${tx('closed','閉店中')}${hoursStr ? ` (${hoursStr})` : ''}`);
+      // Hours show before you go, and a closed venue costs no travel time.
+      action = () => showClosedOverlay(name, hoursStr, () => showMap({goBattle, showCloset, showPhoto, startBattle}), isLocationOpen(pin.id, state.clockMinutes));
     }
-    pinEl.innerHTML = `<span class="pin-teardrop"><svg width="24" height="32" viewBox="0 0 24 32"><path d="M12 0C5.37 0 0 5.37 0 12c0 8.2 12 20 12 20s12-11.8 12-20C24 5.37 18.63 0 12 0z" fill="${isClosed ? '#888' : '#ff1493'}" stroke="#fff" stroke-width="2.5"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg></span><span class="pin-label">${name}</span>`;
+    const hoursTag = isClosed ? `<small class="pin-hours">${tx('Closed','閉店')}${hoursStr ? ` · ${hoursStr}` : ''}</small>` : '';
+    pinEl.innerHTML = `<span class="pin-teardrop"><svg width="24" height="32" viewBox="0 0 24 32"><path d="M12 0C5.37 0 0 5.37 0 12c0 8.2 12 20 12 20s12-11.8 12-20C24 5.37 18.63 0 12 0z" fill="${isClosed ? '#888' : '#ff1493'}" stroke="#fff" stroke-width="2.5"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg></span><span class="pin-label">${name}${hoursTag}</span>`;
     pinEl.onclick = action;
     mapWrap.append(pinEl);
   });
@@ -273,10 +283,12 @@ function setLocationBg(locationKey){
 }
 
 // Helper: show closed-location overlay
-function showClosedOverlay(locationName, hoursStr, onBack){
+function showClosedOverlay(locationName, hoursStr, onBack, closingSoon=false){
   showMessage(
     tx('Closed', '閉まっている'),
-    tx(`${locationName} is closed right now. Hours: ${hoursStr}`, `${locationName}は今閉まっている。営業時間: ${hoursStr}`),
+    closingSoon
+      ? tx(`${locationName} closes before you'd get there (30 min trip). Hours: ${hoursStr}`, `${locationName}は着く前に閉まる（移動30分）。営業時間: ${hoursStr}`)
+      : tx(`${locationName} is closed right now. Hours: ${hoursStr}`, `${locationName}は今閉まっている。営業時間: ${hoursStr}`),
     [{label:tx('Back to Map','マップへ戻る'), className:'primary', onClick:onBack}]
   );
 }
@@ -285,6 +297,7 @@ function showClosedOverlay(locationName, hoursStr, onBack){
 // Amy's home hub — nested choices, NOT a single action
 // Closet, LoveLoop, Date Fit Studio are NOT map pins — they're apartment actions
 export function showApartmentMenu({goBattle, showCloset, showPhoto}={}){
+  redraw = () => showApartmentMenu(arguments[0]);
   state.screen = 'apartment';
   clearStage();
   setLocationBg('apartment');
@@ -336,6 +349,7 @@ export function showApartmentMenu({goBattle, showCloset, showPhoto}={}){
 // One button: "Do Office Things" → random unhinged corporate BS → 500-1000 SLF → advance time
 // Canon event: after 3 battles defeated, next office visit triggers the creepy coworker (Battle 4)
 function showOfficeMenu({goBattle, showCloset, showPhoto, startBattle}={}){
+  redraw = () => showOfficeMenu(arguments[0]);
   // Office is not available at night
   if(!isLocationOpen('office', state.clockMinutes)){
     showClosedOverlay(tx('Office','オフィス'), formatHours('office'), () => showMap({goBattle, showCloset, showPhoto, startBattle}));
@@ -399,6 +413,7 @@ function showOfficeMenu({goBattle, showCloset, showPhoto, startBattle}={}){
 // === LIBRARY ===
 // Hierarchical: Read → book menu, Socialize, Return to Map
 function showLibraryMenu({goBattle, showCloset, showPhoto}={}){
+  redraw = () => showLibraryMenu(arguments[0]);
   if(!isLocationOpen('library', state.clockMinutes)){
     showClosedOverlay(tx('Library','図書館'), formatHours('library'), () => showMap({goBattle, showCloset, showPhoto}));
     return;
@@ -423,6 +438,7 @@ function showLibraryMenu({goBattle, showCloset, showPhoto}={}){
 
 // === LIBRARY READ SUBMENU ===
 function showLibraryReadMenu({goBattle, showCloset, showPhoto}={}){
+  redraw = () => showLibraryReadMenu(arguments[0]);
   clearStage();
   setLocationBg('library');
   screenLayer().innerHTML = `<div class="center-screen"><section class="panel">
@@ -453,6 +469,7 @@ function showLibraryReadMenu({goBattle, showCloset, showPhoto}={}){
 // === BAR ===
 // Hierarchical: Order → drink/snack menu, Socialize, Return to Map
 function showBarMenu({goBattle, showCloset, showPhoto}={}){
+  redraw = () => showBarMenu(arguments[0]);
   state.screen = 'bar';
   clearStage();
   setLocationBg('bar');
@@ -473,6 +490,7 @@ function showBarMenu({goBattle, showCloset, showPhoto}={}){
 
 // === BAR ORDER SUBMENU ===
 function showBarOrderMenu({goBattle, showCloset, showPhoto}={}){
+  redraw = () => showBarOrderMenu(arguments[0]);
   clearStage();
   setLocationBg('bar');
   screenLayer().innerHTML = `<div class="center-screen"><section class="panel">
@@ -506,6 +524,7 @@ function showBarOrderMenu({goBattle, showCloset, showPhoto}={}){
 // Main map location with nested Beachside Cafe sublocation
 // === PARK ===
 function showParkMenu({goBattle, showCloset, showPhoto}={}){
+  redraw = () => showParkMenu(arguments[0]);
   state.screen = 'park';
   clearStage();
   setLocationBg('park');
@@ -571,6 +590,7 @@ function visitAndrewEncounter(onReturn){
 }
 
 function showBeachMenu({goBattle, showCloset, showPhoto}={}){
+  redraw = () => showBeachMenu(arguments[0]);
   state.screen = 'beach';
   clearStage();
   setLocationBg('beach');
@@ -608,6 +628,7 @@ function showBeachMenu({goBattle, showCloset, showPhoto}={}){
 // === BEACHSIDE CAFE (sublocation of Beach) ===
 // Hierarchical: Order Drink → drink menu, Order Food → food menu, etc.
 function showBeachsideCafeMenu({goBattle, showCloset, showPhoto}={}){
+  redraw = () => showBeachsideCafeMenu(arguments[0]);
   state.screen = 'beachsideCafe';
   clearStage();
   setLocationBg('beachsideCafe');
@@ -651,6 +672,7 @@ function showBeachsideCafeMenu({goBattle, showCloset, showPhoto}={}){
 
 // === CAFE DRINK SUBMENU ===
 function showCafeDrinkMenu({goBattle, showCloset, showPhoto}={}){
+  redraw = () => showCafeDrinkMenu(arguments[0]);
   clearStage();
   setLocationBg('beachsideCafe');
   screenLayer().innerHTML = `<div class="center-screen"><section class="panel">
@@ -681,6 +703,7 @@ function showCafeDrinkMenu({goBattle, showCloset, showPhoto}={}){
 
 // === CAFE FOOD SUBMENU ===
 function showCafeFoodMenu({goBattle, showCloset, showPhoto}={}){
+  redraw = () => showCafeFoodMenu(arguments[0]);
   clearStage();
   setLocationBg('beachsideCafe');
   screenLayer().innerHTML = `<div class="center-screen"><section class="panel">
@@ -713,6 +736,7 @@ function showCafeFoodMenu({goBattle, showCloset, showPhoto}={}){
 // === MALL ===
 // Hierarchical: Shop / Closet, Visit Spa, Return to Map
 export function showMallMenu({goBattle, showCloset, showPhoto, showBoutique}={}){
+  redraw = () => showMallMenu(arguments[0]);
   if(!isLocationOpen('mall', state.clockMinutes)){
     showClosedOverlay(tx('Mall','モール'), formatHours('mall'), () => showMap({goBattle, showCloset, showPhoto}));
     return;
@@ -747,6 +771,7 @@ export function showMallMenu({goBattle, showCloset, showPhoto, showBoutique}={})
 // === SPA (sublocation of Mall) ===
 // Hierarchical: Book Treatment → treatment menu, Back to Mall
 function showSpaMenu({goBattle, showCloset, showPhoto}={}){
+  redraw = () => showSpaMenu(arguments[0]);
   if(!isLocationOpen('spa', state.clockMinutes)){
     showClosedOverlay(tx('Spa','スパ'), formatHours('spa'), () => showMallMenu({goBattle, showCloset, showPhoto}));
     return;
@@ -769,6 +794,7 @@ function showSpaMenu({goBattle, showCloset, showPhoto}={}){
 
 // === SPA TREATMENT SUBMENU ===
 function showSpaTreatmentMenu({goBattle, showCloset, showPhoto}={}){
+  redraw = () => showSpaTreatmentMenu(arguments[0]);
   clearStage();
   setLocationBg('spa');
   screenLayer().innerHTML = `<div class="center-screen"><section class="panel">
@@ -809,6 +835,7 @@ function showSpaTreatmentMenu({goBattle, showCloset, showPhoto}={}){
 
 // Restaurant and Food Court remain optional activity menus, not forced encounters.
 export function showRestaurantMenu({foodCourt=false,onReturn=()=>showMap()}={}){
+  redraw = () => showRestaurantMenu({foodCourt,onReturn});
   if(!isLocationOpen('restaurant',state.clockMinutes)){
     showClosedOverlay(tx('Restaurant','レストラン'),formatHours('restaurant'),onReturn);return;
   }
@@ -846,6 +873,7 @@ export function setActions(actions){
 }
 
 export function showMessage(title, body, actions=[]){
+  redraw = null;   // a message is one-off text; don't rebuild the screen under it
   clearStage();
   screenLayer().innerHTML = `<div class="center-screen"><section class="panel"><h2>${title}</h2><p>${body}</p><div id="messageActions" class="choice-grid"></div></section></div>`;
   const g = document.getElementById('messageActions');

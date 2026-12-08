@@ -201,7 +201,18 @@ function updateBattleUi(){
   renderHud();
 }
 
+// Which button set is on screen, so a language switch can redraw it in place.
+let actionsFn = null;
+export function refreshBattleLanguage(){
+  if(!state.battle) return;
+  updateBattleUi();
+  const box = document.getElementById('battleButtons');
+  if(actionsFn && box && box.children.length) actionsFn();
+  const amyName = document.querySelector('#amyFighter img'); if(amyName) amyName.alt = 'Amy';
+}
+
 function setAmyActions(){
+  actionsFn = setAmyActions;
   const b = state.battle;
   // The 2AM Summoner is the mandatory Day 0 prologue — Amy cannot Block/Leave
   // her way out of it, since Sleep is gated on actually resolving this fight.
@@ -223,6 +234,7 @@ function setAmyActions(){
 }
 
 function setSupportActions(){
+  actionsFn = setSupportActions;
   const low = state.groupChat < 10;
   if(low) setBattleLog(tx(`Group Chat Meter is ${Math.round(state.groupChat)}/100. Calling a friend needs 10.`,`グルチャゲージは${Math.round(state.groupChat)}/100。友だちを呼ぶには10必要。`));
   const actions = supportMenu().map(x=>({label:x.label, disabled:low, onClick:()=>{
@@ -334,6 +346,7 @@ function transformToGoddess(){
 
 const GODDESS_FX = 'assets/effects/amy/goddess/';
 function setGoddessActions(){
+  actionsFn = setGoddessActions;
   setActions([
     {label:tx('Name the Pattern','パターンに名前をつける'), onClick:()=>amyAttack({name:tx('Name the Pattern','パターンに名前をつける'),damage:26,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_01_name_the_pattern.png'})},
     {label:tx('Block and Delete','ブロックして削除'), onClick:()=>amyAttack({name:tx('Block and Delete','ブロックして削除'),damage:30,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_06_block_and_delete.png'})},
@@ -525,6 +538,7 @@ function escapeBattle(){
 }
 
 function setGreenActions(){
+  actionsFn = setGreenActions;
   const b=state.battle;
   setActions([
     {label:tx('Try Boundary Slash','境界線スラッシュを試す'), onClick:()=>greenAttack(4)},

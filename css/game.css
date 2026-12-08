@@ -939,3 +939,20 @@ body.reduced-motion .bigmove .bm-panel, body.reduced-motion .bigmove .bm-name{an
   -webkit-mask-image:linear-gradient(to bottom,#000 80%,transparent);mask-image:linear-gradient(to bottom,#000 80%,transparent)}
 .vn-scene-sprite.framed .vn-scene-sprite-img{position:absolute;max-width:none;max-height:none;object-fit:fill}
 @media (max-width:820px){ .vn-scene-sprite.framed{height:min(46vh,420px);width:100vw} }
+
+/* closed venues: hours shown right on the pin (hover titles never show on phones) */
+.map-pin .pin-hours{display:block;font-size:.78em;font-weight:600;opacity:.92;line-height:1.2}
+.map-pin.pin-closed .pin-label{background:linear-gradient(135deg,#5a4d5c,#3d3340);border-color:#8f8193}
+.studio-grid button{display:flex;flex-direction:column;gap:4px}
+.studio-cap{display:block;font-size:11px;line-height:1.25;color:#f6dff0;text-align:center;white-space:normal}
+.studio-cap small{display:block;color:#c9a6cf;font-size:10px}
+/* phones: the shutter sits in the corner, not on top of Amy's legs */
+@media (max-width:820px){ .studio-snap{left:auto;right:14px;bottom:14px;transform:none;width:56px;height:56px;font-size:22px} .studio-snap:active{transform:scale(.92)} }
+/* keyboard players can always see where they are (mouse/touch clicks don't show it) */
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-visible, input:focus-visible{outline:3px solid #ffd2ec;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,79,154,.35)}
+/* small phones: the HUD used to side-scroll behind a fade, hiding Language/Sound/Motion.
+   Keep the logo, drop the title text, and let the chips wrap so every control is on screen. */
+@media (max-width:480px){
+  .top-bar .brand h1, .top-bar .brand small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .top-bar .hud{flex-wrap:wrap;overflow:visible;-webkit-mask:none;mask:none;justify-content:flex-end;row-gap:4px;width:auto}
+}
