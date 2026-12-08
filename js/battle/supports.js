@@ -10,16 +10,17 @@ const SUPPORT_MOVES = {
   chloe: ['Receipts', '証拠提出'], mia: ['Soft Reset', 'ソフトリセット']
 };
 const friendArt = id => renderedArt(id) || `assets/sprites/clean/fullbody/${id}.png`;
+const friendCutin = id => renderedArt(id, 'cutin') || `assets/sprites/clean/fullbody/${id}.png`;   // tight crop for the banner
 // Summon cut-in -> friend appears with the blue aura -> move cut-in -> the hit.
 // Against The Algorithm the connection glitches: the friend flickers in RGB static, and
 // sometimes the summon fails to send entirely (onFail).
 function summonSequence(id, friend, move, line, hit, {glitch=false, onFail=null}={}){
   const name = state.lang==='ja' ? friend.jaName : friend.name;
-  playSupportCutin({name, art: friendArt(id), title: glitch ? tx('Connecting… ⚠','接続中… ⚠') : tx('Support Summon','サポート召喚'), glitch}, ()=>{
+  playSupportCutin({name, art: friendCutin(id), title: glitch ? tx('Connecting… ⚠','接続中… ⚠') : tx('Support Summon','サポート召喚'), glitch}, ()=>{
     stage3d.summon(friendArt(id), glitch ? '#b04dff' : '#4aa8ff', onFail ? 2.2 : 5.2, {glitch});
     if(onFail) return setTimeout(onFail, 1500);
     setTimeout(()=>{
-      playSupportCutin({name, art: friendArt(id), title: move, line, glitch}, ()=>{
+      playSupportCutin({name, art: friendCutin(id), title: move, line, glitch}, ()=>{
         stage3d.summonStrike();
         setTimeout(hit, 260);
       });

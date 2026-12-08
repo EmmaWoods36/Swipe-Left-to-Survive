@@ -3,14 +3,17 @@
 // stays short). They replace a character's art ONLY when approved, or when previewed with
 //   ?sprites=amy,min        or   ?sprites=all
 // Otherwise the original sprites are used. Raw atlases: assets/3d/atlases/.
+// Approved by Amber (Dec 8): every character with an atlas. 'cutin' = the stance cropped tight
+// to the figure, for cut-in banners (the full pose canvases have too much empty space there).
 export const POSES = ['idle_front', 'stance', 'side', 'back', 'punch', 'kick', 'guard', 'dodge', 'hit', 'defeat', 'victory', 'special'];
 
 export const RENDERED_SPRITES = {
-  amy:   {status: 'review', dir: 'assets/3d/sprites/amy/'},
-  min:   {status: 'review', dir: 'assets/3d/sprites/min/'},
-  chloe: {status: 'review', dir: 'assets/3d/sprites/chloe/'},
-  mia:   {status: 'review', dir: 'assets/3d/sprites/mia/'}
-  // jade, malik: atlases still generating
+  amy:   {status: 'approved', dir: 'assets/3d/sprites/amy/'},
+  min:   {status: 'approved', dir: 'assets/3d/sprites/min/'},
+  chloe: {status: 'approved', dir: 'assets/3d/sprites/chloe/'},
+  mia:   {status: 'approved', dir: 'assets/3d/sprites/mia/'},
+  malik: {status: 'approved', dir: 'assets/3d/sprites/malik/'},
+  jade:  {status: 'approved', dir: 'assets/3d/sprites/jade/'}
 };
 
 // Amy's existing move/pose names → the matching rendered pose

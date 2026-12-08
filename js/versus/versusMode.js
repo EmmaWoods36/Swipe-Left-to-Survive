@@ -174,8 +174,8 @@ export function startVersus(id1, id2, events = true, cpu = 1){
   log(`${fname(f1)} ${L('vs', '対')} ${fname(f2)} · CPU ${L(lv.en, lv.ja)}`);
   setActions([]);
   playVsIntro({playerName: fname(f1), enemyName: fname(f2), enemySub: f2.className ? L(f2.className, f2.jaClassName) : (f2.group === 'red' ? 'Red Flag' : f2.group === 'friend' ? L('Bestie', '親友') : L('Green Flag', 'グリーンフラッグ')),
-    playerImg: fighterArt(f1), playerArt: f1.group === 'red' ? `assets/sprites/clean/talk/${f1.id}.png` : fighterArt(f1),
-    enemyImg: fighterArt(f2), enemyArt: f2.group === 'red' ? `assets/sprites/clean/talk/${f2.id}.png` : fighterArt(f2),
+    playerImg: fighterArt(f1), playerArt: f1.group === 'red' ? `assets/sprites/clean/talk/${f1.id}.png` : (!f1.base && renderedArt(f1.id, 'cutin')) || fighterArt(f1),
+    enemyImg: fighterArt(f2), enemyArt: f2.group === 'red' ? `assets/sprites/clean/talk/${f2.id}.png` : (!f2.base && renderedArt(f2.id, 'cutin')) || fighterArt(f2),
     enemyColor: f2.color || '#ff3f6c'}, () => playerTurn());
 }
 
