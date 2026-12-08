@@ -258,7 +258,7 @@ function showMatch(id){
   ov.innerHTML = `<div class="ll-match-buzz">📳 ${tx('Bzzt! You have a new match!','ブブッ！新しいマッチです！')}</div>
     <h2>${tx('It’s a Match!','マッチしました！')}</h2>
     <p>${tx(`You and ${esc(nameOf(id))} liked each other.`,`${esc(nameOf(id))}とお互いにいいねしました。`)}</p>
-    <div class="ll-match-pics"><div class="ll-circle"><img src="assets/sprites/clean/fullbody/amy.png" alt=""></div><div class="ll-heart">♥</div><div class="ll-circle"><img src="${photoOf(id)}" alt=""></div></div>
+    <div class="ll-match-pics"><div class="ll-circle me"><img src="assets/characters/main/amy_headshot.png" alt=""></div><div class="ll-heart">♥</div><div class="ll-circle"><img src="${photoOf(id)}" alt=""></div></div>
     <div class="ll-bubble">${esc(fill(L(LOVELOOP_PROFILES[id].opener)))}</div>
     <button class="ll-go" id="llDateNow">📅 ${tx('Ask them out','デートに誘う')}</button>
     <button class="ll-ghost" id="llKeep">${tx('Keep swiping','スワイプを続ける')}</button>`;

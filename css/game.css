@@ -802,3 +802,4 @@ body.stage3d .fighter-row{visibility:hidden}
 .toxic-over.boss-algorithm .to-title{color:#5ad1ff;text-shadow:3px 0 #ff3fa8,-3px 0 #5ad1ff}
 .toxic-over.boss-pattern .to-title{color:#ff5a8a;text-shadow:0 0 24px rgba(255,60,120,.7)}
 @keyframes toArt{from{transform:scale(1.15);filter:blur(6px) brightness(.4)}to{transform:none;filter:none}}
+.ll-circle.me img{height:100%;object-fit:cover;object-position:50% 30%;transform:scale(1.15)}
