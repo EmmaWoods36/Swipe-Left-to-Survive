@@ -31,7 +31,36 @@ const NAMED = [
   ['{N} kept the receipts. Just not the good ones.', '{N}は証拠を取っておいた。都合のいいものだけ。']
 ];
 
-export function playToxicGameOver({enemyName = '', reason = 'hp'} = {}, onWake){
+// Losing to a boss gets its own ending (with an optional illustration Amber can drop in).
+const BOSS = {
+  algorithm: {
+    img: 'assets/gameover/algorithm_loss.png',
+    title: ['STUCK IN THE LOOP', 'ループから抜け出せない'],
+    sub: ['The Algorithm owns your attention.', 'アルゴリズムがあなたの注意を支配している。'],
+    lines: [
+      ['You deleted LoveLoop.', 'LoveLoopを削除した。'],
+      ['Two days later, you downloaded it again.', '二日後、また入れ直した。'],
+      ['Just to check. Just for a minute.', 'ちょっと見るだけ。一分だけ。'],
+      ['It was 3 A.M. You were still swiping.', '午前3時。まだスワイプしていた。'],
+      ['The Algorithm knew you’d come back. It always knows.', 'アルゴリズムは戻ってくると知っていた。いつだって知っている。']
+    ]
+  },
+  pattern: {
+    img: 'assets/gameover/pattern_loss.png',
+    title: ['SAME STORY', 'いつもの物語'],
+    sub: ['The Pattern won.', 'パターンの勝ち。'],
+    lines: [
+      ['Different face. Same story.', '顔は違う。話は同じ。'],
+      ['You kept choosing what felt familiar, and calling it love.', '慣れた痛みを選び続けて、それを愛と呼んだ。'],
+      ['You didn’t believe you deserved better, so you never looked for it.', 'もっといい扱いを受けていいと信じられなかったから、探しもしなかった。'],
+      ['The Pattern never had to chase you.', 'パターンは追いかける必要もなかった。'],
+      ['You kept walking back to it.', 'あなたが自分から戻っていったから。']
+    ]
+  }
+};
+
+export function playToxicGameOver({enemyName = '', enemyId = '', reason = 'hp'} = {}, onWake){
+  if(BOSS[enemyId]) return playBossGameOver(BOSS[enemyId], enemyId, onWake);
   const stage = document.getElementById('stage');
   if(!stage){ onWake && onWake(); return; }
   try{ AudioManager.playSceneMusic('defeat'); }catch(e){}
@@ -68,4 +97,31 @@ export function playToxicGameOver({enemyName = '', reason = 'hp'} = {}, onWake){
   };
   root.addEventListener('click', () => { if(done) return; clearTimeout(timer); clearInterval(typing); next(); });
   setTimeout(next, 1500);
+}
+
+function playBossGameOver(cfg, id, onWake){
+  const stage = document.getElementById('stage');
+  if(!stage){ onWake && onWake(); return; }
+  try{ AudioManager.playSceneMusic('defeat'); }catch(e){}
+  const root = document.createElement('div');
+  root.className = `toxic-over boss-${id}`;
+  root.innerHTML = `<div class="to-art"><img src="${cfg.img}" alt="" onerror="this.parentNode.classList.add('none')"><div class="to-fallback">${id === 'algorithm' ? '📱⛓️' : '🔁💔'}</div></div>
+    <div class="to-title">${L(...cfg.title)}</div><div class="to-sub">${L(...cfg.sub)}</div><div class="to-line"></div><div class="to-wake"></div>`;
+  stage.append(root);
+  const lineEl = root.querySelector('.to-line'), wake = root.querySelector('.to-wake');
+  let i = -1, timer = 0, typing = 0, done = false;
+  const type = text => new Promise(res => { let n = 0; lineEl.textContent = ''; clearInterval(typing);
+    typing = setInterval(() => { n++; lineEl.textContent = text.slice(0, n); if(n >= text.length){ clearInterval(typing); res(); } }, 42); });
+  const finish = () => {
+    if(done) return; done = true; clearTimeout(timer); clearInterval(typing);
+    lineEl.textContent = ''; root.classList.add('waking');
+    wake.textContent = L('WAKE UP.', '起きて。');
+    try{ AudioManager.playSfx('damage'); }catch(e){}
+    setTimeout(() => { wake.textContent = L('WAKE UP, AMY.', '起きて、エイミー。'); root.classList.add('waking2'); }, 1100);
+    setTimeout(() => root.classList.add('flash'), 2200);
+    setTimeout(() => { root.remove(); onWake && onWake(); }, 2900);
+  };
+  const next = async () => { if(done) return; i++; if(i >= cfg.lines.length) return finish(); root.classList.toggle('glitch', id === 'algorithm' && Math.random() < .5); await type(L(...cfg.lines[i])); timer = setTimeout(next, 1350); };
+  root.addEventListener('click', () => { if(done) return; clearTimeout(timer); clearInterval(typing); next(); });
+  setTimeout(next, 1800);
 }

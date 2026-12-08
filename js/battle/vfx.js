@@ -359,6 +359,6 @@ export function showLifeNotification({icon, app, text, hl = '', tone = 'wild'}, 
   stage && stage.animate([{transform: 'rotate(0)'}, {transform: 'rotate(-1.2deg) translate(-8px,4px)'}, {transform: 'rotate(1deg) translate(8px,-4px)'}, {transform: 'rotate(0)'}], {duration: 420, easing: 'ease-out'});
   try{ AudioManager.playSfx('notification'); setTimeout(() => AudioManager.playSfx('damage'), 120); }catch(e){}
   screenShake();
-  setTimeout(() => b.classList.add('out'), 2400);
-  setTimeout(() => { b.remove(); done && done(); }, 2750);
+  setTimeout(() => b.classList.add('out'), 2000);
+  setTimeout(() => { b.remove(); done && done(); }, 2350);
 }

@@ -6,6 +6,7 @@ import {startNextBattle,configureBattleRoutes,startGreenFlagBattle,startBattle} 
 import {showCloset,showBoutique,showFittingRoom,configureCloset} from './closet/closetEngine.js';
 import {showDateFitStudio,configurePhoto} from './photo/dateFitStudio.js';
 import {AudioManager} from './audioManager.js';
+import {openLoveLoop,configureLoveLoop,maybeNag} from './loveloop/loveLoopApp.js';
 
 function guardStoryWorld(action){
   return (...args) => {
@@ -15,7 +16,7 @@ function guardStoryWorld(action){
 }
 
 function routes(){
-  const worldMap = () => showMap({goBattle:startNextBattle, showCloset, showPhoto:showDateFitStudio, startBattle, showBoutique});
+  const worldMap = () => showMap({goBattle:openLoveLoop, showCloset, showPhoto:showDateFitStudio, startBattle, showBoutique});
   return {
     startGame: startOpening,
     continueGame: () => {
@@ -27,7 +28,7 @@ function routes(){
     showCloset: guardStoryWorld(showCloset),
     showBoutique: guardStoryWorld(showBoutique),
     showPhoto: guardStoryWorld(showDateFitStudio),
-    goBattle: startNextBattle,
+    goBattle: () => openLoveLoop(),
     startGreenFlagBattle,
     startBattle
   };
@@ -68,15 +69,18 @@ function boot(){
   document.addEventListener('keydown', _resumeAudio);
   const r = routes();
   configureScreens(r);
-  configureBattleRoutes({goBattle:startNextBattle, showCloset:r.showCloset, showPhoto:r.showPhoto});
-  configureCloset({showMap:r.showMap, showPhoto:r.showPhoto, showApartment:()=>showApartmentMenu({goBattle:startNextBattle, showCloset:r.showCloset, showPhoto:r.showPhoto}), showMall:()=>showMallMenu({goBattle:startNextBattle, showCloset:r.showCloset, showPhoto:r.showPhoto, showBoutique:r.showBoutique})});
+  configureBattleRoutes({goBattle:openLoveLoop, showCloset:r.showCloset, showPhoto:r.showPhoto});
+  configureCloset({showMap:r.showMap, showPhoto:r.showPhoto, showApartment:()=>showApartmentMenu({goBattle:openLoveLoop, showCloset:r.showCloset, showPhoto:r.showPhoto}), showMall:()=>showMallMenu({goBattle:openLoveLoop, showCloset:r.showCloset, showPhoto:r.showPhoto, showBoutique:r.showBoutique})});
   configurePhoto({showMap:r.showMap, showCloset:r.showCloset});
+  configureLoveLoop({showMap:r.showMap, showApartment:()=>showApartmentMenu({goBattle:openLoveLoop, showCloset:r.showCloset, showPhoto:r.showPhoto})});
   if(hasSaveData()) loadGame();
   startPassiveClock();
   // Refresh HUD when clock ticks passively
   window.addEventListener('slts:clockTick', () => {
     if(state.screen !== 'title' && state.screen !== 'splash') renderHud();
+    maybeNag();   // LoveLoop pesters you while you live your life
   });
+  window.addEventListener('slts:mapShown', () => setTimeout(() => maybeNag(), 1400));
   // When day/night period changes, refresh current screen for backgrounds/availability
   window.addEventListener('slts:periodChanged', () => {
     if(state.screen === 'map') routes().showMap();
@@ -94,8 +98,9 @@ window.addEventListener('slts:languageChanged', () => {
   else if(state.screen === 'fittingRoom') showFittingRoom();
   else if(state.screen === 'title') showTitle(routes());
   else if(state.screen === 'map') routes().showMap();
-  else if(state.screen === 'apartment') showApartmentMenu({goBattle:startNextBattle, showCloset:routes().showCloset, showPhoto:routes().showPhoto});
-  else if(state.screen === 'mall') showMallMenu({goBattle:startNextBattle, showCloset:routes().showCloset, showPhoto:routes().showPhoto, showBoutique:routes().showBoutique});
+  else if(state.screen === 'loveloop') openLoveLoop();
+  else if(state.screen === 'apartment') showApartmentMenu({goBattle:openLoveLoop, showCloset:routes().showCloset, showPhoto:routes().showPhoto});
+  else if(state.screen === 'mall') showMallMenu({goBattle:openLoveLoop, showCloset:routes().showCloset, showPhoto:routes().showPhoto, showBoutique:routes().showBoutique});
 });
 
 window.SLTS_V2 = {state, boot, startOpening, startNextBattle, showCloset, showDateFitStudio};

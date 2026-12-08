@@ -139,6 +139,7 @@ export function showMap(options={}){
   const {goBattle,showCloset,showPhoto,startBattle,showBoutique} = {...worldRoutes,...Object.fromEntries(Object.entries(options).filter(([,v])=>v!==undefined))};
   state.screen = 'map';
   clearStage();
+  window.dispatchEvent(new CustomEvent('slts:mapShown'));
   // Use clockMinutes for authoritative time → derive daypart for background
   const mapDaypart = getDaypartFromClock(state.clockMinutes);
   const mapBg = getLocationBg('cityMap', mapDaypart) || 'assets/backgrounds/bg_city_map_day.png';
@@ -303,11 +304,22 @@ export function showApartmentMenu({goBattle, showCloset, showPhoto}={}){
          {label:tx('Back to Map','マップへ戻る'), onClick:() => showMap({goBattle, showCloset, showPhoto})}]);
       return;
     }
+    // After The Algorithm is beaten, going to sleep is when The Pattern comes for her.
+    if(state.defeated.has('algorithm') && !state.defeated.has('pattern') && worldRoutes.startBattle){
+      return worldRoutes.startBattle('pattern');
+    }
+    // LoveLoop won't let you sleep without a date if one was possible (LoveLoop Gold skips this).
+    import('./loveloop/loveLoopApp.js').then(({sleepGate}) => {
+      if(!sleepGate()) return;
+      doSleep();
+    });
+  }, 'primary'));
+  function doSleep(){
     sleepUntilMorning();
     renderHud();
     showMessage(tx('Slept','寝た'), tx(`Amy slept through the night. Day ${state.day}, ${formatClockTime()}.\nHP restored. Stamina restored. Peace +20.`, `エイミーは一晩寝た。Day ${state.day}、${formatClockTime()}。\nHP全回復。スタミナ全回復。ピース+20。`),
       [{label:tx('Back to Map','マップへ戻る'), className:'primary', onClick:() => showMap({goBattle, showCloset, showPhoto})}]);
-  }, 'primary'));
+  }
   g.append(button(tx('Back to Map','マップへ戻る'), () => showMap({goBattle, showCloset, showPhoto})));
   renderHud();
 }

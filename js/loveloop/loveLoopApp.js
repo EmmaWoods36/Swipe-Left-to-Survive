@@ -1,0 +1,397 @@
+// LoveLoop: the dating app at the heart of story mode.
+//
+// - Discover: read detailed profiles, swipe left (pass) or right (like).
+//   Everyone on LoveLoop is a red flag, but their profiles never say so.
+// - 3 likes a day (LoveLoop Gold, a promo-code cheat, makes it unlimited).
+//   Every like is a match: "It's a Match!" buzzes in.
+// - Matches: a match is not a date. Pick who to go on a date with; the date
+//   turns into the battle.
+// - "Let Amy Swipe": she thumbs through profiles herself until she lands on
+//   someone she'd actually swipe right on.
+// - When everyone has been swiped on: "There's no one new around you."
+//   Once Evan (the last match) is beaten, the only option left is to delete
+//   the app: that's The Algorithm.
+// - LoveLoop nags you to open it, and won't let you go to bed without a date
+//   if one was possible (unless you have LoveLoop Gold).
+import {state, advanceGameMinutes, TIME_COSTS, isDayZeroSleepLocked, formatClockTime, autosave} from '../state.js';
+import {tx} from '../localization.js';
+import {clearStage, renderHud} from '../screens.js';
+import {setBackground} from '../assets.js';
+import {AudioManager} from '../audioManager.js';
+import {RED_FLAGS, STORY_ORDER, GIRL_RED_FLAGS} from '../../data/redFlags.js';
+import {LOVELOOP_PROFILES, LL_NAGS, LL_DATE_NAGS} from '../../data/loveLoopProfiles.js';
+import {HEIGHTS_CM} from '../../data/characterHeights.js';
+import {getLocationBg} from '../../data/locations.js';
+
+const L = p => Array.isArray(p) ? (state.lang === 'ja' ? (p[1] ?? p[0]) : p[0]) : (p ?? '');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fill = s => s.replace(/\{N\}/g, state.playerName || 'Amy');
+export const DAILY_LIKES = 3;
+const LAST = 'normal_fake';   // Evan, the guy who seems normal, only shows up once everyone else is done
+const PHOTO_SPOTS = {preference:'restaurant', house_date:'apartment', demon:'bar', broke_dreamer:'bar', millionaire:'restaurant', body_bag:'park', dark_humor:'bar', old_young:'beach', lucien_reservation_mirage:'restaurant', roman_industry_mystery:'bar', nico_boundary_pusher:'beach', blake_disruptor:'beachsideCafe', julian_softboi_savior:'beachsideCafe', love_bomber:'park', normal_fake:'park', ivy_mercer:'library', simone_brooks:'beachsideCafe', camila_reyes:'beach'};
+
+let routes = {};
+export function configureLoveLoop(r){ routes = r || {}; }
+
+// ---------- state ----------
+export function ll(){
+  if(!state.ll) state.ll = {day: state.day, likes: 0, passed: [], matches: [], datedDay: -1, gold: false, dnd: false};
+  const s = state.ll;
+  if(s.day !== state.day){ s.day = state.day; s.likes = 0; s.passed = []; }
+  s.matches = (s.matches || []).filter(id => !state.defeated.has(id));
+  return s;
+}
+function storyIds(){
+  const order = STORY_ORDER.slice();
+  if(state.preference === 'guys_and_girls') order.splice(3, 0, ...GIRL_RED_FLAGS);
+  return order.filter(id => LOVELOOP_PROFILES[id]);
+}
+// Everyone still on the app you haven't matched with or beaten
+function pool(){
+  const s = ll();
+  const ids = storyIds().filter(id => !state.defeated.has(id) && !s.matches.includes(id));
+  const others = ids.filter(id => id !== LAST);
+  return others.length || s.matches.some(id => id !== LAST) ? others : ids;
+}
+export function deck(){ const s = ll(); return pool().filter(id => !s.passed.includes(id)); }
+export function likesLeft(){ const s = ll(); return s.gold ? Infinity : Math.max(0, DAILY_LIKES - s.likes); }
+export function pendingMatches(){ return ll().matches.slice(); }
+export function datedToday(){ return ll().datedDay === state.day; }
+// A date is still possible today if you have a match waiting, or can still like someone
+export function dateStillPossible(){ return pendingMatches().length > 0 || (likesLeft() > 0 && deck().length > 0); }
+const allDone = () => !storyIds().some(id => !state.defeated.has(id));
+
+const nameOf = id => L(LOVELOOP_PROFILES[id]?.name) || RED_FLAGS[id]?.name || id;
+const photoOf = id => `assets/sprites/clean/talk/${id}.png`;
+const bgOf = id => getLocationBg(PHOTO_SPOTS[id] || 'park', 'day') || getLocationBg(PHOTO_SPOTS[id] || 'park', 'night') || '';
+function heightStr(id){
+  const cm = HEIGHTS_CM[id]; if(!cm) return '';
+  if(state.lang === 'ja') return `${cm}cm`;
+  const inch = Math.round(cm / 2.54); return `${Math.floor(inch / 12)}'${inch % 12}"`;
+}
+
+// ---------- app shell ----------
+let preloaded = false;
+function preload(){
+  if(preloaded) return; preloaded = true;
+  storyIds().forEach(id => { new Image().src = photoOf(id); const bg = bgOf(id); if(bg) new Image().src = bg; });
+}
+let tab = 'discover', root = null, onClose = null;
+
+export function openLoveLoop(opts = {}){
+  // Day 0: the 2 A.M. Summoner is the prologue, not a LoveLoop match.
+  if(isDayZeroSleepLocked()) return import('../battle/battleEngine.js').then(m => m.startBattle('two_am'));
+  onClose = opts.onClose || onClose || routes.showApartment || routes.showMap;
+  tab = opts.tab || 'discover';
+  state.screen = 'loveloop';
+  preload();
+  clearStage(); setBackground('loveLoop'); renderHud();
+  const layer = document.getElementById('screenLayer');
+  layer.innerHTML = `<div class="ll-wrap"><div class="ll-phone" id="llPhone">
+    <header class="ll-top"><button class="ll-x" id="llClose" aria-label="Close">‹</button><div class="ll-logo">Love<b>Loop</b></div><button class="ll-gear" id="llGear" aria-label="Settings">⚙</button></header>
+    <nav class="ll-tabs"><button data-t="discover">${tx('Discover','さがす')}</button><button data-t="matches">${tx('Matches','マッチ')}<i id="llBadge"></i></button></nav>
+    <div class="ll-body" id="llBody"></div>
+  </div></div>`;
+  root = document.getElementById('llPhone');
+  root.querySelector('#llClose').onclick = closeApp;
+  root.querySelector('#llGear').onclick = showSettings;
+  root.querySelectorAll('.ll-tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
+  render();
+}
+function closeApp(){ autosave(); (onClose || routes.showMap)?.(); }
+
+function render(){
+  if(!root) return;
+  root.querySelectorAll('.ll-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  const n = pendingMatches().length, badge = root.querySelector('#llBadge');
+  badge.textContent = n || ''; badge.style.display = n ? '' : 'none';
+  if(tab === 'matches') renderMatches(); else renderDiscover();
+}
+const body = () => root.querySelector('#llBody');
+
+// ---------- Discover ----------
+function likesChip(){
+  const left = likesLeft();
+  return left === Infinity ? `<span class="ll-likes gold">♾ ${tx('LoveLoop Gold','LoveLoop Gold')}</span>`
+    : `<span class="ll-likes">${'♥'.repeat(left)}${'♡'.repeat(DAILY_LIKES - left)} ${tx(`${left} like${left===1?'':'s'} left today`,`今日のいいね 残り${left}`)}</span>`;
+}
+
+function renderDiscover(){
+  const d = deck(), b = body();
+  if(!d.length) return renderEmpty();
+  const id = d[0];
+  b.innerHTML = `<div class="ll-status">${likesChip()}<button class="ll-auto" id="llAuto">👍 ${tx('Let Amy swipe','エイミーに任せる')}</button></div>
+    <div class="ll-stack"><article class="ll-card" id="llCard">${profileHtml(id)}</article></div>
+    <div class="ll-actions"><button class="ll-no" id="llNo" aria-label="Pass">✕</button><button class="ll-yes" id="llYes" aria-label="Like">♥</button></div>`;
+  b.querySelector('#llNo').onclick = () => swipe(id, false);
+  b.querySelector('#llYes').onclick = () => swipe(id, true);
+  b.querySelector('#llAuto').onclick = autoSwipe;
+  if(likesLeft() <= 0){ b.querySelector('#llYes').classList.add('dim'); b.querySelector('#llAuto').classList.add('dim'); }
+  enableDrag(b.querySelector('#llCard'), id);
+}
+
+function profileHtml(id){
+  const p = LOVELOOP_PROFILES[id];
+  const prompts = p.prompts.map(([q, a]) => `<div class="ll-prompt"><small>${esc(L(q))}</small><p>${esc(fill(L(a)))}</p></div>`).join('');
+  const tags = p.tags.map(t => `<span>${esc(L(t))}</span>`).join('');
+  return `<div class="ll-photo" style="background-image:url('${bgOf(id)}')"><img src="${photoOf(id)}" alt="" draggable="false">
+      <div class="ll-stamp like">${tx('LIKE','いいね')}</div><div class="ll-stamp nope">${tx('NOPE','ナシ')}</div>
+      <div class="ll-name"><b>${esc(L(p.name))}</b> <span>${p.age}</span><small>💼 ${esc(L(p.job))}</small><small>📍 ${tx(`${p.miles} miles away`,`${Math.round(p.miles*1.6)}km先`)} · 📏 ${heightStr(id)}</small></div>
+      <div class="ll-more">${tx('scroll to read','スクロールして読む')} ⌄</div></div>
+    <div class="ll-info">
+      <p class="ll-bio">${esc(fill(L(p.bio)))}</p>
+      <div class="ll-looking">${tx('Looking for','探しているもの')}: <b>${esc(L(p.looking))}</b></div>
+      ${prompts}
+      <div class="ll-tags">${tags}</div>
+      <div class="ll-report">${tx('Report · Block','通報・ブロック')}</div>
+    </div>`;
+}
+
+function renderEmpty(){
+  const b = body(), s = ll();
+  if(allDone() || (pool().length === 0 && state.defeated.has(LAST))){
+    // Nobody left. The only move left is to delete the app: The Algorithm.
+    const gone = state.defeated.has('algorithm');
+    b.innerHTML = `<div class="ll-empty"><div class="ll-radar"><span>📡</span></div>
+      <h3>${gone ? tx('LoveLoop was deleted.','LoveLoopは削除された。') : tx('There’s no one new around you.','近くに新しい人はいません。')}</h3>
+      <p>${gone ? tx('…and yet, here it is again. You re-downloaded it. The cycle continues.','…なのに、またここにある。入れ直したんだ。サイクルは続く。') : tx('Try expanding your distance, or check back later. New people join every day! 💘','距離を広げるか、あとでまた見てみて。毎日新しい人が登録してるよ！💘')}</p>
+      ${gone ? '' : `<button class="ll-delete" id="llDel">🗑 ${tx('Delete LoveLoop','LoveLoopを削除する')}</button>`}</div>`;
+    const del = b.querySelector('#llDel');
+    if(del) del.onclick = () => { import('../battle/battleEngine.js').then(m => m.startBattle('algorithm')); };
+    return;
+  }
+  const hasMatches = pendingMatches().length > 0;
+  b.innerHTML = `<div class="ll-empty"><div class="ll-radar"><span>💘</span></div>
+    <h3>${tx('You’ve seen everyone in your area.','近くの人はすべて見ました。')}</h3>
+    <p>${tx('Check back tomorrow, new people join every day!','明日また来てね。毎日新しい人が登録してるよ！')}</p>
+    ${hasMatches ? `<button class="ll-go" id="llToMatches">💬 ${tx('See your matches','マッチを見る')}</button>` : ''}</div>`;
+  const m = b.querySelector('#llToMatches'); if(m) m.onclick = () => { tab = 'matches'; render(); };
+}
+
+function outOfLikes(){
+  const b = body();
+  const sheet = document.createElement('div'); sheet.className = 'll-sheet';
+  sheet.innerHTML = `<div class="ll-sheet-card"><div class="ll-big">💔</div><h3>${tx('You’re out of likes!','いいねがなくなりました！')}</h3>
+    <p>${tx('Your likes reset tomorrow. Can’t wait? Upgrade to <b>LoveLoop Gold</b> for unlimited likes, see who likes you, and more! (Promo codes accepted in Settings.)','いいねは明日リセットされます。待てない？<b>LoveLoop Gold</b>にアップグレードすれば、いいね無制限、あなたにいいねした人も見られる！（プロモコードは設定から）')}</p>
+    <button class="ll-go" id="llOk">${tx('Maybe later','あとで')}</button></div>`;
+  b.append(sheet); sheet.querySelector('#llOk').onclick = () => sheet.remove();
+  buzz();
+}
+
+function swipe(id, like){
+  if(like && likesLeft() <= 0) return outOfLikes();
+  const card = body().querySelector('#llCard');
+  const s = ll();
+  if(like){ s.likes++; if(!s.matches.includes(id)) s.matches.push(id); }
+  else if(!s.passed.includes(id)) s.passed.push(id);
+  try{ AudioManager.playSfx(like ? 'notification' : 'click'); }catch(e){}
+  if(card){ card.classList.add(like ? 'fly-right' : 'fly-left'); card.querySelector(`.ll-stamp.${like ? 'like' : 'nope'}`).style.opacity = 1; }
+  autosave();
+  setTimeout(() => like ? showMatch(id) : render(), 380);
+}
+
+function enableDrag(card, id){
+  const photo = card.querySelector('.ll-photo');
+  let x0 = null, y0 = 0, dx = 0, dragging = false;
+  photo.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; dx = 0; dragging = false; });
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  function move(e){
+    if(x0 == null || !card.isConnected) return;
+    dx = e.clientX - x0;
+    if(!dragging && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(e.clientY - y0)){ dragging = true; photo.setPointerCapture?.(e.pointerId); }
+    if(!dragging) return;
+    card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    card.querySelector('.ll-stamp.like').style.opacity = Math.max(0, dx / 110);
+    card.querySelector('.ll-stamp.nope').style.opacity = Math.max(0, -dx / 110);
+  }
+  function up(){
+    if(x0 == null) return; x0 = null;
+    if(!card.isConnected){ window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); return; }
+    if(dragging && Math.abs(dx) > 100){ window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); card.style.transform = ''; return swipe(id, dx > 0); }
+    card.style.transition = 'transform .25s'; card.style.transform = '';
+    card.querySelectorAll('.ll-stamp').forEach(s => s.style.opacity = 0);
+    setTimeout(() => card.style.transition = '', 260);
+  }
+}
+
+// Amy thumbs through profiles until she lands on someone she'd swipe right on
+function autoSwipe(){
+  if(likesLeft() <= 0) return outOfLikes();
+  const d = deck(); if(!d.length) return;
+  const target = d[0];
+  const blur = storyIds().filter(id => id !== target).sort(() => Math.random() - .5).slice(0, 5);
+  const b = body();
+  const ov = document.createElement('div'); ov.className = 'll-auto-ov';
+  ov.innerHTML = `<div class="ll-auto-label">👍 ${tx('Amy is swiping…','エイミーがスワイプ中…')}</div><div class="ll-auto-stack"></div>`;
+  b.append(ov);
+  const stack = ov.querySelector('.ll-auto-stack');
+  const seq = [...blur, target];
+  let i = 0;
+  const step = () => {
+    const id = seq[i], last = i === seq.length - 1;
+    const c = document.createElement('div'); c.className = 'll-mini';
+    c.innerHTML = `<div class="ll-mini-photo" style="background-image:url('${bgOf(id)}')"><img src="${photoOf(id)}" alt=""></div><b>${esc(nameOf(id))}, ${LOVELOOP_PROFILES[id].age}</b><div class="ll-stamp ${last ? 'like' : 'nope'}">${last ? tx('LIKE','いいね') : tx('NOPE','ナシ')}</div>`;
+    stack.append(c);
+    const wait = last ? 900 : Math.max(170, 420 - i * 60);
+    setTimeout(() => { c.querySelector('.ll-stamp').style.opacity = 1; try{ AudioManager.playSfx('click'); }catch(e){} }, wait * .45);
+    setTimeout(() => {
+      c.classList.add(last ? 'fly-right' : 'fly-left');
+      if(last){
+        const s = ll(); s.likes++; if(!s.matches.includes(target)) s.matches.push(target); autosave();
+        setTimeout(() => { ov.remove(); showMatch(target); }, 380);
+      } else { setTimeout(() => c.remove(), 400); i++; step(); }
+    }, wait);
+  };
+  step();
+}
+
+function buzz(){
+  try{ navigator.vibrate && navigator.vibrate([90, 60, 90]); }catch(e){}
+  root?.animate([{transform:'translateX(0)'},{transform:'translateX(-6px) rotate(-.6deg)'},{transform:'translateX(6px) rotate(.6deg)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}], {duration: 380});
+}
+
+function showMatch(id){
+  render();
+  buzz();
+  try{ AudioManager.playSfx('notification'); setTimeout(() => AudioManager.playSfx('levelup'), 200); }catch(e){}
+  const ov = document.createElement('div'); ov.className = 'll-match';
+  ov.innerHTML = `<div class="ll-match-buzz">📳 ${tx('Bzzt! You have a new match!','ブブッ！新しいマッチです！')}</div>
+    <h2>${tx('It’s a Match!','マッチしました！')}</h2>
+    <p>${tx(`You and ${esc(nameOf(id))} liked each other.`,`${esc(nameOf(id))}とお互いにいいねしました。`)}</p>
+    <div class="ll-match-pics"><div class="ll-circle"><img src="assets/sprites/clean/fullbody/amy.png" alt=""></div><div class="ll-heart">♥</div><div class="ll-circle"><img src="${photoOf(id)}" alt=""></div></div>
+    <div class="ll-bubble">${esc(fill(L(LOVELOOP_PROFILES[id].opener)))}</div>
+    <button class="ll-go" id="llDateNow">📅 ${tx('Ask them out','デートに誘う')}</button>
+    <button class="ll-ghost" id="llKeep">${tx('Keep swiping','スワイプを続ける')}</button>`;
+  root.append(ov);
+  ov.querySelector('#llDateNow').onclick = () => { ov.remove(); confirmDate(id); };
+  ov.querySelector('#llKeep').onclick = () => { ov.remove(); render(); };
+  // hearts
+  for(let k = 0; k < 18; k++){
+    const h = document.createElement('i'); h.className = 'll-float'; h.textContent = ['♥','💘','💕'][k % 3];
+    h.style.left = (Math.random() * 100) + '%'; h.style.animationDelay = (Math.random() * 1.2) + 's'; h.style.fontSize = (14 + Math.random() * 22) + 'px';
+    ov.append(h);
+  }
+}
+
+// ---------- Matches ----------
+function renderMatches(){
+  const m = pendingMatches(), b = body();
+  if(!m.length){
+    b.innerHTML = `<div class="ll-empty"><div class="ll-radar"><span>💬</span></div><h3>${tx('No matches yet','まだマッチはありません')}</h3><p>${tx('Start swiping! Your perfect match could be one swipe away. 💘','スワイプしよう！運命の人はあとひとスワイプ先かも。💘')}</p><button class="ll-go" id="llToDisc">${tx('Start swiping','スワイプする')}</button></div>`;
+    b.querySelector('#llToDisc').onclick = () => { tab = 'discover'; render(); };
+    return;
+  }
+  b.innerHTML = `<div class="ll-mhead">${tx('A match isn’t a date. Pick who you’re actually meeting.','マッチ＝デートじゃない。実際に会う人を選ぼう。')}</div>` + m.map(id => `
+    <div class="ll-row"><div class="ll-circle sm"><img src="${photoOf(id)}" alt=""></div>
+      <div class="ll-row-txt"><b>${esc(nameOf(id))}</b><p>${esc(fill(L(LOVELOOP_PROFILES[id].opener)))}</p></div>
+      <button class="ll-date" data-id="${id}">📅 ${tx('Date','デート')}</button></div>`).join('');
+  b.querySelectorAll('.ll-date').forEach(x => x.onclick = () => confirmDate(x.dataset.id));
+  b.querySelectorAll('.ll-row-txt').forEach((x, i) => x.onclick = () => showProfileSheet(m[i]));
+}
+
+function showProfileSheet(id){
+  const sheet = document.createElement('div'); sheet.className = 'll-sheet scroll';
+  sheet.innerHTML = `<div class="ll-sheet-card wide"><article class="ll-card static">${profileHtml(id)}</article><button class="ll-go" id="llD">📅 ${tx('Go on a date','デートに行く')}</button><button class="ll-ghost" id="llB">${tx('Back','戻る')}</button></div>`;
+  body().append(sheet);
+  sheet.querySelector('#llB').onclick = () => sheet.remove();
+  sheet.querySelector('#llD').onclick = () => { sheet.remove(); confirmDate(id); };
+}
+
+function confirmDate(id){
+  const sheet = document.createElement('div'); sheet.className = 'll-sheet';
+  sheet.innerHTML = `<div class="ll-sheet-card"><div class="ll-circle"><img src="${photoOf(id)}" alt=""></div>
+    <h3>${tx(`Date with ${esc(nameOf(id))}?`,`${esc(nameOf(id))}とデートする？`)}</h3>
+    <p>${tx(`It’s ${formatClockTime()}. Dates take about 2 hours. Make sure your fit is cute and your boundaries are charged.`,`今は${formatClockTime()}。デートは約2時間。コーデはかわいく、境界線はフル充電で。`)}</p>
+    <button class="ll-go" id="llGoDate">💘 ${tx('Let’s go','行こう')}</button><button class="ll-ghost" id="llNot">${tx('Not yet','まだ')}</button></div>`;
+  body().append(sheet);
+  sheet.querySelector('#llNot').onclick = () => sheet.remove();
+  sheet.querySelector('#llGoDate').onclick = () => goOnDate(id);
+}
+
+function goOnDate(id){
+  const s = ll(); s.datedDay = state.day;
+  advanceGameMinutes(TIME_COSTS.longDateBattle);
+  state.screen = 'date'; autosave();
+  import('../battle/battleEngine.js').then(m => m.startBattle(id));
+}
+
+// ---------- Settings: preference + promo codes (the cheats) ----------
+function showSettings(){
+  const s = ll();
+  const sheet = document.createElement('div'); sheet.className = 'll-sheet';
+  sheet.innerHTML = `<div class="ll-sheet-card"><h3>⚙ ${tx('Settings','設定')}</h3>
+    <label class="ll-lab">${tx('Show me','表示する相手')}</label>
+    <div class="ll-seg"><button data-p="guys">${tx('Guys','男性')}</button><button data-p="guys_and_girls">${tx('Guys and girls','男性と女性')}</button></div>
+    <label class="ll-lab">${tx('Promo code','プロモコード')}</label>
+    <div class="ll-promo"><input id="llCode" autocomplete="off" placeholder="${tx('Enter code','コードを入力')}"><button id="llRedeem">${tx('Redeem','使う')}</button></div>
+    <p class="ll-promo-msg" id="llMsg">${s.gold ? '♾ ' + tx('LoveLoop Gold is active.','LoveLoop Gold 有効中。') : ''}${s.dnd ? '<br>🔕 ' + tx('Notifications are muted.','通知はミュート中。') : ''}</p>
+    <button class="ll-ghost" id="llDone">${tx('Done','完了')}</button></div>`;
+  body().append(sheet);
+  const seg = sheet.querySelectorAll('.ll-seg button');
+  const mark = () => seg.forEach(b => b.classList.toggle('on', b.dataset.p === state.preference));
+  seg.forEach(b => b.onclick = () => { state.preference = b.dataset.p; mark(); autosave(); });
+  mark();
+  sheet.querySelector('#llRedeem').onclick = async () => {
+    const {applyCheat} = await import('../routes/unlocks.js');
+    const r = applyCheat(sheet.querySelector('#llCode').value);
+    sheet.querySelector('#llMsg').innerHTML = (r.ok ? '✅ ' : '❌ ') + esc(state.lang === 'ja' && r.ja ? r.ja : r.message);
+    if(r.ok) try{ AudioManager.playSfx('levelup'); }catch(e){}
+  };
+  sheet.querySelector('#llDone').onclick = () => { sheet.remove(); render(); };
+}
+
+// ---------- Nags ----------
+let lastNag = 0;
+export function maybeNag(force = false){
+  if(isDayZeroSleepLocked() || state.battle || state.scene || state.dialogueActive || state.submenu) return;
+  if(['title','splash','loveloop','closet','boutique','fittingRoom'].includes(state.screen)) return;
+  const s = ll();
+  if(s.dnd) return;
+  const now = Date.now();
+  if(!force && now - lastNag < 70000) return;
+  const m = pendingMatches();
+  let text = null;
+  if(m.length && (!datedToday() || Math.random() < .5)){
+    const t = LL_DATE_NAGS[Math.floor(Math.random() * LL_DATE_NAGS.length)];
+    text = L(t).replace('{M}', nameOf(m[Math.floor(Math.random() * m.length)]));
+  } else if(likesLeft() > 0 && deck().length){
+    text = fill(L(LL_NAGS[Math.floor(Math.random() * LL_NAGS.length)]));
+  }
+  if(!text) return;
+  lastNag = now;
+  showPush(text);
+}
+
+export function showPush(text){
+  document.querySelectorAll('.ll-push').forEach(n => n.remove());
+  const n = document.createElement('button'); n.type = 'button'; n.className = 'll-push';
+  n.innerHTML = `<span class="ll-push-icon">♥</span><span class="ll-push-txt"><small>LOVELOOP · ${tx('now','たった今')}</small>${esc(text)}</span>`;
+  document.getElementById('stage').append(n);
+  try{ AudioManager.playSfx('notification'); }catch(e){}
+  n.onclick = () => { n.remove(); const back = currentBack(); openLoveLoop({onClose: back, tab: pendingMatches().length ? 'matches' : 'discover'}); };
+  setTimeout(() => n.classList.add('out'), 5200);
+  setTimeout(() => n.remove(), 5600);
+}
+function currentBack(){ return state.screen === 'apartment' ? routes.showApartment : routes.showMap; }
+
+// Bedtime: LoveLoop won't let you sleep without a date if one was possible.
+// Returns true if sleep is allowed.
+export function sleepGate(onOpen){
+  const s = ll();
+  if(s.gold || datedToday() || !dateStillPossible()) return true;
+  const sheetHost = document.getElementById('screenLayer');
+  const m = pendingMatches();
+  const ov = document.createElement('div'); ov.className = 'll-bedtime';
+  ov.innerHTML = `<div class="ll-bed-card"><div class="ll-push-icon big">♥</div><small>LOVELOOP</small>
+    <h3>${tx('Going to bed already? 🥺','もう寝ちゃうの？🥺')}</h3>
+    <p>${m.length
+      ? tx(`You haven’t gone on a single date today. ${esc(nameOf(m[0]))} is literally waiting for you.`,`今日はまだ一度もデートしてないよ。${esc(nameOf(m[0]))}が本当に待ってる。`)
+      : tx('You haven’t gone on a single date today. Love doesn’t find you in bed. (Well. Not like that.)','今日はまだ一度もデートしてないよ。恋はベッドの中では見つからない。（まあ、そういう意味じゃなくて。）')}</p>
+    <button class="ll-go" id="llBedOpen">♥ ${tx('Open LoveLoop','LoveLoopを開く')}</button>
+    <button class="ll-ghost" id="llBedBack">${tx('Fine…','わかったよ…')}</button></div>`;
+  sheetHost.append(ov);
+  ov.querySelector('#llBedBack').onclick = () => ov.remove();
+  ov.querySelector('#llBedOpen').onclick = () => { ov.remove(); (onOpen || (() => openLoveLoop({tab: m.length ? 'matches' : 'discover'})))(); };
+  try{ AudioManager.playSfx('notification'); }catch(e){}
+  return false;
+}

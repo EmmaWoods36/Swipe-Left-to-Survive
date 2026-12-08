@@ -6,6 +6,8 @@ import {playScene} from '../dialogueEngine.js';
 import {showMessage,clearStage,renderHud} from '../screens.js';
 import {AudioManager} from '../audioManager.js';
 import {getDaypartFromClock,getLocationBg} from '../../data/locations.js';
+import {GREEN_FLAGS} from '../../data/greenFlags.js';
+import {isGreenFlagUnlocked} from '../routes/unlocks.js';
 
 // A named action must always target that person. Random selection is confined
 // to the area's friend pool and never changes a named NPC action's identity.
@@ -34,6 +36,16 @@ export function visitSafeArea(areaId,onReturn,{characterId=null,friendsOnly=fals
   playScene(lines,{normalNpc:true,skippable:true,onComplete:()=>{
     state[encounterKey]=nextEncounter;
     if(['james','xavier','christy'].includes(id)) state[`${id}NameKnown`]=true;
+    // After Amy wins (beats The Pattern), green flags ask her to hang out:
+    // a friendly not-really-a-fight, then she can say yes to a date. Not a relationship.
+    const gf=GREEN_FLAGS[id];
+    if(gf && state.unlocked?.postPattern && isGreenFlagUnlocked(gf)){
+      const nm=state.lang==='ja'?(gf.jaName||gf.name):gf.name;
+      return showMessage(tx(`${gf.name} wants to hang out`,`${nm}が一緒に過ごしたいって`),
+        tx(`${gf.name} challenges Amy to a friendly “battle.” Nobody is getting hurt. It’s mostly an excuse to ask her out.`,`${nm}がエイミーに友好的な「バトル」を挑む。誰も傷つかない。ほぼデートに誘う口実。`),[
+        {label:tx('Let’s do it','やろう'),className:'primary',onClick:()=>import('../battle/battleEngine.js').then(m=>m.startGreenFlagBattle(id))},
+        {label:tx('Maybe another time','また今度'),onClick:onReturn}]);
+    }
     onReturn?.();
   }});
   renderHud();

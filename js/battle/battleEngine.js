@@ -52,6 +52,7 @@ function enemyPortrait(enemy){
 }
 
 function enemyBattleSprite(enemy){
+  if(enemy && GREEN_FLAGS[enemy.id]) return [`assets/sprites/clean/fullbody/${enemy.id}.png`, ...(enemy.sprite||[])];
   return enemy?.battleSprite || VERIFIED_BATTLE_SPRITES[enemy?.id] || enemy?.sprite;
 }
 
@@ -427,12 +428,13 @@ function showVictoryMessage(name){
 
 function gameOver(reason='hp'){
   const enemyName = state.battle ? (state.lang==='ja'?(state.battle.enemy.jaName||state.battle.enemy.name):state.battle.enemy.name) : '';
+  const enemyId = state.battle ? state.battle.enemy.id : '';
   const shortName = enemyName.replace(/^THE\s+/i,'').split(/[,—]/)[0].trim();
   state.battle = null;
   setActions([]);
   AudioManager.playSfx('damage');
   // Amy ends up in a toxic relationship... then wakes up at the start of the same day.
-  playToxicGameOver({enemyName: titleCase(shortName), reason}, () => {
+  playToxicGameOver({enemyName: titleCase(shortName), enemyId, reason}, () => {
     state.clockMinutes = 8 * 60;              // morning of the same day
     state.amyHp = state.amyMaxHp; state.delusion = 0;
     autosave && autosave();
@@ -469,6 +471,6 @@ function setGreenActions(){
   }
   function greenEnd(accepted){
     state.battle=null;
-    showMessage(accepted?tx('Date Accepted','デート承諾'):tx('Date Rejected Kindly','やさしく断った'), accepted?tx('Amy accepts because she wants to, not because she has to.','エイミーは、そうしたいから受ける。義務だからではない。'):tx('Amy says no and nothing explodes. Growth.','エイミーは断る。何も爆発しない。成長。'), [{label:tx('Back to Map','マップへ戻る'),onClick:()=>showMap(onMapHandlers),className:'primary'}]);
+    showMessage(accepted?tx('Date Accepted','デート承諾'):tx('Date Rejected Kindly','やさしく断った'), accepted?tx(`Amy accepts because she wants to, not because she has to. It’s a date, not a contract: no labels, no pressure, no one rushing anything. ${b.enemy.name} texts to make sure she got home okay. That’s it. That’s the whole thing.`,`エイミーは、そうしたいから受ける。義務だからではない。デートは契約じゃない。ラベルもプレッシャーも、急かす人もいない。${b.enemy.jaName||b.enemy.name}は無事に帰れたか確認のメッセージをくれる。それだけ。それで全部。`):tx('Amy says no and nothing explodes. Growth.','エイミーは断る。何も爆発しない。成長。'), [{label:tx('Back to Map','マップへ戻る'),onClick:()=>showMap(onMapHandlers),className:'primary'}]);
   }
 }

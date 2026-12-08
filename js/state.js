@@ -194,7 +194,7 @@ export function isPassiveClockPaused() {
   // Any submenu/modal open (choosing food, drinks, books, spa, etc.)
   if (state.submenu) return true;
   // Shopping / trying on clothes / closet / boutique
-  if (s === 'closet' || s === 'boutique' || s === 'shop') return true;
+  if (s === 'closet' || s === 'boutique' || s === 'shop' || s === 'loveloop') return true;
   // Browser tab not visible
   if (document.hidden) return true;
   return false;
