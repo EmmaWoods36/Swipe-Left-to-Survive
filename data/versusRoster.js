@@ -1,3 +1,4 @@
+import {renderedArt} from './renderedSprites.js';
 // Versus mode roster: everyone you can play as, their moves and how they unlock.
 // Moves: kind 'attack' (damage), 'guard' (halves the next hit, builds hype),
 // 'heal' (restores HP, twice per fight). Every fighter has one BIG MOVE that
@@ -99,8 +100,9 @@ export const VERSUS_ROSTER = [...FIXED, ...RED.filter(f => f.group === 'red'), .
 export const ROSTER_BY_ID = Object.fromEntries(VERSUS_ROSTER.map(f => [f.id, f]));
 
 export function fighterArt(f){
-  if(f.art) return f.art;
   const id = f.base || f.id;
+  if(!f.base && renderedArt(id)) return renderedArt(id);   // previewed/approved 3D-rendered set
+  if(f.art) return f.art;
   if(f.group === 'red' || f.group === 'boss') return `assets/sprites/clean/battle/${id}.png`;
   return `assets/sprites/clean/fullbody/${id}.png`;
 }

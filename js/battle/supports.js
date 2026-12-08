@@ -1,4 +1,5 @@
 import {state,clamp} from '../state.js';
+import {renderedArt} from '../../data/renderedSprites.js';
 import {tx} from '../localization.js';
 import {FRIENDS} from '../../data/characters.js';
 import {playSupportCutin, popFx} from './vfx.js';
@@ -8,7 +9,7 @@ const SUPPORT_MOVES = {
   malik: ['Reality Check', '現実チェック'], min: ['Silent Side-Eye', '無言の横目'], jade: ['Girl, Stand Up', '立ちな'],
   chloe: ['Receipts', '証拠提出'], mia: ['Soft Reset', 'ソフトリセット']
 };
-const friendArt = id => `assets/sprites/clean/fullbody/${id}.png`;
+const friendArt = id => renderedArt(id) || `assets/sprites/clean/fullbody/${id}.png`;
 // Summon cut-in -> friend appears with the blue aura -> move cut-in -> the hit.
 // Against The Algorithm the connection glitches: the friend flickers in RGB static, and
 // sometimes the summon fails to send entirely (onFail).

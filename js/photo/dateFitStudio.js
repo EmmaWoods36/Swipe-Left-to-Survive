@@ -14,6 +14,7 @@ import {playCameraFlash} from '../battle/vfx.js';
 import {measureFigure} from '../battle/stage3d.js';
 import {createModelFighter} from '../battle/models3d.js';
 import {studioModelFor} from '../../data/characterModels.js';
+import {renderedArt} from '../../data/renderedSprites.js';
 import {drawnHeightCm, heightCm} from '../../data/characterHeights.js';
 import {LOCATION_BACKGROUNDS} from '../../data/locations.js';
 import {garmentPlacement} from '../closet/paperDoll.js';
@@ -236,7 +237,7 @@ function setCompanion(){
       swapSlot('comp', {model: m, obj: m.group, h: m.heightUnits}); m.pose('victory', 1);
     }).catch(() => {});
   }else{
-    billboard(`assets/sprites/clean/fullbody/${c}.png`, drawnHeightCm(c) / 100, (m, h) => {
+    billboard(renderedArt(c, 'idle_front') || `assets/sprites/clean/fullbody/${c}.png`, drawnHeightCm(c) / 100, (m, h) => {
       if(!S || opts.companion !== want){ m.geometry.dispose(); m.material.dispose(); return; }
       m.position.x = placeOf('comp');
       swapSlot('comp', {obj: m, h});

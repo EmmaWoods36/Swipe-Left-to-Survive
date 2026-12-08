@@ -1,0 +1,86 @@
+[
+  {
+    "id": "amy",
+    "kind": "combat_atlas",
+    "status": "completed_unreviewed",
+    "job_id": "bc01730a-1949-425a-93f3-364f41443b98",
+    "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3JqZZiVorjUQjSkeyUc4PYxqCAh/hf_20261208_042624_bc01730a-1949-425a-93f3-364f41443b98.png",
+    "dimensions": [
+      2048,
+      1360
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      254
+    ],
+    "file": "atlases/amy.png",
+    "review": "Visual fidelity and cell alignment pending; do not integrate blindly."
+  },
+  {
+    "id": "min",
+    "kind": "combat_atlas",
+    "status": "completed_unreviewed",
+    "job_id": "23676f85-ce20-419c-aafd-ba46f1c12bf4",
+    "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3JqZZiVorjUQjSkeyUc4PYxqCAh/hf_20261208_042623_23676f85-ce20-419c-aafd-ba46f1c12bf4.png",
+    "dimensions": [
+      2048,
+      1360
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      254
+    ],
+    "file": "atlases/min.png",
+    "review": "Visual fidelity and cell alignment pending; do not integrate blindly."
+  },
+  {
+    "id": "chloe",
+    "kind": "combat_atlas",
+    "status": "completed_unreviewed",
+    "job_id": "b53a4a78-5df1-44e3-ab86-4decba1e3caf",
+    "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3JqZZiVorjUQjSkeyUc4PYxqCAh/hf_20261208_045708_b53a4a78-5df1-44e3-ab86-4decba1e3caf.png",
+    "dimensions": [
+      2048,
+      1360
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      254
+    ],
+    "file": "atlases/chloe.png",
+    "review": "Visual fidelity and cell alignment pending; do not integrate blindly."
+  },
+  {
+    "id": "mia",
+    "kind": "combat_atlas",
+    "status": "completed_unreviewed",
+    "job_id": "08ebaf31-f954-4cc4-b650-05ce919fcbe9",
+    "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3JqZZiVorjUQjSkeyUc4PYxqCAh/hf_20261208_045709_08ebaf31-f954-4cc4-b650-05ce919fcbe9.png",
+    "dimensions": [
+      2048,
+      1360
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      254
+    ],
+    "file": "atlases/mia.png",
+    "review": "Visual fidelity and cell alignment pending; do not integrate blindly."
+  },
+  {
+    "id": "jade",
+    "kind": "combat_atlas",
+    "status": "pending",
+    "job_id": "f430422b-4cb0-4498-afe7-7bbdcca53508"
+  },
+  {
+    "id": "malik",
+    "kind": "combat_atlas",
+    "status": "pending",
+    "job_id": "038ba5cd-f33c-4727-ab81-dcaf3dd2015a"
+  }
+]

@@ -13,6 +13,7 @@ import {playBigMove, resetBigMoveMemory} from '../battle/bigMove.js';
 import {AudioManager} from '../audioManager.js';
 import {drawnHeightCm} from '../../data/characterHeights.js';
 import {VERSUS_ROSTER, ROSTER_BY_ID, VERSUS_HP, fighterArt} from '../../data/versusRoster.js';
+import {renderedArt, renderedPoseFor} from '../../data/renderedSprites.js';
 import {hasClearedGame, hasFought, hasGreenForm, hasBeaten} from '../profile.js';
 
 const L = (en, ja) => state.lang === 'ja' ? (ja || en) : en;
@@ -129,9 +130,12 @@ const AMY_POSE = {'Phone Punch': 'amy_punch.png', 'Kick of Discernment': 'amy_hi
 
 function fighterEl(i){ return document.getElementById(i === 0 ? 'amyFighter' : 'enemyFighter'); }
 function pose(i, key, ms = 900){
-  const p = V.p[i]; if(p.f.id !== 'amy') return;
-  const img = fighterEl(i)?.querySelector('img'); if(!img || !AMY_POSE[key]) return;
-  img.src = AMY_ART + AMY_POSE[key];
+  const p = V.p[i];
+  const img = fighterEl(i)?.querySelector('img'); if(!img) return;
+  const rendered = !p.f.base && renderedPoseFor(p.f.id, key, p.f);
+  if(rendered) img.src = rendered;
+  else if(p.f.id === 'amy' && AMY_POSE[key]) img.src = AMY_ART + AMY_POSE[key];
+  else return;
   clearTimeout(p.poseT);
   if(ms) p.poseT = setTimeout(() => { const im = fighterEl(i)?.querySelector('img'); if(im) im.src = fighterArt(p.f); }, ms);
 }
@@ -163,7 +167,7 @@ export function startVersus(id1, id2, events = true, cpu = 1){
   const bgUrl = (Asset.backgrounds[f2.home || 'battle'] || Asset.backgrounds.battle)[0];
   mountStage3D({stage: document.getElementById('stage'), bgUrl, amyEl: fighterEl(0), enemyEl: fighterEl(1),
     enemyColor: f2.color || '#ff4060', amyHeight: drawnHeightCm(f1.base || f1.id) / 100, enemyHeight: drawnHeightCm(f2.base || f2.id) / 100,
-    amyFlip: f1.group === 'red' || f1.group === 'boss', enemyFlip: f2.id === 'amy', heavy: !!f2.heavy, amyHeavy: !!f1.heavy,
+    amyFlip: (f1.group === 'red' || f1.group === 'boss') && !renderedArt(f1.id), enemyFlip: f2.id === 'amy' || (!f2.base && !!renderedArt(f2.id)),   // rendered sets all face right heavy: !!f2.heavy, amyHeavy: !!f1.heavy,
     amyId: f1.base || f1.id, enemyId: f2.base || f2.id,
     enemyPalette: (f1.base || f1.id) === (f2.base || f2.id) ? 1 : 0});   // mirror match: player 2 wears the alternate colors
   updateUi();

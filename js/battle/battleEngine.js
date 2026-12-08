@@ -12,6 +12,7 @@ import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatSc
 import {AudioManager} from '../audioManager.js';
 import {mountStage3D,stage3d} from './stage3d.js';
 import {playBigMove, resetBigMoveMemory} from './bigMove.js';
+import {renderedArt, renderedPoseFor} from '../../data/renderedSprites.js';
 import {playToxicGameOver} from '../scenes/toxicGameOver.js';
 import {markFought, markGreenForm, markCleared, markBeaten} from '../profile.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
@@ -155,7 +156,7 @@ function renderBattle({green=false}={}){
         <div id="battleButtons" class="battle-buttons"></div>
       </div>
     </div>`;
-  document.getElementById('amyFighter').append(imageWithFallback(Asset.sprites.amy.idle, 'Amy'));
+  document.getElementById('amyFighter').append(imageWithFallback(renderedArt('amy') ? [renderedArt('amy'), ...[].concat(Asset.sprites.amy.idle)] : Asset.sprites.amy.idle, 'Amy'));
   document.getElementById('enemyFighter').classList.add(b.type==='greenFlag'?'green':'villain');
   document.getElementById('enemyFighter').append(imageWithFallback(enemyBattleSprite(b.enemy), name));
   // 2.5D stage: the room becomes 3D and the fighters stand in it (flat battle stays as the fallback)
@@ -233,11 +234,11 @@ const AMY_POSES = {
 };
 const GODDESS_ART = AMY_ART+'goddess_amy.png';
 let amyPoseTimer = 0;
-function amyIdleArt(){ return state.battle && state.battle.goddess ? GODDESS_ART : AMY_ART+'amy_idle.png'; }
+function amyIdleArt(){ return state.battle && state.battle.goddess ? GODDESS_ART : (renderedArt('amy') || AMY_ART+'amy_idle.png'); }
 function amyPose(key, ms=900){
   const img = document.querySelector('#amyFighter img'); if(!img) return;
   if(state.battle && state.battle.goddess && key !== 'victory') return; // Goddess Amy keeps her form
-  const url = AMY_POSES[key]; if(!url) return;
+  const url = renderedPoseFor('amy', key) || AMY_POSES[key]; if(!url) return;
   img.src = url;
   clearTimeout(amyPoseTimer);
   if(ms) amyPoseTimer = setTimeout(()=>{ const i=document.querySelector('#amyFighter img'); if(i) i.src = amyIdleArt(); }, ms);
