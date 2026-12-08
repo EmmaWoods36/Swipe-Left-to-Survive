@@ -27,7 +27,7 @@ export const EYE_STRIPS = {
   dark_humor: ["assets/cutins/eyes/dark_humor.webp"],
   demon: ["assets/cutins/eyes/demon.webp", "assets/cutins/eyes/demon_2.webp"],
   house_date: ["assets/cutins/eyes/house_date.webp", "assets/cutins/eyes/house_date_2.webp"],
-  ivy_mercer: ["assets/cutins/eyes/ivy_mercer.webp", "assets/cutins/eyes/ivy_mercer_2.webp"],
+  ivy_mercer: ["assets/cutins/eyes/ivy_mercer.webp"],
   julian_softboi_savior: ["assets/cutins/eyes/julian_softboi_savior.webp", "assets/cutins/eyes/julian_softboi_savior_2.webp"],
   love_bomber: ["assets/cutins/eyes/love_bomber.webp", "assets/cutins/eyes/love_bomber_2.webp", "assets/cutins/eyes/love_bomber_3.webp"],
   lucien_reservation_mirage: ["assets/cutins/eyes/lucien_reservation_mirage.webp", "assets/cutins/eyes/lucien_reservation_mirage_2.webp"],
@@ -37,12 +37,15 @@ export const EYE_STRIPS = {
   old_young: ["assets/cutins/eyes/old_young.webp", "assets/cutins/eyes/old_young_2.webp"],
   preference: ["assets/cutins/eyes/preference.webp"],
   roman_industry_mystery: ["assets/cutins/eyes/roman_industry_mystery.webp"],
-  simone_brooks: ["assets/cutins/eyes/simone_brooks.webp", "assets/cutins/eyes/simone_brooks_2.webp"],
   two_am: ["assets/cutins/eyes/two_am.webp", "assets/cutins/eyes/two_am_2.webp", "assets/cutins/eyes/two_am_3.webp"]
 };
 export const EYE_STRIP_ROLES = {
   amy: {"special": ["assets/cutins/eyes/amy_special.webp"], "vs": ["assets/cutins/eyes/amy_vs.webp"]},
-  pattern: {"special": ["assets/cutins/eyes/pattern_special.webp"], "vs": ["assets/cutins/eyes/pattern_vs.webp"]}
+  pattern: {"special": ["assets/cutins/eyes/pattern_special.webp"], "vs": ["assets/cutins/eyes/pattern_vs.webp"]},
+  // Amber's proper sets (Dec 2026): Ivy's special is Breadcrumb Moon (the dotted heart trail);
+  // Simone's special is the Queer Enough Trial (scales + courthouse). Old guesses are in eyes/previous/.
+  ivy_mercer: {"special": ["assets/cutins/eyes/ivy_mercer_special.webp"], "vs": ["assets/cutins/eyes/ivy_mercer_vs.webp"]},
+  simone_brooks: {"special": ["assets/cutins/eyes/simone_brooks_special.webp"], "vs": ["assets/cutins/eyes/simone_brooks_vs.webp"]}
 };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 // role: 'vs' (VS screen, summon flash) or 'special' (big move, signature move flash)
@@ -60,9 +63,9 @@ export function eyeStrip(id, role = null){
 // each other: player 1 (top) is mirrored if they look left, player 2 (bottom) if they look right.
 const FACING = {
   amy_vs: 'R', amy_special: 'F', andrew_2: 'R', camila_reyes: 'F', chloe: 'F',
-  christy: 'R', christy_2: 'R', ivy_mercer: 'F', ivy_mercer_2: 'F', james: 'R', james_2: 'R',
+  christy: 'R', christy_2: 'R', james: 'R', james_2: 'R',
   malik: 'F', malik_gf: 'F', malik_gf_3: 'R', mia: 'F', min: 'R', pattern_vs: 'F',
-  simone_brooks_2: 'F', two_am_2: 'R', two_am_3: 'R', xavier_2: 'R', jade: 'R', mia_gf_2: 'F'
+  simone_brooks_vs: 'F', two_am_2: 'R', two_am_3: 'R', xavier_2: 'R', jade: 'R', mia_gf_2: 'F'
 };
 export function stripFacing(url){
   const m = /([a-z0-9_]+)\.webp$/.exec(url || '');
