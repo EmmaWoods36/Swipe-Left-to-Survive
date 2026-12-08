@@ -22,16 +22,20 @@ const friendCutin = id => {
 // Summon cut-in -> friend appears with the blue aura -> move cut-in -> the hit.
 // Against The Algorithm the connection glitches: the friend flickers in RGB static, and
 // sometimes the summon fails to send entirely (onFail).
-function summonSequence(id, friend, move, line, hit, {glitch=false, onFail=null}={}){
+// Amber: the cut-in plays when a friend is summoned and before their FIRST move of the
+// fight; after that their moves go straight to the hit (no repeat cut-ins every time).
+function summonSequence(id, friend, move, line, hit, {glitch=false, onFail=null, battle=null}={}){
   const name = state.lang==='ja' ? friend.jaName : friend.name;
+  const seen = battle ? (battle.supportMoveCutins = battle.supportMoveCutins || new Set()) : new Set();
+  const firstMove = !seen.has(id);
   playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id), title: glitch ? tx('Connecting… ⚠','接続中… ⚠') : tx('Support Summon','サポート召喚'), glitch}, ()=>{
     stage3d.summon(friendArt(id), glitch ? '#b04dff' : '#4aa8ff', onFail ? 2.2 : 5.2, {glitch});
     if(onFail) return setTimeout(onFail, 1500);
+    const strike = ()=>{ stage3d.summonStrike(); setTimeout(hit, 260); };
+    if(!firstMove) return setTimeout(()=>{ popFx(move); strike(); }, 700);
+    seen.add(id);
     setTimeout(()=>{
-      playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id), title: move, line, glitch}, ()=>{
-        stage3d.summonStrike();
-        setTimeout(hit, 260);
-      });
+      playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id), title: move, line, glitch}, strike);
     }, 700);
   });
 }
@@ -72,7 +76,7 @@ export function useSupport(id, battle, done){
     battle.log(tx(`${friend.name}: ${friend.line}`,`${friend.jaName}: ${friend.line}`));
     popFx(id==='min'?'SIDE-EYE':id==='chloe'?'RECEIPTS':id==='jade'?'STAND UP':'SUPPORT');
     done&&done(true);
-  }, {glitch, onFail: fail ? ()=>{
+  }, {glitch, battle, onFail: fail ? ()=>{
     state.groupChat = clamp(state.groupChat + 10);   // refunded: it never sent
     battle.log(tx(`⚠ Message failed to send. ${friend.name} glitched out of existence. (Group Chat refunded.)`,`⚠ 送信に失敗しました。${friend.jaName}はバグって消えた。（グルチャ返却）`));
     popFx(tx('FAILED TO SEND','送信失敗'));

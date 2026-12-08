@@ -356,7 +356,7 @@ export function playSupportCutin({name, art, title, line='', glitch=false, strip
   wrap.className = 'support-cutin' + (glitch ? ' glitch' : '') + (strip ? ' strip' : '');
   const text = `<div class="sc2-text"><small>${title}</small><b>${name}</b>${line?`<span>${line}</span>`:''}</div>`;
   // Amber's eye-strip cut-outs already carry their own band and background: show them as drawn
-  wrap.innerHTML = strip ? `<div class="sc2-stripwrap"><img class="sc2-strip" alt="">${text}</div>`
+  wrap.innerHTML = strip ? `<div class="sc2-stripwrap"><img class="sc2-strip" alt=""></div>${text}`
                          : `<div class="sc2-band"><div class="sc2-lines"></div><img class="sc2-art" alt="">${text}</div>`;
   wrap.querySelector(strip ? '.sc2-strip' : '.sc2-art').src = strip || art;
   fx().append(wrap);

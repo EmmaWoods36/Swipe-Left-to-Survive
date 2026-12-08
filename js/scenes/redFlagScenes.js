@@ -246,14 +246,14 @@ const PRE_BATTLE_SCENES = {
     ], {onComplete, skippable:true});
   },
 
-  // === SIMONE BROOKS (Girl Red Flag) ===
+  // === NIA BROOKS (id simone_brooks) (Girl Red Flag) ===
   simone_brooks: (onComplete) => {
     setBackground('battle');
     return playScene([
-      {character:'simone_brooks', speaker:{en:'Simone',ja:'シモーヌ'}, text:{en:'So, are you actually queer? Because I need to know. Prove you belong here.',ja:'で、実際にクィアなの？知る必要があるの。ここに属してるって証明して。'}},
-      {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Simone. Attraction is not a pop quiz. I don\'t need to pass your gold-star exam.',ja:'シモーヌ。魅力はクイズじゃない。ゴールドスター試験に合格する必要ないよ。'}},
-      {character:'simone_brooks', speaker:{en:'Simone',ja:'シモーヌ'}, text:{en:'I\'m just protecting our community. Not everyone belongs.',ja:'コミュニティを守ってるだけ。誰もが属してるわけじゃないの。'}},
-      {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Belonging is not stamped by someone else, Simone. And gatekeeping is just insecurity with better lighting.',ja:'所属は他の誰かがスタンプするものじゃないよ、シモーヌ。ゲートキーピングは照明がマシな不安症だよ。'}}
+      {character:'simone_brooks', speaker:{en:'Nia',ja:'ニア'}, text:{en:'So, are you actually queer? Because I need to know. Prove you belong here.',ja:'で、実際にクィアなの？知る必要があるの。ここに属してるって証明して。'}},
+      {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Nia. Attraction is not a pop quiz. I don\'t need to pass your gold-star exam.',ja:'ニア。魅力はクイズじゃない。ゴールドスター試験に合格する必要ないよ。'}},
+      {character:'simone_brooks', speaker:{en:'Nia',ja:'ニア'}, text:{en:'I\'m just protecting our community. Not everyone belongs.',ja:'コミュニティを守ってるだけ。誰もが属してるわけじゃないの。'}},
+      {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Belonging is not stamped by someone else, Nia. And gatekeeping is just insecurity with better lighting.',ja:'所属は他の誰かがスタンプするものじゃないよ、ニア。ゲートキーピングは照明がマシな不安症だよ。'}}
     ], {onComplete, skippable:true});
   },
 
@@ -405,8 +405,8 @@ const POST_DEFEAT_SCENES = {
 
   simone_brooks: (onComplete) => {
     return playScene([
-      {character:'simone_brooks', speaker:{en:'Simone',ja:'シモーヌ'}, text:{en:'Maybe you do belong here. Maybe.',ja:'ここに属してるのかもね。たぶん。'}},
-      {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'I don\'t need your "maybe," Simone. I belong wherever I choose to stand.',ja:'「たぶん」はいらないよ、シモーヌ。私は立つことを選んだ場所に属するの。'}}
+      {character:'simone_brooks', speaker:{en:'Nia',ja:'ニア'}, text:{en:'Maybe you do belong here. Maybe.',ja:'ここに属してるのかもね。たぶん。'}},
+      {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'I don\'t need your "maybe," Nia. I belong wherever I choose to stand.',ja:'「たぶん」はいらないよ、ニア。私は立つことを選んだ場所に属するの。'}}
     ], {onComplete, skippable:true});
   },
 

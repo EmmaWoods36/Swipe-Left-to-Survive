@@ -2,7 +2,7 @@ import {state,clamp,autosave} from '../state.js';
 import {tx} from '../localization.js';
 import {clearStage,setActions,renderHud,showMap,showMessage} from '../screens.js';
 import {setBackground,imageWithFallback,Asset} from '../assets.js';
-import {RED_FLAGS,STORY_ORDER,GIRL_RED_FLAGS} from '../../data/redFlags.js';
+import {RED_FLAGS,STORY_ORDER,GIRL_RED_FLAGS,GHOST_PRONE} from '../../data/redFlags.js';
 import {GREEN_FLAGS} from '../../data/greenFlags.js';
 import {syncAmyHp,enemyBarCount,hpForBars,renderHealthBar} from './healthBars.js';
 import {popFx,playVsIntro,playSpecialCutin,screenShake,popEnemyVfx,getCutinPath,showLifeNotification} from './vfx.js';
@@ -61,6 +61,7 @@ function enemyBattleSprite(enemy){
 // Attack pose sprites — shown briefly when enemy attacks
 const ATTACK_SPRITES = {
   love_bomber: 'assets/sprites/clean/battle/love_bomber_attack.png',
+  nico_boundary_pusher: 'assets/sprites/clean/battle/nico_boundary_pusher_attack.webp',   // Amber's attack pose
   algorithm: 'assets/cutins/bosses/clean/algorithm_neon_rogue_with_digital_heart_attack.webp',
   pattern: 'assets/cutins/bosses/clean/pattern_shadowed_heart_of_chains_and_fire.webp'
 };
@@ -340,7 +341,7 @@ const DELUSION_RATE = 0.5;
 // ---------------- ghosting (red flags only in story mode) ----------------
 const enemyDisplayName = b => state.lang==='ja' ? (b.enemy.jaName||b.enemy.name) : b.enemy.name;
 const backToAmy = ()=>{ if(state.battle) (state.battle.goddess ? setGoddessActions() : setAmyActions()); };
-function canGhost(b){ return b.type === 'redFlag' && b.enemy.id !== 'pattern' && (b.ghosts||0) < 2 && b.enemyHp > 0; }
+function canGhost(b){ return b.type === 'redFlag' && b.enemy.id !== 'pattern' && (b.ghosts||0) < (GHOST_PRONE.has(b.enemy.id) ? 3 : 2) && b.enemyHp > 0; }
 function startGhost(b){
   b.ghosts = (b.ghosts||0) + 1;
   b.ghost = Math.random() < .5 ? 2 : 1;        // Amy's turns until he comes back
@@ -365,8 +366,12 @@ function ghostTurn(b){
 function enemyTurn(){
   const b=state.battle; if(!b) return;
   if(b.ghost) return ghostTurn(b);
-  if(!b.ghostReturn && canGhost(b) && Math.random() < .13) return startGhost(b);
-  const atk = b.enemy.moves[Math.floor(Math.random()*b.enemy.moves.length)];
+  if(!b.ghostReturn && canGhost(b) && Math.random() < (GHOST_PRONE.has(b.enemy.id) ? .24 : .13)) return startGhost(b);
+  let atk = b.enemy.moves[Math.floor(Math.random()*b.enemy.moves.length)];
+  if(atk.ghost){                                   // a move that IS ghosting (Ghost Mode, Ghosting King)
+    if(!b.ghostReturn && canGhost(b)){ popFx(state.lang==='ja'?(atk.jaName||atk.name):atk.name); return startGhost(b); }
+    atk = b.enemy.moves.find(x => !x.ghost && x.type !== 'special') || b.enemy.moves[0];
+  }
   swapEnemyAttackPose(b.enemy.id, atk.type==='special' ? 1200 : 700);
   const run = ()=>{
     let dmg = atk.damage;
@@ -374,6 +379,7 @@ function enemyTurn(){
     if(b.enemy.id === 'pattern') dmg += b.patternTransformed ? -4 : 3;
     if(b.ghostReturn){ dmg = Math.round(dmg * 1.25); b.ghostReturn = false; }
     state.amyHp = Math.max(0, state.amyHp - Math.max(1,dmg));
+    if(atk.selfHeal){ b.enemyHp = Math.min(b.enemyMaxHp, b.enemyHp + atk.selfHeal); setTimeout(()=>popFx(`+${atk.selfHeal}`), 380); }
     state.delusion = clamp(state.delusion + Math.round((atk.delusion||0) * DELUSION_RATE * (b.goddess ? 0.5 : 1)));
     state.peace = clamp(state.peace - Math.floor(dmg/2));
     AudioManager.playSfx('damage');
@@ -407,7 +413,7 @@ const STORY_EVENTS = [
   {app:['Therapist','セラピスト'], hl:['THERAPY VOICE NOTE!','セラピーのボイスメモ！'], tone:'good', icon:'🛋️', t:['Voice note: “What would you tell a friend?” Delusion −20.','ボイスメモ：「友だちならなんて言う？」妄想−20。'], fx:()=>{ state.delusion = Math.max(0,(state.delusion||0)-20); }},
   {app:['Instagram','Instagram'], hl:['EXPOSED!','バレた！'], tone:'wild', icon:'📸', t:['{E}’s OTHER situationship just posted him. Exposed: −15 HP.','{E}の“別の”曖昧な相手が彼を投稿。バレた：HP−15。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-15); }},
   {app:['Landlord','大家'], hl:['RENT IS DUE!','家賃の期限！'], tone:'bad', icon:'🏠', t:['Rent is due. Everybody takes 6.','家賃の期限。全員6ダメージ。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-6); state.amyHp = Math.max(1, state.amyHp-6); }},
-  {app:['Astrology App','星占いアプリ'], hl:['MERCURY RETROGRADE!','水星逆行！'], tone:'wild', icon:'🪐', t:['Mercury retrograde: {E} sent “u up?” to his boss. −10 HP.','水星逆行：{E}が上司に「起きてる？」と誤爆。HP−10。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-10); }}
+  {app:['Astrology App','星占いアプリ'], hl:['MERCURY RETROGRADE!','水星逆行！'], tone:'wild', icon:'🪐', t:['Mercury retrograde: {E} sent “u up?” to {their} boss. −10 HP.','水星逆行：{E}が上司に「起きてる？」と誤爆。HP−10。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-10); }}
 ];
 function storyLifeEvent(back){
   const b = state.battle; if(!b) return;

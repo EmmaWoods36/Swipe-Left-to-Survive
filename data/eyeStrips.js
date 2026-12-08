@@ -1,21 +1,8 @@
 // Amber's dedicated eye-strip close-ups (cut-ins). Colour tells the role:
 // purple = Amy, blue = her friends (support summons), green = green flags and the
 // friends' green forms, red/pink = red flags. A character with several picks one at random.
-// Unassigned red-flag strips waiting for names: assets/cutins/eyes/unassigned/.
+// Files live in assets/cutins/eyes/<id>.webp, <id>_2.webp, … (this list mirrors that folder).
 export const EYE_STRIPS = {
-  two_am: ["assets/cutins/eyes/two_am.webp", "assets/cutins/eyes/two_am_2.webp"],
-  love_bomber: ["assets/cutins/eyes/love_bomber.webp", "assets/cutins/eyes/love_bomber_2.webp", "assets/cutins/eyes/love_bomber_3.webp"],
-  millionaire: ["assets/cutins/eyes/millionaire.webp", "assets/cutins/eyes/millionaire_2.webp"],
-  demon: ["assets/cutins/eyes/demon.webp", "assets/cutins/eyes/demon_2.webp"],
-  old_young: ["assets/cutins/eyes/old_young.webp", "assets/cutins/eyes/old_young_2.webp"],
-  dark_humor: ["assets/cutins/eyes/dark_humor.webp"],
-  nico_boundary_pusher: ["assets/cutins/eyes/nico_boundary_pusher.webp"],
-  house_date: ["assets/cutins/eyes/house_date.webp"],
-  julian_softboi_savior: ["assets/cutins/eyes/julian_softboi_savior.webp"],
-  body_bag: ["assets/cutins/eyes/body_bag.webp", "assets/cutins/eyes/body_bag_2.webp"],
-  normal_fake: ["assets/cutins/eyes/normal_fake.webp"],
-  lucien_reservation_mirage: ["assets/cutins/eyes/lucien_reservation_mirage.webp"],
-  broke_dreamer: ["assets/cutins/eyes/broke_dreamer.webp"],
   amy: ["assets/cutins/eyes/amy.webp", "assets/cutins/eyes/amy_2.webp"],
   min: ["assets/cutins/eyes/min.webp"],
   malik: ["assets/cutins/eyes/malik.webp"],
@@ -29,7 +16,24 @@ export const EYE_STRIPS = {
   malik_gf: ["assets/cutins/eyes/malik_gf.webp", "assets/cutins/eyes/malik_gf_2.webp", "assets/cutins/eyes/malik_gf_3.webp"],
   min_gf: ["assets/cutins/eyes/min_gf.webp", "assets/cutins/eyes/min_gf_2.webp"],
   mia_gf: ["assets/cutins/eyes/mia_gf.webp", "assets/cutins/eyes/mia_gf_2.webp"],
-  camila_reyes: ["assets/cutins/eyes/camila_reyes.webp", "assets/cutins/eyes/camila_reyes_2.webp"]
+  blake_disruptor: ["assets/cutins/eyes/blake_disruptor.webp", "assets/cutins/eyes/blake_disruptor_2.webp"],
+  body_bag: ["assets/cutins/eyes/body_bag.webp", "assets/cutins/eyes/body_bag_2.webp"],
+  broke_dreamer: ["assets/cutins/eyes/broke_dreamer.webp"],
+  camila_reyes: ["assets/cutins/eyes/camila_reyes.webp", "assets/cutins/eyes/camila_reyes_2.webp"],
+  coworker: ["assets/cutins/eyes/coworker.webp"],
+  dark_humor: ["assets/cutins/eyes/dark_humor.webp"],
+  demon: ["assets/cutins/eyes/demon.webp", "assets/cutins/eyes/demon_2.webp"],
+  house_date: ["assets/cutins/eyes/house_date.webp", "assets/cutins/eyes/house_date_2.webp"],
+  julian_softboi_savior: ["assets/cutins/eyes/julian_softboi_savior.webp", "assets/cutins/eyes/julian_softboi_savior_2.webp"],
+  love_bomber: ["assets/cutins/eyes/love_bomber.webp", "assets/cutins/eyes/love_bomber_2.webp", "assets/cutins/eyes/love_bomber_3.webp"],
+  lucien_reservation_mirage: ["assets/cutins/eyes/lucien_reservation_mirage.webp", "assets/cutins/eyes/lucien_reservation_mirage_2.webp"],
+  millionaire: ["assets/cutins/eyes/millionaire.webp", "assets/cutins/eyes/millionaire_2.webp"],
+  nico_boundary_pusher: ["assets/cutins/eyes/nico_boundary_pusher.webp", "assets/cutins/eyes/nico_boundary_pusher_2.webp"],
+  normal_fake: ["assets/cutins/eyes/normal_fake.webp"],
+  old_young: ["assets/cutins/eyes/old_young.webp", "assets/cutins/eyes/old_young_2.webp"],
+  preference: ["assets/cutins/eyes/preference.webp"],
+  roman_industry_mystery: ["assets/cutins/eyes/roman_industry_mystery.webp"],
+  two_am: ["assets/cutins/eyes/two_am.webp", "assets/cutins/eyes/two_am_2.webp"]
 };
 export function eyeStrip(id){
   const set = EYE_STRIPS[id];

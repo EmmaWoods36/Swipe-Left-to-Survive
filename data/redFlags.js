@@ -39,3 +39,73 @@ export const STORY_ORDER = ['two_am','preference','house_date','demon','broke_dr
 // Coworker is NOT in STORY_ORDER — he's triggered by the Office canon event after Battle 3.
 // See showOfficeMenu() in screens.js and state.coworkerEvent.
 export const GIRL_RED_FLAGS = ['ivy_mercer','simone_brooks','camila_reyes'];
+
+// ---- Amber's character sheets (docs/character_sheets/) -------------------------------
+// The sheets are newer than the first data pass: they rename two characters and give
+// fuller move lists. Existing moves stay; the missing ones from the sheets are added.
+// selfHeal: the red flag recovers HP instead of only hitting. ghost: the move IS ghosting.
+const SHEET_RENAMES = {
+  simone_brooks: {name: 'NIA BROOKS', jaName: 'ニア・ブルックス'},
+  broke_dreamer: {name: 'JOEY DELIVERY', jaName: 'ジョーイ・デリバリー', className: 'The Broke Balladeer', jaClassName: '金欠バラード歌い', quote: 'I’m not broke, I’m pre-successful.'}
+};
+const m = (name, jaName, damage, delusion, text, extra = {}) => ({name, jaName, damage, delusion, type: 'normal', text, ...extra});
+const SHEET_MOVES = {
+  ivy_mercer: [
+    m('Midnight Poem', '真夜中の詩', 18, 12, 'A poem at 1 a.m. Gorgeous. About someone else, probably.'),
+    m('Almost Vulnerable', 'ほぼ本音', 12, 16, 'She almost opened up. Then took it back like a library book.'),
+    m('Read Receipt Ritual', '既読の儀式', 17, 15, 'Amy relived every “Seen” she ever got. All at once.')],
+  simone_brooks: [
+    m('Straight Girl Energy', 'ストレート女子オーラ', 17, 15, 'A whole identity, dismissed in three words.'),
+    m('Gold-Star Shield', 'ゴールドスターの盾', 8, 8, 'She raised her standards like a wall and stood behind it.', {selfHeal: 14}),
+    m('Prove It Pressure', '証明しろプレッシャー', 14, 17, 'The audition never ends. Neither does the stress.')],
+  camila_reyes: [
+    m('Vibe Check Trap', 'バイブチェックの罠', 15, 15, 'Pass the vibe check, fail the loyalty test. Same question.'),
+    m('No Labels Glitter Bomb', 'ノーラベル・グリッター爆弾', 17, 16, 'Charm and ambiguity, everywhere, impossible to clean up.'),
+    m('Attention Refill', 'アテンション補給', 6, 10, 'She drained the room’s validation and topped herself off.', {selfHeal: 16})],
+  love_bomber: [
+    m('Bouquet Barrage', 'ブーケ弾幕', 17, 15, 'Roses detonated into petals and red flags.'),
+    m('Constant Contact', '常時接続', 14, 18, '“Good morning beautiful” “wyd?” “miss you” “why are you distant?” — 4 minutes.'),
+    m('Grand Gesture Trap', 'グランドジェスチャーの罠', 19, 17, 'A giant teddy bear. It exploded when Amy got close.')],
+  julian_softboi_savior: [
+    m('Performative Growth', 'パフォーマンス成長', 14, 16, 'He’s working on himself. Publicly. With a ring light.'),
+    m('Vulnerability Theater', '弱さの劇場', 16, 15, 'Tears on cue. Amy ended up apologizing somehow.'),
+    m('Martyr Complex', '殉教者コンプレックス', 15, 14, '“I’m just trying to be everything to everyone.” Venmo request attached.')],
+  blake_disruptor: [
+    m('Future Fake', 'フューチャー・フェイク', 15, 17, 'A five-year roadmap for the relationship. Pre-seed.'),
+    m('Luxury Lie', 'ラグジュアリーな嘘', 16, 13, 'The yacht was a rental. The rental was a screenshot.'),
+    m('VC Vaporware', 'VCベーパーウェア', 17, 15, 'He pitched a future, raised her hopes, then pivoted.'),
+    m('Ghost Mode', 'ゴーストモード', 0, 0, '', {ghost: true})],
+  roman_industry_mystery: [
+    m('Money Flex', 'マネーフレックス', 16, 13, 'Bottle service as a personality.'),
+    m('Creepy Confidence', '不気味な自信', 15, 16, 'He knew things about Amy she never told him.'),
+    m('Ghosting King', 'ゴースト王', 0, 0, '', {ghost: true})],
+  nico_boundary_pusher: [
+    m('Boundary Override', 'バウンダリー上書き', 17, 15, 'Her comfort zone shrank. He called it chemistry.'),
+    m('Too Close', '近すぎ', 15, 14, 'Personal space? Never heard of her.'),
+    m('Relax, I’m Just Joking', 'リラックス、冗談だよ', 14, 17, '“Don’t be so intense.” He was.')],
+  lucien_reservation_mirage: [
+    m('Luxury Lie', 'ラグジュアリーな嘘', 16, 13, '“I know the owner.” The owner did not know him.'),
+    m('Gaslight Gourmet', 'ガスライト・グルメ', 17, 16, '“We never said Friday.” They said Friday.'),
+    m('Ghost Mode', 'ゴーストモード', 0, 0, '', {ghost: true})],
+  old_young: [
+    m('Split Bill', '割り勘', 14, 12, 'He ordered the steak. She ordered water. “Let’s just split it.”'),
+    m('Age Gap', '年の差', 16, 16, '“I’ve been doing this since before you were born.” That’s the problem.')],
+  broke_dreamer: [
+    m('Charming Distraction', '魅惑の気そらし', 16, 15, 'He sang her a sweet song. Her standards and her bank account dropped.')],
+  coworker: [
+    m('Happy Hour Hunter', 'ハッピーアワー・ハンター', 15, 14, 'Compliments and cocktails, aimed at her defenses.'),
+    m('Compliment Fishing', '褒め言葉釣り', 14, 16, 'A backhanded “joke” disguised as flirting.'),
+    m('HR Risk Ignored', 'HRリスク無視', 17, 15, 'Policies don’t apply to him. He said so.')]
+};
+for(const [id, r] of Object.entries(SHEET_RENAMES)) if(RED_FLAGS[id]) Object.assign(RED_FLAGS[id], r);
+for(const [id, moves] of Object.entries(SHEET_MOVES)){
+  const f = RED_FLAGS[id]; if(!f) continue;
+  const have = new Set(f.moves.map(x => x.name));
+  const specialAt = f.moves.findIndex(x => x.type === 'special');
+  const add = moves.filter(x => !have.has(x.name));
+  f.moves.splice(specialAt < 0 ? f.moves.length : specialAt, 0, ...add);   // specials stay last
+}
+// Breadcrumb Moon heals Ivy on the sheet
+{ const bm = RED_FLAGS.ivy_mercer && RED_FLAGS.ivy_mercer.moves.find(x => x.name === 'Breadcrumb Moon'); if(bm) bm.selfHeal = 12; }
+// Sheets that list a ghosting ability: these ghost more often in a fight
+export const GHOST_PRONE = new Set(['blake_disruptor', 'roman_industry_mystery', 'lucien_reservation_mirage', 'nico_boundary_pusher', 'ivy_mercer', 'two_am']);

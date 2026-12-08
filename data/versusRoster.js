@@ -84,7 +84,7 @@ const BOSS_IDS = ['algorithm', 'pattern'];
 const RED = Object.values(RED_FLAGS)
   .map(e => {
     const boss = BOSS_IDS.includes(e.id);
-    const normals = (e.moves || []).filter(a => a.type !== 'special');
+    const normals = (e.moves || []).filter(a => a.type !== 'special' && !a.ghost);
     const special = (e.moves || []).find(a => a.type === 'special') || {name: 'Red Flag Rush', jaName: 'レッドフラッグ・ラッシュ'};
     const extra = e.id === 'pattern' ? {name: 'The Old Song Plays', jaName: 'あの歌が流れる'} : e.id === 'algorithm' ? {name: 'Doomscroll', jaName: '無限スクロール'} : {name: 'Mixed Signals', jaName: '曖昧なシグナル'};
     const a1 = normals[0] || extra, a2 = normals[1] || (a1 === extra ? {name: 'Mixed Signals', jaName: '曖昧なシグナル'} : extra);
