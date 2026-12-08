@@ -286,11 +286,11 @@ export function fitStrip(img, {box, target = .5, mirrored = false, fill = 'cover
   const run = () => {
     if(!img.naturalWidth) return;
     const bw = box.clientWidth, ar = img.naturalWidth / img.naturalHeight;
-    let H;
-    if(fill === 'cover') H = box.clientHeight * .92;
-    else { H = window.innerHeight * share; box.style.height = Math.round(H) + 'px'; }
-    let W = H * ar;
-    if(W < bw * .5){ W = bw * .5; }                       // tiny landscape boxes: keep it readable
+    // big: at least the full screen width, and taller than its half / most of the screen
+    let H = fill === 'cover' ? box.clientHeight * 1.12 : window.innerHeight * share;
+    H = Math.max(H, bw / ar);
+    if(fill !== 'cover') box.style.height = Math.round(H) + 'px';
+    const W = H * ar;
     const face = mirrored ? .4 : .6;
     let left = target * bw - face * W;
     left = W <= bw ? Math.min(bw - W, Math.max(0, left)) : Math.min(0, Math.max(bw - W, left));
@@ -362,7 +362,7 @@ export function playSupportCutin({name, art, title, line='', glitch=false, strip
   fx().append(wrap);
   if(strip){
     const img = wrap.querySelector('.sc2-strip'); img.src = strip;
-    fitStrip(img, {box: wrap.querySelector('.sc2-stripbox'), target: .52, fill: 'flash', share: .5, pass: side === 'enemy' ? 'right' : 'left', dur: line ? 1.7 : 1.35});
+    fitStrip(img, {box: wrap.querySelector('.sc2-stripbox'), target: .52, fill: 'flash', share: .64, pass: side === 'enemy' ? 'right' : 'left', dur: line ? 1.7 : 1.35});
   } else wrap.querySelector('.sc2-art').src = art;
   try{ AudioManager.playSfx('levelup'); }catch(e){}
   setTimeout(()=>{ wrap.remove(); done&&done(); }, line ? 1700 : 1350);
