@@ -56,9 +56,15 @@ function enemyPortrait(enemy){
   return enemy?.portrait || enemy?.sprite;
 }
 
+// Last resort when every drawing of a fighter fails to load (new art not uploaded yet, a bad
+// path, a flaky connection): a plain silhouette, so the fight never shows an empty spot.
+const SILHOUETTE = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="1000" viewBox="0 0 400 1000"><g fill="#2a1630" stroke="#ff7cc7" stroke-width="6" stroke-opacity=".55"><circle cx="200" cy="130" r="78"/><path d="M110 240h180c30 0 52 24 52 54v250c0 18-14 32-32 32h-14l-12 400h-70l-14-330-14 330h-70l-12-400h-14c-18 0-32-14-32-32V294c0-30 22-54 52-54z"/></g></svg>`);
 function enemyBattleSprite(enemy){
-  if(enemy && GREEN_FLAGS[enemy.id]) return [`assets/sprites/clean/fullbody/${enemy.id}.png`, ...(enemy.sprite||[])];
-  return enemy?.battleSprite || VERIFIED_BATTLE_SPRITES[enemy?.id] || enemy?.sprite;
+  const id = enemy?.id;
+  const main = enemy && GREEN_FLAGS[id] ? [`assets/sprites/clean/fullbody/${id}.png`, ...(enemy.sprite||[])]
+    : enemy?.battleSprite || VERIFIED_BATTLE_SPRITES[id] || enemy?.sprite;
+  const list = (Array.isArray(main) ? main : [main]).filter(Boolean);
+  return [...new Set([...list, `assets/sprites/clean/battle/previous/${id}.png`, `assets/sprites/clean/fullbody/${id}.png`, SILHOUETTE])];
 }
 
 // Attack pose sprites — shown briefly when enemy attacks
@@ -499,7 +505,9 @@ function winBattle(){
 
 function showVictoryMessage(name, heal = {hp: 0, max: 0}){
   const healLine = (heal.max > 0 ? tx(`\nMax HP +${heal.max}. `,`\n最大HP+${heal.max}。`) : '\n') +
-    tx(`Victory heal: HP +${heal.hp} (${state.amyHp}/${state.amyMaxHp}).`,`勝利の回復：HP+${heal.hp}（${state.amyHp}/${state.amyMaxHp}）。`);
+    (heal.hp > 0
+      ? tx(`Victory heal: HP +${heal.hp} (${state.amyHp}/${state.amyMaxHp}).`,`勝利の回復：HP+${heal.hp}（${state.amyHp}/${state.amyMaxHp}）。`)
+      : tx(`HP full (${state.amyHp}/${state.amyMaxHp}).`,`HP満タン（${state.amyHp}/${state.amyMaxHp}）。`));
   showMessage(tx('Victory','勝利'), tx(`${name} was defeated. Amy gained clarity, receipts, and self-respect.`,`${name}を倒した。エイミーはクラリティ、証拠、自尊心を手に入れた。`) + healLine, [
     {label:tx('Back to Map','マップへ戻る'), className:'primary', onClick:()=>{ AudioManager.playSceneMusic('city_map'); showMap(onMapHandlers); }},
     ...(state.defeated.has('normal_fake') && !state.defeated.has('algorithm')?[{label:tx('Give Up on LoveLoop','LoveLoopをやめる'), className:'danger', onClick:()=>startBattle('algorithm')}]:[]),
@@ -521,7 +529,12 @@ function gameOver(reason='hp'){
     state.amyHp = Math.min(state.amyMaxHp, Math.max(state.morningHp ?? state.amyMaxHp, Math.round(state.amyMaxHp * 0.6))); state.delusion = 0;
     autosave && autosave();
     AudioManager.playSceneMusic('city_map');
-    showMessage(tx('It was a nightmare.','悪夢だった。'), tx('Amy wakes up in her own bed. Same day. Second chance. Her boundaries are right where she left them.','エイミーは自分のベッドで目を覚ます。同じ日、二度目のチャンス。境界線はちゃんとそこにある。') + `\nHP ${state.amyHp}/${state.amyMaxHp} · ${tx('8:00 AM','午前8時')}`, [
+    // Bosses are reached through menus (LoveLoop ⚙ → Delete for The Algorithm), so after a
+    // boss loss offer the rematch right here instead of making the player hunt for it.
+    const boss = enemyId === 'algorithm' || enemyId === 'pattern';
+    const bossName = enemyId === 'algorithm' ? tx('The Algorithm','アルゴリズム') : tx('The Pattern','パターン');
+    showMessage(tx('It was a nightmare.','悪夢だった。'), tx('Amy wakes up in her own bed. Same day. Second chance. Her boundaries are right where she left them.','エイミーは自分のベッドで目を覚ます。同じ日、二度目のチャンス。境界線はちゃんとそこにある。') + `\nHP ${state.amyHp}/${state.amyMaxHp} · ${tx('8:00 AM','午前8時')}` + (boss ? `\n${tx(`Eat, rest or see a friend first if you want — ${bossName} will be waiting.`,`先に食事や休憩、友だちに会ってもいい。${bossName}は待っている。`)}` : ''), [
+      ...(boss ? [{label:tx(`Face ${bossName} again`,`${bossName}にもう一度挑む`), onClick:()=>startBattle(enemyId), className:'danger'}] : []),
       {label:tx('Get Up','起きる'), onClick:()=>showMap(onMapHandlers), className:'primary'}
     ]);
   });
