@@ -19,7 +19,7 @@ const AMY_X = -1.55, ENEMY_X = 1.55;
 // Where the figure actually is inside an image (art has different padding):
 // top and bottom of the visible pixels, as fractions of the image height.
 const figCache = new Map();
-function measureFigure(img){
+export function measureFigure(img){
   const key = img.src || img.currentSrc;
   if(figCache.has(key)) return figCache.get(key);
   let res = {top: 0.03, bottom: 0.985};

@@ -75,6 +75,14 @@ function overrides(){
   }catch(e){ return {}; }
 }
 
+// Photo studio: may use a draft that isn't approved for battle yet (Amber's call: 3D Amy in photos)
+export const STUDIO_DRAFTS = {amy: 'amy_draft_v1'};
+export function studioModelFor(id){
+  const m = modelFor(id); if(m) return m;
+  const d = STUDIO_DRAFTS[id];
+  return d && DEV_MODELS[d] ? {...DEV_MODELS[d], id, draft: true} : null;
+}
+
 // The model entry a fight should use for this character, or null (= keep 2D art)
 export function modelFor(id){
   if(!id) return null;

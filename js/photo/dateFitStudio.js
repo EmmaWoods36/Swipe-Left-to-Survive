@@ -1,39 +1,372 @@
-import {state} from '../state.js';
+// Date Fit Studio: a 3D photo studio.
+// Pick a place (and time of day), who's in the photo, a pose, frame the shot, snap.
+// - 3D Amy (draft model) for posing, or "Wear my outfit": her paper-doll outfit
+//   stands in the same 3D scene, so the studio still shows off her fits.
+// - Companions use their 3D model when one exists, otherwise their 2D art at
+//   canon height. Photos save to a gallery and can be downloaded.
+// If WebGL isn't available, the original polaroid studio is used.
+import * as THREE from '../vendor/three.module.min.js';
+import {state, autosave} from '../state.js';
 import {tx} from '../localization.js';
-import {clearStage,button,renderHud} from '../screens.js';
-import {setBackground,imageWithFallback,Asset} from '../assets.js';
+import {clearStage, button, renderHud} from '../screens.js';
+import {setBackground, imageWithFallback, Asset} from '../assets.js';
 import {playCameraFlash} from '../battle/vfx.js';
+import {measureFigure} from '../battle/stage3d.js';
+import {createModelFighter} from '../battle/models3d.js';
+import {studioModelFor} from '../../data/characterModels.js';
+import {drawnHeightCm} from '../../data/characterHeights.js';
+import {LOCATION_BACKGROUNDS} from '../../data/locations.js';
+import {garmentPlacement} from '../closet/paperDoll.js';
+import {outfitItems, initializeWardrobe} from '../closet/outfit.js';
 
 const COMPANION_NAMES = {malik:['Malik','マリク'],min:['Min','ミン'],jade:['Jade','ジェイド'],chloe:['Chloe','クロエ'],mia:['Mia','ミア'],xavier:['Xavier','ザビエル'],james:['James','ジェームズ'],andrew:['Andrew','アンドリュー'],christy:['Christy','クリスティ']};
 const companionName = c => COMPANION_NAMES[c] ? tx(COMPANION_NAMES[c][0], COMPANION_NAMES[c][1]) : c;
+const COMPANIONS = ['solo', 'malik', 'min', 'jade', 'chloe', 'mia', 'xavier', 'james', 'andrew', 'christy'];
+const PLACES = [
+  ['apartment', 'Apartment', '部屋'], ['beach', 'Beach', 'ビーチ'], ['park', 'Park', '公園'],
+  ['beachsideCafe', 'Café', 'カフェ'], ['restaurant', 'Restaurant', 'レストラン'], ['bar', 'Bar', 'バー'],
+  ['library', 'Library', '図書館'], ['mall', 'Mall', 'モール'], ['spa', 'Spa', 'スパ'], ['bedroom', 'Bedroom', '寝室']
+];
+const TIMES = [['day', 'Day', '昼'], ['sunset', 'Sunset', '夕方'], ['night', 'Night', '夜']];
+const POSES = [
+  ['chill', 'Chill', 'リラックス', 'idle', 0.5], ['yay', 'Yay!', 'イェイ！', 'victory', 1],
+  ['main', 'Main character', '主人公', 'transform', 1], ['power', 'Power pose', 'パワーポーズ', 'special', 0.35],
+  ['shy', 'Shy', '照れ', 'guard', 0.4], ['kick', 'Kick', 'キック', 'attack2', 0.45]
+];
+const FRAMES = [['full', 'Full body', '全身'], ['waist', 'Waist up', '上半身'], ['close', 'Close-up', 'アップ']];
+const UNITS = 1.9 / 1.73;
+const PHOTO_KEY = 'slts_photos_v1';
+const L = (en, ja) => tx(en, ja);
 
-let routes={};
-export function configurePhoto(handlers){routes=handlers||{};}
+let routes = {};
+export function configurePhoto(handlers){ routes = handlers || {}; }
+
+let S = null;   // active studio
+const opts = {place: 'beach', time: 'sunset', companion: 'solo', pose: 'yay', frame: 'full', amy3d: true, orbit: 0};
+
+function bgUrl(place, time){
+  const set = LOCATION_BACKGROUNDS[place] || {};
+  return set[time] || set.day || set.sunset || set.night || set.afternoon || Object.values(set)[0];
+}
 
 export function showDateFitStudio(){
   clearStage(); setBackground('closet'); renderHud();
-  const companions = ['solo','malik','min','jade','chloe','mia','xavier','james','andrew','christy'];
-  const layer=document.getElementById('screenLayer');
-  layer.innerHTML=`<div class="center-screen"><section class="panel"><h2>${tx('Date Fit Studio','デートコーデスタジオ')}</h2><p class="subtitle">${tx('Choose companion and setting after dressing Amy.','エイミーを着せ替えた後、相手と背景を選ぶ。')}</p><div id="photoChoices" class="choice-grid"></div><div id="photoStage" class="photo-stage"><div class="muted">${tx('Photo preview will appear here.','ここに写真プレビューが出ます。')}</div></div><div id="photoActions" class="choice-grid"></div></section></div>`;
-  const choices=document.getElementById('photoChoices');
-  companions.forEach(c=>choices.append(button(c==='solo'?tx('Solo Amy','エイミーだけ'):companionName(c),()=>takePhoto(c),'primary')));
-  const actions=document.getElementById('photoActions');
-  actions.append(button(tx('Back to Closet','クローゼットへ戻る'),routes.showCloset||(()=>{})));
-  actions.append(button(tx('Back to Map','マップへ戻る'),routes.showMap||(()=>{})));
+  state.screen = 'studio';
+  let renderer;
+  try{ renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); }
+  catch(e){ return showClassicStudio(); }
+  const layer = document.getElementById('screenLayer');
+  layer.innerHTML = `<div class="studio">
+    <div class="studio-view" id="studioView"><div class="studio-tag" id="studioTag"></div><button class="studio-snap" id="studioSnap" aria-label="Take photo">📸</button></div>
+    <div class="studio-panel">
+      <div class="studio-tabs" id="studioTabs"></div>
+      <div class="studio-opts" id="studioOpts"></div>
+      <div class="studio-foot"><button class="btn" id="stGallery">🖼 ${L('Gallery','ギャラリー')}</button><button class="btn" id="stCloset">${L('Closet','クローゼット')}</button><button class="btn" id="stMap">${L('Map','マップ')}</button></div>
+    </div></div>`;
+  const view = document.getElementById('studioView');
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  view.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
+  scene.add(new THREE.HemisphereLight(0xfff0f7, 0x3a2040, 2.4));
+  const key = new THREE.DirectionalLight(0xffffff, 3.0); key.position.set(1.5, 3, 5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xd9a8ff, 1.1); rim.position.set(-2, 3, -3); scene.add(rim);
+  // the place photo as a big backdrop that runs below the floor line (no empty band)
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(16, 9), new THREE.MeshBasicMaterial({color: 0xffffff}));
+  back.position.set(0, 2.2, -4); scene.add(back);
+  // soft contact shadows under whoever is in the photo
+  const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.userData.keep = true; return t; })();
+  const texLoader = new THREE.TextureLoader();
+  S = {shadowTex, renderer, scene, camera, back, view, texLoader, amy: null, comp: null, raf: 0, token: {}, look: new THREE.Vector3(), camPos: new THREE.Vector3()};
+  const ro = new ResizeObserver(resize); ro.observe(view); S.ro = ro;
+  function resize(){ const r = view.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
+  resize();
+  // drag to turn the camera
+  let drag = null;
+  renderer.domElement.addEventListener('pointerdown', e => drag = {x: e.clientX, o: opts.orbit});
+  window.addEventListener('pointerup', () => drag = null);
+  window.addEventListener('pointermove', e => { if(drag && S){ opts.orbit = Math.max(-1.1, Math.min(1.1, drag.o + (e.clientX - drag.x) * 0.006)); } });
+  const clock = new THREE.Clock();
+  const loop = () => {
+    if(!S) return;
+    if(!document.body.contains(S.view)) return closeStudio();   // left the studio some other way
+    S.raf = requestAnimationFrame(loop);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    if(S.amy && S.amy.model) S.amy.model.update(dt);
+    if(S.comp && S.comp.model) S.comp.model.update(dt);
+    frameCamera(dt);
+    renderer.render(scene, camera);
+  };
+  loop();
+  document.getElementById('studioSnap').onclick = snap;
+  document.getElementById('stGallery').onclick = showGallery;
+  document.getElementById('stCloset').onclick = () => { closeStudio(); (routes.showCloset || (() => {}))(); };
+  document.getElementById('stMap').onclick = () => { closeStudio(); (routes.showMap || (() => {}))(); };
+  buildTabs('place');
+  setPlace(); setAmy(); setCompanion();
 }
 
-function takePhoto(companion){
-  playCameraFlash();
-  const stage=document.getElementById('photoStage');
-  const fit = Object.values(state.outfit).flat().filter(Boolean).map(x=>x.name).join(', ') || tx('Current outfit','現在のコーデ');
-  stage.innerHTML = `<div class="polaroid"><div class="polaroid-frame" id="polaroidFrame" style="height:340px;display:flex;align-items:flex-end;justify-content:center;gap:0;overflow:hidden;background:linear-gradient(180deg,#ffe3f1,#ffc2dd)"></div><p style="margin:10px 0 0"><b>Amy${companion==='solo'?'':' + '+companionName(companion)}</b></p><p>${tx('Soft life snapshot saved to gallery shell.','ソフトライフ写真をギャラリー枠に保存。')}</p></div>`;
-  // Full-body photo: Amy and the companion standing side by side (cleaned full-body art).
-  const frame=document.getElementById('polaroidFrame');
-  if(frame){
-    frame.innerHTML='';
-    const people=[['assets/sprites/clean/fullbody/amy.png','Amy']];
-    if(companion!=='solo') people.push([`assets/sprites/clean/fullbody/${companion}.png`, companionName(companion)]);
-    people.forEach(([src,alt])=>{ const img=imageWithFallback([src], alt); img.style.cssText='height:100%;width:auto;max-width:48%;object-fit:contain;object-position:bottom'; frame.append(img); });
+function closeStudio(){
+  if(!S) return;
+  cancelAnimationFrame(S.raf); S.ro.disconnect();
+  [S.amy, S.comp].forEach(c => c && c.model && c.model.dispose());
+  S.scene.traverse(o => { if(o.userData && o.userData.sharedModel) return; if(o.geometry) o.geometry.dispose(); if(o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if(m.map && !m.map.userData.keep) m.map.dispose(); m.dispose(); }); });
+  S.renderer.dispose(); S.renderer.forceContextLoss(); S.renderer.domElement.remove();
+  S = null;
+}
+
+// ---------- panel ----------
+let tab = 'place';
+function buildTabs(t){
+  tab = t;
+  const tabs = [['place', '📍', L('Place','場所')], ['who', '👯', L('With','一緒に')], ['amy', '💃', L('Amy','エイミー')], ['pose', '✌️', L('Pose','ポーズ')], ['cam', '🎥', L('Camera','カメラ')]];
+  const el = document.getElementById('studioTabs');
+  el.innerHTML = tabs.map(([k, i, n]) => `<button class="${k === tab ? 'on' : ''}" data-t="${k}">${i} ${n}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => buildTabs(b.dataset.t));
+  const o = document.getElementById('studioOpts');
+  const chips = (list, cur, fn, extra = () => '') => list.map(it => `<button class="chip ${it[0] === cur ? 'on' : ''}" data-k="${it[0]}">${extra(it)}${L(it[1], it[2])}</button>`).join('');
+  if(t === 'place'){
+    o.innerHTML = `<div class="chips">${chips(TIMES, opts.time)}</div><div class="chips places">${PLACES.map(([k, en, ja]) => `<button class="chip place ${k === opts.place ? 'on' : ''}" data-p="${k}" style="background-image:url('${bgUrl(k, opts.time)}')"><span>${L(en, ja)}</span></button>`).join('')}</div>`;
+    o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { opts.time = b.dataset.k; setPlace(); buildTabs('place'); });
+    o.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { opts.place = b.dataset.p; setPlace(); buildTabs('place'); });
+  }else if(t === 'who'){
+    o.innerHTML = `<div class="chips">${COMPANIONS.map(c => `<button class="chip ${c === opts.companion ? 'on' : ''}" data-c="${c}">${c === 'solo' ? L('Just Amy','エイミーだけ') : companionName(c)}</button>`).join('')}</div>`;
+    o.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { opts.companion = b.dataset.c; setCompanion(); buildTabs('who'); });
+  }else if(t === 'amy'){
+    const has3d = !!studioModelFor('amy');
+    o.innerHTML = `<div class="chips">
+      <button class="chip ${opts.amy3d && has3d ? 'on' : ''}" data-a="3d" ${has3d ? '' : 'disabled'}>🧊 ${L('3D Amy','3Dエイミー')}</button>
+      <button class="chip ${!opts.amy3d || !has3d ? 'on' : ''}" data-a="fit">👗 ${L('Wear my outfit','今のコーデで')}</button></div>
+      <p class="studio-note">${L('3D Amy is an early draft: she can pose, but her clothes can’t change yet. “Wear my outfit” shows exactly what you put on in the closet.','3Dエイミーは試作版。ポーズはできるけど、服はまだ変えられない。「今のコーデで」はクローゼットで着た服そのまま。')}</p>`;
+    o.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { opts.amy3d = b.dataset.a === '3d'; setAmy(); buildTabs('amy'); });
+  }else if(t === 'pose'){
+    const can = S && S.amy && S.amy.model;
+    o.innerHTML = `<div class="chips">${POSES.map(p => `<button class="chip ${p[0] === opts.pose ? 'on' : ''}" data-q="${p[0]}" ${can ? '' : 'disabled'}>${L(p[1], p[2])}</button>`).join('')}</div>${can ? '' : `<p class="studio-note">${L('Poses work with 3D Amy.','ポーズは3Dエイミーで使えます。')}</p>`}`;
+    o.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { opts.pose = b.dataset.q; applyPose(); buildTabs('pose'); });
+  }else{
+    o.innerHTML = `<div class="chips">${chips(FRAMES, opts.frame)}</div><label class="studio-slide">↔ <input type="range" min="-110" max="110" value="${Math.round(opts.orbit * 100)}" id="stOrbit"></label><p class="studio-note">${L('Tip: drag the picture to turn the camera.','ヒント：画面をドラッグするとカメラが回る。')}</p>`;
+    o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { opts.frame = b.dataset.k; buildTabs('cam'); });
+    o.querySelector('#stOrbit').oninput = e => opts.orbit = e.target.value / 100;
   }
-  state.gallery.push({companion,fit,date:Date.now()});
+  updateTag();
+}
+function updateTag(){
+  const t = document.getElementById('studioTag'); if(!t) return;
+  const place = PLACES.find(p => p[0] === opts.place);
+  t.textContent = `${opts.companion === 'solo' ? 'Amy' : 'Amy + ' + companionName(opts.companion)} · ${L(place[1], place[2])}`;
+}
+
+// ---------- scene content ----------
+function setPlace(){
+  if(!S) return;
+  const url = bgUrl(opts.place, opts.time);
+  S.texLoader.load(url, t => { if(!S) return; t.colorSpace = THREE.SRGBColorSpace; S.back.material.map = t; S.back.material.needsUpdate = true; const a = t.image.width / t.image.height; S.back.scale.set(a / (16 / 9), 1, 1); });
+  updateTag();
+}
+
+function billboard(url, heightM, cb){
+  S.texLoader.load(url, t => {
+    if(!S) return;
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const fig = measureFigure(t.image);
+    const H = heightM * UNITS / (fig.bottom - fig.top);
+    const W = H * t.image.width / t.image.height;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, H / 2 - (1 - fig.bottom) * H, 0), new THREE.MeshBasicMaterial({map: t, transparent: true, alphaTest: 0.02}));
+    cb(m, heightM * UNITS);
+  });
+}
+
+function placeOf(who){
+  const duo = opts.companion !== 'solo';
+  return who === 'amy' ? (duo ? -0.42 : 0) : 0.46;
+}
+
+function swapSlot(slot, obj){
+  const old = S[slot];
+  if(old){ old.model && old.model.dispose(); old.obj && S.scene.remove(old.obj); }
+  S[slot] = obj;
+  if(obj && obj.obj){
+    S.scene.add(obj.obj);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.32), new THREE.MeshBasicMaterial({map: S.shadowTex, transparent: true, depthWrite: false}));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.003; sh.renderOrder = -1; obj.obj.add(sh);
+  }
+}
+
+function setAmy(){
+  if(!S) return;
+  const token = S.token = {};
+  const entry = studioModelFor('amy');
+  if(opts.amy3d && entry){
+    createModelFighter(entry, {heightUnits: drawnHeightCm('amy') / 100 * UNITS, side: 'amy'}).then(m => {
+      if(!S || S.token !== token){ m.dispose(); return; }
+      m.yawGroup.rotation.y = opts.companion === 'solo' ? 0.15 : 0.45;
+      m.group.position.x = placeOf('amy');
+      swapSlot('amy', {model: m, obj: m.group, h: m.heightUnits});
+      applyPose();
+    }).catch(() => { opts.amy3d = false; setAmy(); });
+    return;
+  }
+  // her actual outfit, composited from the paper-doll layers
+  initializeWardrobe(state);
+  outfitCanvas(state.outfit).then(canvas => {
+    if(!S || S.token !== token) return;
+    const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace;
+    const fig = measureFigure(canvas);
+    const heightM = drawnHeightCm('amy') / 100;
+    const H = heightM * UNITS / (fig.bottom - fig.top), W = H * canvas.width / canvas.height;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, H / 2 - (1 - fig.bottom) * H, 0), new THREE.MeshBasicMaterial({map: t, transparent: true, alphaTest: 0.02}));
+    m.position.x = placeOf('amy');
+    swapSlot('amy', {obj: m, h: heightM * UNITS});
+  });
+}
+
+function setCompanion(){
+  if(!S) return;
+  const c = opts.companion;
+  if(S.amy){ S.amy.obj.position.x = placeOf('amy'); if(S.amy.model) S.amy.model.yawGroup.rotation.y = c === 'solo' ? 0.15 : 0.45; }
+  if(c === 'solo'){ swapSlot('comp', null); updateTag(); return; }
+  const want = c;
+  const entry = studioModelFor(c);
+  if(entry){
+    createModelFighter(entry, {heightUnits: drawnHeightCm(c) / 100 * UNITS, side: 'enemy'}).then(m => {
+      if(!S || opts.companion !== want){ m.dispose(); return; }
+      m.yawGroup.rotation.y = -0.45; m.group.position.x = placeOf('comp');
+      swapSlot('comp', {model: m, obj: m.group, h: m.heightUnits}); m.pose('victory', 1);
+    }).catch(() => {});
+  }else{
+    billboard(`assets/sprites/clean/fullbody/${c}.png`, drawnHeightCm(c) / 100, (m, h) => {
+      if(!S || opts.companion !== want){ m.geometry.dispose(); m.material.dispose(); return; }
+      m.position.x = placeOf('comp');
+      swapSlot('comp', {obj: m, h});
+    });
+  }
+  updateTag();
+}
+
+function applyPose(){
+  if(!S || !S.amy || !S.amy.model) return;
+  const p = POSES.find(x => x[0] === opts.pose) || POSES[0];
+  S.amy.model.pose(p[3], p[4]);
+}
+
+function frameCamera(dt){
+  const hs = [S.amy && S.amy.h, S.comp && S.comp.h].filter(Boolean);
+  const H = Math.max(1.6, ...hs);
+  const duo = !!S.comp;
+  const cx = duo ? 0.02 : placeOf('amy');
+  let ty, dist;
+  const vTan = Math.tan(S.camera.fov * Math.PI / 360);
+  const aspect = S.camera.aspect;
+  const fitW = (w) => w / 2 / (vTan * aspect);
+  if(opts.frame === 'close'){ ty = H * 0.82; dist = Math.max(H * 0.3 / vTan, fitW(duo ? 1.5 : 0.8)); }
+  else if(opts.frame === 'waist'){ ty = H * 0.66; dist = Math.max(H * 0.55 / 2 / vTan * 1.15, fitW(duo ? 2.0 : 1.1)); }
+  else{ ty = H * 0.5; dist = Math.max(H * 1.12 / 2 / vTan, fitW(duo ? 2.4 : 1.4)); }
+  const k = Math.min(1, dt * 6);
+  S.look.lerp(new THREE.Vector3(cx, ty, 0), k);
+  S.camPos.lerp(new THREE.Vector3(cx + Math.sin(opts.orbit) * dist, ty + 0.05, Math.cos(opts.orbit) * dist), k);
+  S.camera.position.copy(S.camPos); S.camera.lookAt(S.look);
+}
+
+// Paper-doll outfit → one canvas (same layout as the closet)
+const imgCache = new Map();
+function loadImg(srcs){
+  const list = Array.isArray(srcs) ? srcs : [srcs];
+  const key = list.join('|');
+  if(!imgCache.has(key)) imgCache.set(key, new Promise(res => {
+    let i = 0; const img = new Image();
+    img.onload = () => res(img); img.onerror = () => { i++; if(i < list.length) img.src = list[i]; else res(null); };
+    img.src = list[0];
+  }));
+  return imgCache.get(key);
+}
+async function outfitCanvas(outfit){
+  const W = 1024, H = 1700, HEADROOM = 160;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const base = await loadImg(Asset.paperDoll.base);
+  if(base) g.drawImage(base, 0, HEADROOM, W, 1536);
+  const items = outfitItems(outfit).filter(i => !((outfit.full || outfit.dress || outfit.swim) && ['tops', 'bottoms'].includes(i.category)))
+    .sort((a, b) => (a.renderLayer || 0) - (b.renderLayer || 0));
+  for(const item of items){
+    if(!item.overlay) continue;
+    const img = await loadImg(item.overlay); if(!img) continue;
+    const p = garmentPlacement(item);
+    g.drawImage(img, p.left / 100 * W, p.top / 100 * H, p.width / 100 * W, p.height / 100 * H);
+  }
+  return c;
+}
+
+// ---------- photos ----------
+function snap(){
+  if(!S) return;
+  playCameraFlash();
+  S.renderer.render(S.scene, S.camera);
+  const src = S.renderer.domElement;
+  // polaroid: white frame + handwritten-ish caption
+  const PW = 900, ratio = src.height / src.width, IW = PW - 60, IH = Math.round(IW * Math.min(1.25, Math.max(0.6, ratio)));
+  const c = document.createElement('canvas'); c.width = PW; c.height = IH + 160;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fffaf4'; g.fillRect(0, 0, c.width, c.height);
+  const sr = src.width / src.height, dr = IW / IH;
+  let sx = 0, sy = 0, sw = src.width, sh = src.height;
+  if(sr > dr){ sw = src.height * dr; sx = (src.width - sw) / 2; } else { sh = src.width / dr; sy = (src.height - sh) / 2; }
+  g.drawImage(src, sx, sy, sw, sh, 30, 30, IW, IH);
+  const place = PLACES.find(p => p[0] === opts.place);
+  g.fillStyle = '#3a2340'; g.font = 'italic 700 38px Georgia, serif'; g.textAlign = 'center';
+  g.fillText(`${opts.companion === 'solo' ? 'Amy' : 'Amy + ' + companionName(opts.companion)} · ${L(place[1], place[2])}`, PW / 2, IH + 92);
+  g.font = '24px Georgia, serif'; g.fillStyle = '#9a7a9e';
+  g.fillText(`${L('Day','Day')} ${state.day} · ♥ LoveLoop-free zone`, PW / 2, IH + 132);
+  const data = c.toDataURL('image/jpeg', 0.84);
+  const caption = `${opts.companion === 'solo' ? 'Amy' : 'Amy + ' + companionName(opts.companion)} · ${L(place[1], place[2])}`;
+  savePhoto({img: data, caption, day: state.day, date: Date.now()});
+  state.gallery.push({companion: opts.companion, place: opts.place, fit: outfitItems(state.outfit).map(x => x.name).join(', '), date: Date.now()});
+  autosave();
+  showPolaroid(data, caption);
+}
+function photos(){ try{ return JSON.parse(localStorage.getItem(PHOTO_KEY) || '[]'); }catch(e){ return []; } }
+function savePhoto(p){
+  let list = [p, ...photos()].slice(0, 12);
+  while(list.length){ try{ localStorage.setItem(PHOTO_KEY, JSON.stringify(list)); return true; }catch(e){ list = list.slice(0, -1); } }
+  return false;
+}
+function showPolaroid(data, caption){
+  const ov = document.createElement('div'); ov.className = 'studio-ov';
+  ov.innerHTML = `<div class="studio-pol"><img src="${data}" alt=""><div class="studio-pol-btns">
+    <a class="btn primary" download="Amy ${caption.replace(/[^\w ]+/g, '').trim()}.jpg" href="${data}">⬇ ${L('Download','保存')}</a>
+    <button class="btn" id="stRetake">📸 ${L('Another one','もう一枚')}</button></div>
+    <p class="studio-note">${L('Saved to your gallery.','ギャラリーに保存しました。')}</p></div>`;
+  document.querySelector('.studio').append(ov);
+  ov.querySelector('#stRetake').onclick = () => ov.remove();
+  ov.onclick = e => { if(e.target === ov) ov.remove(); };
+}
+function showGallery(){
+  const list = photos();
+  const ov = document.createElement('div'); ov.className = 'studio-ov';
+  ov.innerHTML = `<div class="studio-gal"><h3>🖼 ${L('Gallery','ギャラリー')}</h3>${list.length ? `<div class="studio-grid">${list.map((p, i) => `<button data-i="${i}"><img src="${p.img}" alt=""></button>`).join('')}</div>` : `<p class="studio-note">${L('No photos yet. Strike a pose!','まだ写真がありません。ポーズを決めよう！')}</p>`}<button class="btn" id="stGalClose">${L('Close','閉じる')}</button></div>`;
+  document.querySelector('.studio').append(ov);
+  ov.querySelector('#stGalClose').onclick = () => ov.remove();
+  ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ov.remove(); showPolaroid(list[+b.dataset.i].img, list[+b.dataset.i].caption); });
+}
+
+// ---------- original polaroid studio (no WebGL) ----------
+function showClassicStudio(){
+  const layer = document.getElementById('screenLayer');
+  layer.innerHTML = `<div class="center-screen"><section class="panel"><h2>${L('Date Fit Studio','デートコーデスタジオ')}</h2><p class="subtitle">${L('Choose who’s in the photo.','誰と撮るか選んでね。')}</p><div id="photoChoices" class="choice-grid"></div><div id="photoStage" style="margin-top:16px"></div><div id="photoActions" class="choice-grid"></div></section></div>`;
+  const choices = document.getElementById('photoChoices');
+  COMPANIONS.forEach(c => choices.append(button(c === 'solo' ? L('Solo Amy','エイミーだけ') : companionName(c), () => classicPhoto(c), 'primary')));
+  const actions = document.getElementById('photoActions');
+  actions.append(button(L('Back to Closet','クローゼットへ戻る'), routes.showCloset || (() => {})));
+  actions.append(button(L('Back to Map','マップへ戻る'), routes.showMap || (() => {})));
+}
+function classicPhoto(companion){
+  playCameraFlash();
+  const stage = document.getElementById('photoStage');
+  stage.innerHTML = `<div class="polaroid"><div class="polaroid-frame" id="polaroidFrame" style="height:340px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:linear-gradient(180deg,#ffe3f1,#ffc2dd)"></div><p style="margin:10px 0 0"><b>Amy${companion === 'solo' ? '' : ' + ' + companionName(companion)}</b></p></div>`;
+  const frame = document.getElementById('polaroidFrame');
+  const people = [['assets/sprites/clean/fullbody/amy.png', 'Amy']];
+  if(companion !== 'solo') people.push([`assets/sprites/clean/fullbody/${companion}.png`, companionName(companion)]);
+  people.forEach(([src, alt]) => { const img = imageWithFallback([src], alt); img.style.cssText = 'height:100%;width:auto;max-width:48%;object-fit:contain;object-position:bottom'; frame.append(img); });
+  state.gallery.push({companion, date: Date.now()});
 }

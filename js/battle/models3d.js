@@ -157,6 +157,18 @@ export class ModelFighter {
     return true;
   }
 
+  // Freeze on one frame of an action (photo poses). frac: 0 = start, 1 = end of the clip
+  pose(action, frac = 0.5){
+    const clip = this._clip(action) || this._clip('idle'); if(!clip) return false;
+    this.mixer.stopAllAction();
+    const act = this.mixer.clipAction(clip);
+    act.reset(); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.play();
+    act.time = Math.min(clip.duration - 0.001, Math.max(0, clip.duration * frac));
+    act.paused = true; this.current = act; this.currentName = 'pose'; this.holding = true;
+    this.mixer.update(0);
+    return true;
+  }
+
   // Facial expression via morph targets (blendshapes), eased in over ~0.25 s
   setExpression(name){
     if(!this.morphMeshes.length) return false;

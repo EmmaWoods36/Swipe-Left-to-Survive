@@ -818,3 +818,35 @@ body.stage3d .fighter-row{visibility:hidden}
 .ll-evan-places{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .ll-evan-go{flex:1;min-width:30%;border:0;border-radius:14px;padding:10px 6px;background:linear-gradient(135deg,#29c776,#1a9e8a);color:#fff;font-weight:900;cursor:pointer}
 .ll-evan-wait{width:100%;text-align:center;font-size:13px;color:#4c9a70;font-weight:700;padding:6px}
+
+/* ================= Date Fit Studio (3D photo studio) ================= */
+.studio{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;z-index:6}
+.studio-view{position:relative;min-height:0;overflow:hidden;background:#1a0b20;touch-action:none}
+.studio-view canvas{display:block;cursor:grab}
+.studio-tag{position:absolute;left:14px;top:12px;z-index:2;padding:6px 12px;border-radius:999px;background:rgba(20,6,26,.6);color:#fff;font-weight:800;font-size:13px;backdrop-filter:blur(6px)}
+.studio-snap{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:linear-gradient(135deg,#ff4f9a,#9b4dff);font-size:30px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.studio-snap:active{transform:translateX(-50%) scale(.92)}
+.studio-panel{display:flex;flex-direction:column;min-height:0;background:rgba(24,10,32,.94);border-left:1px solid rgba(255,200,240,.18)}
+.studio-tabs{display:flex;gap:4px;padding:10px 10px 6px;overflow-x:auto}
+.studio-tabs button{flex:1;white-space:nowrap;border:0;border-radius:12px;padding:8px 6px;background:rgba(255,255,255,.07);color:#f3dff0;font-weight:800;font-size:12px;cursor:pointer}
+.studio-tabs button.on{background:linear-gradient(135deg,#ff4f9a,#9b4dff);color:#fff}
+.studio-opts{flex:1;min-height:0;overflow:auto;padding:6px 12px}
+.studio .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.studio .chip{border:2px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 12px;background:rgba(255,255,255,.05);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+.studio .chip.on{border-color:#ff7cc7;background:rgba(255,124,199,.2)}
+.studio .chip:disabled{opacity:.4;cursor:default}
+.studio .places{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.studio .chip.place{height:74px;border-radius:14px;background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:0;overflow:hidden}
+.studio .chip.place span{width:100%;padding:4px 8px;background:linear-gradient(transparent,rgba(0,0,0,.7));text-align:left}
+.studio-note{font-size:12px;color:#c9adc9;line-height:1.4;margin:8px 2px}
+.studio-slide{display:flex;align-items:center;gap:8px;color:#fff;font-weight:800;margin:10px 2px}.studio-slide input{flex:1}
+.studio-foot{display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}.studio-foot .btn{flex:1;padding:9px 6px;font-size:13px}
+.studio-ov{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(10,3,16,.72);animation:llFade .2s}
+.studio-pol{width:min(460px,100%);max-height:100%;overflow:auto;text-align:center;animation:llUp .35s cubic-bezier(.2,.9,.3,1.2)}
+.studio-pol img{width:100%;border-radius:6px;box-shadow:0 16px 50px rgba(0,0,0,.6);transform:rotate(-1.5deg)}
+.studio-pol-btns{display:flex;gap:8px;justify-content:center;margin-top:12px}.studio-pol-btns .btn{text-decoration:none}
+.studio-gal{width:min(640px,100%);max-height:100%;overflow:auto;background:rgba(30,12,40,.96);border-radius:22px;padding:16px;text-align:center}
+.studio-gal h3{margin:0 0 10px;color:#fff}
+.studio-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-bottom:12px}
+.studio-grid button{border:0;padding:0;background:none;cursor:pointer}.studio-grid img{width:100%;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+@media (max-width:760px){.studio{display:flex;flex-direction:column}.studio-view{flex:1 1 auto}.studio-panel{flex:none;border-left:0;border-top:1px solid rgba(255,200,240,.18);max-height:44%}.studio .places{grid-template-columns:repeat(3,1fr)}.studio .chip.place{height:58px}.studio-snap{width:64px;height:64px;font-size:26px}}
