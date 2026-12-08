@@ -476,7 +476,7 @@ body.stage3d .fighter-row{visibility:hidden}
 .sc2-flash{position:absolute;left:0;right:0;top:50%;translate:0 -50%}
 .support-cutin.strip:has(span)::before{animation-duration:1.7s}
 
-.sc2-stripbox{position:relative;width:100%;height:64vh;overflow:visible}
+.sc2-stripbox{position:relative;width:100%;height:100vh;overflow:visible;margin:-18vh 0}
 .sc2-strip{position:absolute;top:50%;translate:0 -50%;max-width:none;height:auto;filter:drop-shadow(0 10px 26px rgba(0,0,0,.6))}
 .support-cutin.strip .sc2-text{position:relative;top:auto;right:auto;left:auto;transform:none;max-width:none;margin:-2vh 0 0 6vw;text-align:left;
   text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.9);animation:none}
@@ -596,7 +596,7 @@ body.stage3d .fighter-row{visibility:hidden}
 .bigmove.enemy .bm-art{transform:translateX(-50%) scaleX(-1)}
 /* the dedicated eye strip replaces the computed crop */
 .bigmove.has-strip .bm-eyes{display:none}
-.bm-stripbox{position:absolute;left:0;right:0;top:42%;height:64vh;translate:0 -50%;z-index:3}
+.bm-stripbox{position:absolute;left:0;right:0;top:50%;height:100vh;translate:0 -50%;z-index:3}
 .bm-strip{position:absolute;top:50%;translate:0 -50%;max-width:none;height:auto;filter:drop-shadow(0 0 22px var(--c1)) drop-shadow(0 10px 24px rgba(0,0,0,.6))}
 @keyframes bmStripL{0%{transform:translateX(-105%)}14%{transform:translateX(0)}86%{transform:translateX(2.5%)}100%{transform:translateX(105%)}}
 @keyframes bmStripR{0%{transform:translateX(105%)}14%{transform:translateX(0)}86%{transform:translateX(-2.5%)}100%{transform:translateX(-105%)}}
@@ -913,13 +913,13 @@ body.reduced-motion .bigmove .bm-panel, body.reduced-motion .bigmove .bm-name{an
 
 /* cut-in strips travel across the screen: in, hold on the face, out the other side */
 .strip-pass{animation:stripPass var(--pass-dur,1.35s) both}
-.strip-in{animation:stripIn 2.4s both}
+.strip-in{animation:stripIn 3.1s both}
 @keyframes stripPass{0%{transform:translateX(var(--from));animation-timing-function:cubic-bezier(.15,.75,.3,1)}
   26%{transform:translateX(0);animation-timing-function:linear}
   78%{transform:translateX(var(--drift));animation-timing-function:cubic-bezier(.6,0,.9,.4)}
   100%{transform:translateX(var(--to))}}
 @keyframes stripIn{0%{transform:translateX(var(--from));animation-timing-function:cubic-bezier(.15,.75,.3,1)}
-  35%{transform:translateX(0);animation-timing-function:linear}
+  28%{transform:translateX(var(--land,0px));animation-timing-function:ease-in-out}
   100%{transform:translateX(var(--drift))}}
 
 .ll-sleep-anyway small{display:block;font-size:.72em;opacity:.75;font-weight:600;margin-top:2px}
