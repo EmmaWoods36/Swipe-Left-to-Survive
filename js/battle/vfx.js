@@ -275,69 +275,20 @@ export function screenShake(){
 }
 
 // Pre-battle: Amy's cut-in slides in from the left, the opponent's from the right, then VS slams in.
-// VS art: trim the image to the drawn figure, then slide it so the HEAD sits at a fixed spot in
-// its half (after any mirroring). Opponents face each other and nobody ends up off screen,
-// whatever padding or pose the source art has.
-function frameVsArt(img, mirrored, target){
-  const scan = (src, w, h) => {
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d'); g.drawImage(src, 0, 0, w, h);
-    return {c, a: g.getImageData(0, 0, w, h).data};
-  };
-  const place = () => {
-    try{
-      const k = Math.min(1, 300 / img.naturalHeight), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
-      const {a} = scan(img, w, h);
-      let top = -1; for(let y = 0; y < h && top < 0; y++) for(let x = 0; x < w; x++) if(a[(y * w + x) * 4 + 3] > 80){ top = y; break; }
-      if(top < 0) return;
-      let sx = 0, n = 0; const y1 = Math.min(h, top + Math.round(h * .12));
-      for(let y = top; y < y1; y++) for(let x = 0; x < w; x++) if(a[(y * w + x) * 4 + 3] > 80){ sx += x; n++; }
-      const head = n ? sx / n / w : .5;
-      const fx = mirrored ? 1 - head : head;
-      const half = img.parentElement.getBoundingClientRect(), bw = img.getBoundingClientRect().width;
-      if(!half.width || !bw) return;
-      img.style.left = Math.round(target * half.width - fx * bw) + 'px';
-      img.style.right = 'auto';
-    }catch(e){}
-  };
-  const run = () => {
-    if(!img.naturalWidth) return;
-    if(img.dataset.trimmed){ place(); return; }
-    img.dataset.trimmed = '1';
-    try{
-      const k = Math.min(1, 1400 / img.naturalHeight);
-      const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
-      const {c, a} = scan(img, w, h);
-      let x0 = w, x1 = -1;
-      for(let y = 0; y < h; y += 2) for(let x = 0; x < w; x += 2) if(a[(y * w + x) * 4 + 3] > 24){ if(x < x0) x0 = x; if(x > x1) x1 = x; }
-      if(x1 >= 0 && (x1 - x0) < w * .92){
-        x0 = Math.max(0, x0 - 4); x1 = Math.min(w - 1, x1 + 4);
-        const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = h;   // full height: vertical framing unchanged
-        o.getContext('2d').drawImage(c, x0, 0, o.width, h, 0, 0, o.width, h);
-        img.src = o.toDataURL('image/webp', .9);              // fires load again → place()
-        return;
-      }
-    }catch(e){}
-    place();
-  };
-  img.addEventListener('load', run);
-  if(img.complete && img.naturalWidth) run();
-}
-
 // Place one of Amber's eye strips inside a box: big enough to fill it (cover) or a set share
 // of the screen height (flash), with the face (about 60% across a strip) at a target spot,
 // and never leaving a gap at either edge. Mirrored strips have the face at about 40%.
 export function fitStrip(img, {box, target = .5, mirrored = false, fill = 'cover', share = .42}){
+  // Amber: the WHOLE drawing, always. A strip is scaled down until all of it fits (never
+  // zoomed past the screen edge or the box height), then centred on the target spot.
   const run = () => {
     if(!img.naturalWidth) return;
     const bw = box.clientWidth, bh = box.clientHeight, ar = img.naturalWidth / img.naturalHeight;
-    // never more than 1.7x the box width: on a tall phone screen a strip blown up to fill
-    // the height turns into an extreme close-up of one eye
-    const want = fill === 'cover' ? bh * 1.04 * ar : window.innerHeight * share * ar;
-    const W = Math.round(Math.max(bw, Math.min(want, bw * 1.7)));
+    const maxH = fill === 'cover' ? bh * .94 : window.innerHeight * share;
+    const W = Math.round(Math.min(bw * .98, maxH * ar));
     const face = mirrored ? .4 : .6;
     let left = target * bw - face * W;
-    left = Math.min(0, Math.max(bw - W, left));
+    left = Math.max(bw * .01, Math.min(bw * .99 - W, left));
     img.style.width = W + 'px'; img.style.left = Math.round(left) + 'px';
     if(mirrored) img.style.scale = '-1 1';
   };
@@ -364,7 +315,7 @@ export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', p
     box.classList.add('has-art');
     img.src = art || fallback; img.onerror = ()=>{ img.onerror = null; img.src = fallback; };
     if(flip) img.style.scale = '-1 1';
-    frameVsArt(img, !!flip, target);
+    fitStrip(img, {box, target, mirrored: false, fill: 'cover'});   // whole drawing, fitted in the half
   };
   setup(ph, pi, playerStrip, playerArt || 'assets/sprites/clean/fullbody/amy.png', playerImg, playerFlip, .36, true);
   setup(eh, ei, enemyStrip, enemyArt || enemyImg, enemyImg, enemyFlip, .64, false);

@@ -489,16 +489,21 @@ body.stage3d .fighter-row{visibility:hidden}
 
 /* VS screen: player 1 across the top half, player 2 across the bottom half */
 .vs3{position:absolute;inset:0;z-index:45;overflow:hidden;background:#0d0412;pointer-events:auto;cursor:pointer}
-.vs3-half{position:absolute;left:0;right:0;height:52%;overflow:hidden}
-.vs3-half.top{top:0;clip-path:polygon(0 0,100% 0,100% 84%,0 100%);background:linear-gradient(120deg,#ff5fc4,#7a3cff);animation:vs3InL .5s cubic-bezier(.2,.9,.2,1) both}
-.vs3-half.bottom{bottom:0;clip-path:polygon(0 16%,100% 0,100% 100%,0 100%);background:linear-gradient(300deg,var(--enemy),#22071f);animation:vs3InR .5s cubic-bezier(.2,.9,.2,1) .2s both}
+.vs3-half{position:absolute;left:0;right:0;height:50%}
+.vs3-half::before{content:"";position:absolute;inset:0}
+.vs3-half.top{top:0;animation:vs3InL .5s cubic-bezier(.2,.9,.2,1) both}
+.vs3-half.top::before,.vs3-half.top .vs3-lines{clip-path:polygon(0 0,100% 0,100% 92%,0 100%)}
+.vs3-half.top::before{background:linear-gradient(120deg,#ff5fc4,#7a3cff)}
+.vs3-half.bottom::before,.vs3-half.bottom .vs3-lines{clip-path:polygon(0 8%,100% 0,100% 100%,0 100%)}
+.vs3-half.bottom::before{background:linear-gradient(300deg,var(--enemy),#22071f)}
+.vs3-half.bottom{bottom:0;animation:vs3InR .5s cubic-bezier(.2,.9,.2,1) .2s both}
 .vs3-lines{position:absolute;inset:0;opacity:.3;background:repeating-linear-gradient(100deg,rgba(255,255,255,.5) 0 2px,transparent 2px 46px);animation:vs2Lines .5s linear infinite}
 .vs3-half.bottom .vs3-lines{animation-direction:reverse}
-.vs3-img{position:absolute;max-width:none}
+.vs3-img{position:absolute;max-width:none;z-index:1}
 .vs3-half.has-strip .vs3-img{top:50%;translate:0 -50%;height:auto;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5))}
 .vs3-half.top.has-strip .vs3-img{animation:vs3StripL 2.5s ease-out both}
 .vs3-half.bottom.has-strip .vs3-img{animation:vs3StripR 2.5s ease-out .2s both}
-.vs3-half.has-art .vs3-img{top:6%;height:260%;filter:drop-shadow(0 0 24px rgba(0,0,0,.6))}
+.vs3-half.has-art .vs3-img{top:50%;translate:0 -50%;height:auto;filter:drop-shadow(0 0 24px rgba(0,0,0,.6))}
 .vs3-name{position:absolute;font-size:clamp(26px,4.6vw,54px);font-weight:1000;color:#fff;line-height:1;opacity:0;transition:opacity .25s,transform .25s;z-index:2;
   text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 20px rgba(0,0,0,.7)}
 .vs3-name small{display:block;font-size:.3em;letter-spacing:.3em;opacity:.9;margin-bottom:6px;text-transform:uppercase}

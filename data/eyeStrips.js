@@ -24,6 +24,7 @@ export const EYE_STRIPS = {
   dark_humor: ["assets/cutins/eyes/dark_humor.webp"],
   demon: ["assets/cutins/eyes/demon.webp", "assets/cutins/eyes/demon_2.webp"],
   house_date: ["assets/cutins/eyes/house_date.webp", "assets/cutins/eyes/house_date_2.webp"],
+  ivy_mercer: ["assets/cutins/eyes/ivy_mercer.webp"],
   julian_softboi_savior: ["assets/cutins/eyes/julian_softboi_savior.webp", "assets/cutins/eyes/julian_softboi_savior_2.webp"],
   love_bomber: ["assets/cutins/eyes/love_bomber.webp", "assets/cutins/eyes/love_bomber_2.webp", "assets/cutins/eyes/love_bomber_3.webp"],
   lucien_reservation_mirage: ["assets/cutins/eyes/lucien_reservation_mirage.webp", "assets/cutins/eyes/lucien_reservation_mirage_2.webp"],
