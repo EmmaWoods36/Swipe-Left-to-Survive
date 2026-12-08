@@ -1,9 +1,11 @@
-// Amber's dedicated eye-strip close-ups (cut-ins). Colour tells the role:
-// purple = Amy, blue = her friends (support summons), green = green flags and the
-// friends' green forms, red/pink = red flags, violet = the bosses (Algorithm, Pattern). A character with several picks one at random.
-// Files live in assets/cutins/eyes/<id>.webp, <id>_2.webp, … (this list mirrors that folder).
+// Amber's eye-strip cut-ins. Colour tells the role: purple/pink = Amy, blue = friends,
+// green = green flags (and the friends' green forms), crimson = red flags, digital purple =
+// The Algorithm, dark purple with crimson = The Pattern.
+// Files live in assets/cutins/eyes/. Naming:
+//   <id>.webp, <id>_2.webp …            general strips (used anywhere, one picked at random)
+//   <id>_vs.webp / <id>_special.webp     role strips: the VS intro vs. the special/finishing move
+// Character ids are the canonical ones (two_am = Jay, preference = Connor, …).
 export const EYE_STRIPS = {
-  amy: ["assets/cutins/eyes/amy.webp", "assets/cutins/eyes/amy_2.webp"],
   min: ["assets/cutins/eyes/min.webp"],
   malik: ["assets/cutins/eyes/malik.webp"],
   mia: ["assets/cutins/eyes/mia.webp"],
@@ -17,7 +19,6 @@ export const EYE_STRIPS = {
   min_gf: ["assets/cutins/eyes/min_gf.webp", "assets/cutins/eyes/min_gf_2.webp"],
   mia_gf: ["assets/cutins/eyes/mia_gf.webp", "assets/cutins/eyes/mia_gf_2.webp"],
   algorithm: ["assets/cutins/eyes/algorithm.webp", "assets/cutins/eyes/algorithm_2.webp", "assets/cutins/eyes/algorithm_3.webp"],
-  pattern: ["assets/cutins/eyes/pattern.webp"],
   blake_disruptor: ["assets/cutins/eyes/blake_disruptor.webp", "assets/cutins/eyes/blake_disruptor_2.webp"],
   body_bag: ["assets/cutins/eyes/body_bag.webp", "assets/cutins/eyes/body_bag_2.webp"],
   broke_dreamer: ["assets/cutins/eyes/broke_dreamer.webp"],
@@ -39,7 +40,17 @@ export const EYE_STRIPS = {
   simone_brooks: ["assets/cutins/eyes/simone_brooks.webp", "assets/cutins/eyes/simone_brooks_2.webp"],
   two_am: ["assets/cutins/eyes/two_am.webp", "assets/cutins/eyes/two_am_2.webp", "assets/cutins/eyes/two_am_3.webp"]
 };
-export function eyeStrip(id){
+export const EYE_STRIP_ROLES = {
+  amy: {"special": ["assets/cutins/eyes/amy_special.webp"], "vs": ["assets/cutins/eyes/amy_vs.webp"]},
+  pattern: {"special": ["assets/cutins/eyes/pattern_special.webp"], "vs": ["assets/cutins/eyes/pattern_vs.webp"]}
+};
+const pick = a => a[Math.floor(Math.random() * a.length)];
+// role: 'vs' (VS screen, summon flash) or 'special' (big move, signature move flash)
+export function eyeStrip(id, role = null){
+  const r = EYE_STRIP_ROLES[id];
+  if(r && role && r[role] && r[role].length) return pick(r[role]);
   const set = EYE_STRIPS[id];
-  return set && set.length ? set[Math.floor(Math.random() * set.length)] : null;
+  if(set && set.length) return pick(set);
+  if(r){ const any = [...(r.vs || []), ...(r.special || [])]; if(any.length) return pick(any); }
+  return null;
 }

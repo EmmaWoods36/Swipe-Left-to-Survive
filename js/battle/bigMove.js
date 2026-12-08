@@ -146,7 +146,7 @@ export function playBigMove({who, side = 'enemy', moveName, characterName, subti
   root.querySelector('.bm-name b').dataset.t = moveName;
   root.querySelector('.bm-art').src = art;
   // Amber's dedicated eye-strip close-up, when the character has one (Goddess Amy uses Amy's)
-  const stripUrl = eyeStrip(who === 'goddess' ? 'amy' : who);
+  const stripUrl = eyeStrip(who === 'goddess' ? 'amy' : who, 'special');
   if(stripUrl){
     root.classList.add('has-strip');
     const box = document.createElement('div'); box.className = 'bm-stripbox';

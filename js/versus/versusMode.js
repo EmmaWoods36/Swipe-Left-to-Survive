@@ -183,7 +183,7 @@ export function startVersus(id1, id2, events = true, cpu = 1){
     enemyImg: fighterArt(f2), enemyArt: f2.group === 'red' ? `assets/sprites/clean/talk/${f2.id}.png` : (!f2.base && renderedArt(f2.id, 'cutin')) || fighterArt(f2),
     // same facing rule as the fight itself, so the two always face each other
     playerFlip: (f1.group === 'red' || f1.group === 'boss') && !renderedArt(f1.id), enemyFlip: f2.group !== 'red' && f2.group !== 'boss',   // player 2 faces left: red-flag talk art already does, everyone else's art faces right
-    playerStrip: eyeStrip(f1.id), enemyStrip: eyeStrip(f2.id), playerSub: L('Player 1', 'プレイヤー1'),
+    playerStrip: eyeStrip(f1.id, 'vs'), enemyStrip: eyeStrip(f2.id, 'vs'), playerSub: L('Player 1', 'プレイヤー1'),
     enemyColor: f2.color || '#ff3f6c'}, () => playerTurn());
 }
 
@@ -220,7 +220,7 @@ function callSupport(i){
   if(me.supports <= 0) return;
   V.busy = true; setActions([]); me.supports--;
   const sup = pickSupport(me), side = i === 0 ? 'amy' : 'enemy';
-  playSupportCutin({name: sup.name, art: sup.art, strip: eyeStrip(sup.id), side: i === 0 ? 'player' : 'enemy',
+  playSupportCutin({name: sup.name, art: sup.art, strip: eyeStrip(sup.id, 'vs'), side: i === 0 ? 'player' : 'enemy',
     title: sup.wingman ? L('Wingman', 'ウィングマン') : L('Support Summon', 'サポート召喚')}, () => {
     if(!V) return;
     stage3d.summon(sup.art, sup.wingman ? '#ff4d7a' : '#4aa8ff', 5.4, {side});

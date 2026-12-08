@@ -130,7 +130,7 @@ export function startBattleRaw(id, {bgKey=null}={}){
     enemyImg:enemyPortrait(enemy),
     enemyArt:`assets/sprites/clean/talk/${enemy.id}.png`,
     enemyFlip: false,  // VS is top/bottom now: talk art already faces left, toward Amy's side
-    playerStrip: eyeStrip('amy'), enemyStrip: eyeStrip(enemy.id),
+    playerStrip: eyeStrip('amy', 'vs'), enemyStrip: eyeStrip(enemy.id, 'vs'),
     enemyColor: (enemy.id==='algorithm'||enemy.id==='pattern') ? '#a14dff' : '#ff3f6c'
   }, ()=>renderBattle());
 }

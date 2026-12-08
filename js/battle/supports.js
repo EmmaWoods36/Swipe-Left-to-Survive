@@ -28,11 +28,11 @@ const friendCutin = id => {
 // pop-up) and it hits the red flag. Then they're gone. Every summon, every friend.
 function summonSequence(id, friend, move, line, hit, {glitch=false, onFail=null}={}){
   const name = state.lang==='ja' ? friend.jaName : friend.name;
-  playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id), title: glitch ? tx('Connecting… ⚠','接続中… ⚠') : tx('Support Summon','サポート召喚'), glitch}, ()=>{
+  playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id, 'vs'), title: glitch ? tx('Connecting… ⚠','接続中… ⚠') : tx('Support Summon','サポート召喚'), glitch}, ()=>{
     stage3d.summon(friendArt(id), glitch ? '#b04dff' : '#4aa8ff', onFail ? 2.2 : 6.2, {glitch});
     if(onFail) return setTimeout(onFail, 1500);
     setTimeout(()=>{
-      playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id), title: move, line, glitch}, ()=>{
+      playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id, 'special'), title: move, line, glitch}, ()=>{
         stage3d.summonStrike();
         setTimeout(hit, 260);
       });
