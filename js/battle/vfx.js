@@ -1,3 +1,4 @@
+import {stripFacing} from '../../data/eyeStrips.js';
 import {AudioManager} from '../audioManager.js';
 import {motionReduced} from '../settings.js';
 import {imageWithFallback} from '../assets.js';
@@ -341,8 +342,9 @@ export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', p
     if(flip) img.style.scale = '-1 1';
     fitArt(img, box, target);   // whole drawing, fitted in the half
   };
-  setup(ph, pi, playerStrip, playerArt || 'assets/sprites/clean/fullbody/amy.png', playerImg, playerFlip, .36, true);
-  setup(eh, ei, enemyStrip, enemyArt || enemyImg, enemyImg, enemyFlip, .64, false);
+  // always face each other: player 1 looks right, player 2 looks left
+  setup(ph, pi, playerStrip, playerArt || 'assets/sprites/clean/fullbody/amy.png', playerImg, playerFlip, .36, stripFacing(playerStrip) === 'L');
+  setup(eh, ei, enemyStrip, enemyArt || enemyImg, enemyImg, enemyFlip, .64, stripFacing(enemyStrip) === 'R');
   let ended = false;
   const end = ()=>{ if(ended) return; ended = true; wrap.classList.add('out'); setTimeout(()=>{ wrap.remove(); done&&done(); }, 380); };
   setTimeout(()=>{ wrap.classList.add('slam'); screenShake(); try{ AudioManager.playSfx('attack'); }catch(e){} }, 820);

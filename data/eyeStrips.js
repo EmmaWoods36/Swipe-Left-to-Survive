@@ -54,3 +54,17 @@ export function eyeStrip(id, role = null){
   if(r){ const any = [...(r.vs || []), ...(r.special || [])]; if(any.length) return pick(any); }
   return null;
 }
+
+// Which way the face in each strip looks (from the viewer): 'R' right, 'F' straight ahead,
+// anything not listed looks LEFT. The VS screen uses this so the two fighters always face
+// each other: player 1 (top) is mirrored if they look left, player 2 (bottom) if they look right.
+const FACING = {
+  amy_vs: 'R', amy_special: 'F', andrew_2: 'R', camila_reyes: 'F', chloe: 'F',
+  christy: 'R', christy_2: 'R', ivy_mercer: 'F', ivy_mercer_2: 'F', james: 'R', james_2: 'R',
+  malik: 'F', malik_gf: 'F', malik_gf_3: 'R', mia: 'F', min: 'R', pattern_vs: 'F',
+  simone_brooks_2: 'F', two_am_2: 'R', two_am_3: 'R', xavier_2: 'R', jade: 'R', mia_gf_2: 'F'
+};
+export function stripFacing(url){
+  const m = /([a-z0-9_]+)\.webp$/.exec(url || '');
+  return (m && FACING[m[1]]) || 'L';
+}
