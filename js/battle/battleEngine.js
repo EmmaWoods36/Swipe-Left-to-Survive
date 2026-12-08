@@ -101,7 +101,7 @@ export function startBattle(id){
   startBattleRaw(id);
 }
 
-export function startBattleRaw(id){
+export function startBattleRaw(id, {bgKey=null}={}){
   markFought(id);   // Versus mode: anyone you've fought becomes playable
   const enemy = RED_FLAGS[id];
   if(!enemy) return;
@@ -114,7 +114,7 @@ export function startBattleRaw(id){
   const enemyBars = enemyBarCount(enemy);
   const enemyMaxHp = hpForBars(enemyBars);
   const battle = {
-    type:'redFlag', enemy, enemyBars, enemyMaxHp, enemyHp:enemyMaxHp, turn:'amy', patternClarity:0,
+    type:'redFlag', enemy, enemyBars, enemyMaxHp, enemyHp:enemyMaxHp, turn:'amy', patternClarity:0, bgKey,
     log: message => setBattleLog(message)
   };
   state.battle = battle;
@@ -140,7 +140,7 @@ export function startGreenFlagBattle(id){
 
 function renderBattle({green=false}={}){
   const b = state.battle; if(!b) return;
-  clearStage(); setBackground(b.enemy.bg || 'battle'); state.screen = 'battle'; document.body.classList.add('in-battle');
+  clearStage(); setBackground(b.bgKey || b.enemy.bg || 'battle'); state.screen = 'battle'; document.body.classList.add('in-battle');
   const name = state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name;
   document.getElementById('screenLayer').innerHTML = `
     <div class="battle-layout">
@@ -160,7 +160,7 @@ function renderBattle({green=false}={}){
   // 2.5D stage: the room becomes 3D and the fighters stand in it (flat battle stays as the fallback)
   // Use this fight's own background. (Reading what is on screen raced the image load,
   // so a fight could open in the previous room, e.g. The Pattern in The Algorithm's bedroom.)
-  const bgKey = b.enemy.bg || 'battle';
+  const bgKey = b.bgKey || b.enemy.bg || 'battle';
   const bgUrl = (Asset.backgrounds[bgKey] || [])[0]
     || (getComputedStyle(document.getElementById('sceneBg')).backgroundImage.match(/url\(["']?(.*?)["']?\)/)||[])[1];
   if(bgUrl) mountStage3D({stage: document.getElementById('stage'), bgUrl, amyEl: document.getElementById('amyFighter'), enemyEl: document.getElementById('enemyFighter'), enemyColor: b.type==='greenFlag' ? '#4ee875' : '#ff4060', amyHeight: drawnHeightCm('amy')/100, enemyHeight: drawnHeightCm(b.enemy.id)/100, heavy: b.enemy.id==='pattern'});

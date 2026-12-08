@@ -15,7 +15,9 @@
 //   if one was possible (unless you have LoveLoop Gold).
 import {state, advanceGameMinutes, TIME_COSTS, isDayZeroSleepLocked, formatClockTime, autosave} from '../state.js';
 import {tx} from '../localization.js';
-import {clearStage, renderHud} from '../screens.js';
+import {clearStage, renderHud, showMessage} from '../screens.js';
+import {playScene} from '../dialogueEngine.js';
+import {EVAN_DATES, EVAN_REVEAL, EVAN_AFTER, EVAN_DATE_BG, EVAN_DATE_PLACES, RECAPS} from '../../data/evanDates.js';
 import {setBackground} from '../assets.js';
 import {AudioManager} from '../audioManager.js';
 import {RED_FLAGS, STORY_ORDER, GIRL_RED_FLAGS} from '../../data/redFlags.js';
@@ -27,7 +29,7 @@ const L = p => Array.isArray(p) ? (state.lang === 'ja' ? (p[1] ?? p[0]) : p[0]) 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fill = s => s.replace(/\{N\}/g, state.playerName || 'Amy');
 export const DAILY_LIKES = 3;
-const LAST = 'normal_fake';   // Evan, the guy who seems normal, only shows up once everyone else is done
+const LAST = 'normal_fake';   // Evan, the guy who seems normal: never in the deck. He shows up when Amy tries to delete the app.
 const PHOTO_SPOTS = {preference:'restaurant', house_date:'apartment', demon:'bar', broke_dreamer:'bar', millionaire:'restaurant', body_bag:'park', dark_humor:'bar', old_young:'beach', lucien_reservation_mirage:'restaurant', roman_industry_mystery:'bar', nico_boundary_pusher:'beach', blake_disruptor:'beachsideCafe', julian_softboi_savior:'beachsideCafe', love_bomber:'park', normal_fake:'park', ivy_mercer:'library', simone_brooks:'beachsideCafe', camila_reyes:'beach'};
 
 let routes = {};
@@ -38,6 +40,8 @@ export function ll(){
   if(!state.ll) state.ll = {day: state.day, likes: 0, passed: [], matches: [], datedDay: -1, gold: false, dnd: false};
   const s = state.ll;
   if(s.day !== state.day){ s.day = state.day; s.likes = 0; s.passed = []; }
+  if(!s.evan) s.evan = {met: false, dates: [], lastDay: -1};
+  if(!s.evanAt) s.evanAt = 7 + Math.floor(Math.random() * 3);   // Amy hits her limit after 7–9 dates
   s.matches = (s.matches || []).filter(id => !state.defeated.has(id));
   return s;
 }
@@ -49,16 +53,18 @@ function storyIds(){
 // Everyone still on the app you haven't matched with or beaten
 function pool(){
   const s = ll();
-  const ids = storyIds().filter(id => !state.defeated.has(id) && !s.matches.includes(id));
-  const others = ids.filter(id => id !== LAST);
-  return others.length || s.matches.some(id => id !== LAST) ? others : ids;
+  return storyIds().filter(id => id !== LAST && !state.defeated.has(id) && !s.matches.includes(id));
 }
+// Red-flag dates Amy has survived (not counting Evan)
+export function datesWon(){ return storyIds().filter(id => id !== LAST && state.defeated.has(id)).length; }
+const evanReady = () => datesWon() >= ll().evanAt || pool().length === 0;
+const evanDateToday = () => { const e = ll().evan; return e.met && !state.defeated.has(LAST) && e.lastDay !== state.day; };
 export function deck(){ const s = ll(); return pool().filter(id => !s.passed.includes(id)); }
 export function likesLeft(){ const s = ll(); return s.gold ? Infinity : Math.max(0, DAILY_LIKES - s.likes); }
 export function pendingMatches(){ return ll().matches.slice(); }
 export function datedToday(){ return ll().datedDay === state.day; }
 // A date is still possible today if you have a match waiting, or can still like someone
-export function dateStillPossible(){ return pendingMatches().length > 0 || (likesLeft() > 0 && deck().length > 0); }
+export function dateStillPossible(){ return pendingMatches().filter(id => id !== LAST).length > 0 || evanDateToday() || (likesLeft() > 0 && deck().length > 0); }
 const allDone = () => !storyIds().some(id => !state.defeated.has(id));
 
 const nameOf = id => L(LOVELOOP_PROFILES[id]?.name) || RED_FLAGS[id]?.name || id;
@@ -97,6 +103,9 @@ export function openLoveLoop(opts = {}){
   root.querySelector('#llGear').onclick = showSettings;
   root.querySelectorAll('.ll-tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
   render();
+  // After 7–9 dates of nonsense, Amy is DONE (once a day until she acts on it)
+  const s = ll();
+  if(evanReady() && !s.evan.met && !state.defeated.has(LAST) && s.debatedDay !== state.day){ s.debatedDay = state.day; setTimeout(showDebate, 450); }
 }
 function closeApp(){ autosave(); (onClose || routes.showMap)?.(); }
 
@@ -134,7 +143,7 @@ function profileHtml(id){
   const p = LOVELOOP_PROFILES[id];
   const prompts = p.prompts.map(([q, a]) => `<div class="ll-prompt"><small>${esc(L(q))}</small><p>${esc(fill(L(a)))}</p></div>`).join('');
   const tags = p.tags.map(t => `<span>${esc(L(t))}</span>`).join('');
-  return `<div class="ll-photo" style="background-image:url('${bgOf(id)}')"><img src="${photoOf(id)}" alt="" draggable="false">
+  return `<div class="ll-photo" style="background-image:url('${bgOf(id)}')"><img src="${photoOf(id)}" alt="" draggable="false">${id === LAST ? `<div class="ll-badge">💚 ${tx('98% compatible','相性98%')}</div>` : ''}
       <div class="ll-stamp like">${tx('LIKE','いいね')}</div><div class="ll-stamp nope">${tx('NOPE','ナシ')}</div>
       <div class="ll-name"><b>${esc(L(p.name))}</b> <span>${p.age}</span><small>💼 ${esc(L(p.job))}</small><small>📍 ${tx(`${p.miles} miles away`,`${Math.round(p.miles*1.6)}km先`)} · 📏 ${heightStr(id)}</small></div>
       <div class="ll-more">${tx('scroll to read','スクロールして読む')} ⌄</div></div>
@@ -149,7 +158,7 @@ function profileHtml(id){
 
 function renderEmpty(){
   const b = body(), s = ll();
-  if(allDone() || (pool().length === 0 && state.defeated.has(LAST))){
+  if(pool().length === 0 && !pendingMatches().length && (state.defeated.has(LAST) || !ll().evan.met)){
     // Nobody left. The only move left is to delete the app: The Algorithm.
     const gone = state.defeated.has('algorithm');
     b.innerHTML = `<div class="ll-empty"><div class="ll-radar"><span>📡</span></div>
@@ -157,7 +166,7 @@ function renderEmpty(){
       <p>${gone ? tx('…and yet, here it is again. You re-downloaded it. The cycle continues.','…なのに、またここにある。入れ直したんだ。サイクルは続く。') : tx('Try expanding your distance, or check back later. New people join every day! 💘','距離を広げるか、あとでまた見てみて。毎日新しい人が登録してるよ！💘')}</p>
       ${gone ? '' : `<button class="ll-delete" id="llDel">🗑 ${tx('Delete LoveLoop','LoveLoopを削除する')}</button>`}</div>`;
     const del = b.querySelector('#llDel');
-    if(del) del.onclick = () => { import('../battle/battleEngine.js').then(m => m.startBattle('algorithm')); };
+    if(del) del.onclick = deleteFlow;
     return;
   }
   const hasMatches = pendingMatches().length > 0;
@@ -276,17 +285,18 @@ function showMatch(id){
 // ---------- Matches ----------
 function renderMatches(){
   const m = pendingMatches(), b = body();
-  if(!m.length){
+  if(!m.length && !evanDateToday() && !(ll().evan.met && !state.defeated.has(LAST))){
     b.innerHTML = `<div class="ll-empty"><div class="ll-radar"><span>💬</span></div><h3>${tx('No matches yet','まだマッチはありません')}</h3><p>${tx('Start swiping! Your perfect match could be one swipe away. 💘','スワイプしよう！運命の人はあとひとスワイプ先かも。💘')}</p><button class="ll-go" id="llToDisc">${tx('Start swiping','スワイプする')}</button></div>`;
     b.querySelector('#llToDisc').onclick = () => { tab = 'discover'; render(); };
     return;
   }
-  b.innerHTML = `<div class="ll-mhead">${tx('A match isn’t a date. Pick who you’re actually meeting.','マッチ＝デートじゃない。実際に会う人を選ぼう。')}</div>` + m.map(id => `
+  b.innerHTML = `<div class="ll-mhead">${tx('A match isn’t a date. Pick who you’re actually meeting.','マッチ＝デートじゃない。実際に会う人を選ぼう。')}</div>` + evanRow() + m.filter(id => id !== LAST).map(id => `
     <div class="ll-row"><div class="ll-circle sm"><img src="${photoOf(id)}" alt=""></div>
-      <div class="ll-row-txt"><b>${esc(nameOf(id))}</b><p>${esc(fill(L(LOVELOOP_PROFILES[id].opener)))}</p></div>
+      <div class="ll-row-txt" data-id="${id}"><b>${esc(nameOf(id))}</b><p>${esc(fill(L(LOVELOOP_PROFILES[id].opener)))}</p></div>
       <button class="ll-date" data-id="${id}">📅 ${tx('Date','デート')}</button></div>`).join('');
   b.querySelectorAll('.ll-date').forEach(x => x.onclick = () => confirmDate(x.dataset.id));
-  b.querySelectorAll('.ll-row-txt').forEach((x, i) => x.onclick = () => showProfileSheet(m[i]));
+  b.querySelectorAll('.ll-row-txt[data-id]').forEach(x => x.onclick = () => showProfileSheet(x.dataset.id));
+  b.querySelectorAll('.ll-evan-go').forEach(x => x.onclick = () => goEvanDate(x.dataset.loc));
 }
 
 function showProfileSheet(id){
@@ -325,8 +335,10 @@ function showSettings(){
     <label class="ll-lab">${tx('Promo code','プロモコード')}</label>
     <div class="ll-promo"><input id="llCode" autocomplete="off" placeholder="${tx('Enter code','コードを入力')}"><button id="llRedeem">${tx('Redeem','使う')}</button></div>
     <p class="ll-promo-msg" id="llMsg">${s.gold ? '♾ ' + tx('LoveLoop Gold is active.','LoveLoop Gold 有効中。') : ''}${s.dnd ? '<br>🔕 ' + tx('Notifications are muted.','通知はミュート中。') : ''}</p>
+    ${evanReady() || state.defeated.has(LAST) ? `<button class="ll-delete" id="llDelS">🗑 ${tx('Delete LoveLoop','LoveLoopを削除する')}</button>` : ''}
     <button class="ll-ghost" id="llDone">${tx('Done','完了')}</button></div>`;
   body().append(sheet);
+  const dl = sheet.querySelector('#llDelS'); if(dl) dl.onclick = () => { sheet.remove(); deleteFlow(); };
   const seg = sheet.querySelectorAll('.ll-seg button');
   const mark = () => seg.forEach(b => b.classList.toggle('on', b.dataset.p === state.preference));
   seg.forEach(b => b.onclick = () => { state.preference = b.dataset.p; mark(); autosave(); });
@@ -394,4 +406,102 @@ export function sleepGate(onOpen){
   ov.querySelector('#llBedOpen').onclick = () => { ov.remove(); (onOpen || (() => openLoveLoop({tab: m.length ? 'matches' : 'discover'})))(); };
   try{ AudioManager.playSfx('notification'); }catch(e){}
   return false;
+}
+
+// ---------- Evan: the guy who seems normal ----------
+function showDebate(){
+  if(!root || !root.isConnected) return;
+  const beaten = storyIds().filter(id => id !== LAST && state.defeated.has(id) && RECAPS[id]).sort(() => Math.random() - .5).slice(0, 3);
+  const n = datesWon();
+  const list = beaten.map(id => `<li>${esc(L(RECAPS[id]))}</li>`).join('');
+  const sheet = document.createElement('div'); sheet.className = 'll-sheet';
+  sheet.innerHTML = `<div class="ll-sheet-card ll-debate"><div class="ll-big">😮‍💨</div>
+    <h3>${tx(`${n} dates. ${n} red flags.`,`デート${n}回。レッドフラッグ${n}本。`)}</h3>
+    <p>${tx('Amy stares at the little heart icon. She’s been on dates with:','エイミーは小さなハートのアイコンを見つめる。今までのデート相手：')}</p>
+    <ul>${list}</ul>
+    <p><i>${tx('“I’m so tired. Maybe I should just… delete it.”','「もう疲れた。いっそ……消しちゃおうかな」')}</i></p>
+    <button class="ll-delete" id="llDebDel">🗑 ${tx('Delete LoveLoop','LoveLoopを削除する')}</button>
+    <button class="ll-ghost" id="llDebKeep">${tx('…one more swipe','……あとひとスワイプだけ')}</button></div>`;
+  body().append(sheet);
+  sheet.querySelector('#llDebKeep').onclick = () => sheet.remove();
+  sheet.querySelector('#llDebDel').onclick = () => { sheet.remove(); deleteFlow(); };
+}
+
+function deleteFlow(){
+  const s = ll();
+  if(state.defeated.has(LAST)){
+    // Evan's beaten. Deleting for real: The Algorithm doesn't let go that easily.
+    return import('../battle/battleEngine.js').then(m => m.startBattle('algorithm'));
+  }
+  if(s.evan.met){
+    return showPush(tx('Evan: Deleting the app? Good 🙂 You won’t need it anymore.','エヴァン：アプリ消すの？いいね🙂 もう必要ないもんね。'));
+  }
+  const sheet = document.createElement('div'); sheet.className = 'll-sheet';
+  sheet.innerHTML = `<div class="ll-sheet-card"><div class="ll-big">🗑</div><h3>${tx('Delete LoveLoop?','LoveLoopを削除しますか？')}</h3>
+    <p>${tx('Your matches, messages and Love Score™ will be lost forever. 💔','マッチ、メッセージ、ラブスコア™はすべて失われます。💔')}</p>
+    <button class="ll-delete" id="llDelYes">${tx('Delete','削除')}</button><button class="ll-ghost" id="llDelNo">${tx('Cancel','キャンセル')}</button></div>`;
+  body().append(sheet);
+  sheet.querySelector('#llDelNo').onclick = () => sheet.remove();
+  sheet.querySelector('#llDelYes').onclick = () => {
+    const card = sheet.querySelector('.ll-sheet-card');
+    card.innerHTML = `<div class="ll-big">🗑</div><h3>${tx('Deleting LoveLoop…','LoveLoopを削除中…')}</h3><div class="ll-bar"><i></i></div>`;
+    setTimeout(() => { sheet.remove(); evanIntercept(); }, 2100);
+  };
+}
+
+// Right as she hits delete: a new like. He looks like a green flag.
+function evanIntercept(){
+  buzz();
+  try{ AudioManager.playSfx('notification'); }catch(e){}
+  const ov = document.createElement('div'); ov.className = 'll-sheet scroll ll-evan';
+  ov.innerHTML = `<div class="ll-sheet-card wide"><div class="ll-wait">✋ ${tx('WAIT! Someone new just liked you.','待って！新しい人があなたにいいねしました。')}</div>
+    <article class="ll-card static">${profileHtml(LAST)}</article>
+    <div class="ll-evan-btns"><button class="ll-no" id="llEvNo">✕</button><button class="ll-yes" id="llEvYes">♥</button></div>
+    <p class="ll-evan-note" id="llEvNote"></p></div>`;
+  body().append(ov);
+  ov.querySelector('#llEvNo').onclick = () => {
+    ov.querySelector('#llEvNote').textContent = tx('Amy’s thumb hovers over the ✕… but he seems so normal. Hobbies. A dog. A mom he calls. One date can’t hurt.','エイミーの親指が✕の上で止まる……でも、すごく普通そう。趣味も、犬も、母親との電話も。1回くらいデートしても大丈夫。');
+    ov.querySelector('#llEvNo').disabled = true; ov.querySelector('#llEvNo').classList.add('dim');
+  };
+  ov.querySelector('#llEvYes').onclick = () => {
+    const s = ll(); s.evan.met = true; if(!s.matches.includes(LAST)) s.matches.push(LAST); autosave();
+    ov.remove(); showMatch(LAST);
+    const go = root.querySelector('#llDateNow');
+    if(go){ go.textContent = tx('💚 Pick a date with Evan','💚 エヴァンとのデートを選ぶ'); go.onclick = () => { root.querySelector('.ll-match')?.remove(); tab = 'matches'; render(); }; }
+  };
+}
+
+function evanRow(){
+  const e = ll().evan;
+  if(!e.met || state.defeated.has(LAST)) return '';
+  const left = Object.keys(EVAN_DATE_PLACES).filter(k => !e.dates.includes(k));
+  const today = e.lastDay === state.day;
+  const btns = today ? `<div class="ll-evan-wait">${tx('“Can’t wait to see you again 🙂” (one date a day)','「また会えるの楽しみ🙂」（デートは1日1回）')}</div>`
+    : left.map(k => `<button class="ll-evan-go" data-loc="${k}">${EVAN_DATE_PLACES[k][2]} ${esc(L(EVAN_DATE_PLACES[k]))}</button>`).join('');
+  return `<div class="ll-row ll-row-evan"><div class="ll-circle sm"><img src="${photoOf(LAST)}" alt=""></div>
+    <div class="ll-row-txt" data-id="${LAST}"><b>Evan 💚</b><p>${tx(`Date ${e.dates.length + 1} of 3`,`デート ${e.dates.length + 1}/3`)} · ${esc(fill(L(LOVELOOP_PROFILES[LAST].opener)))}</p></div></div>
+    <div class="ll-evan-places">${btns}</div>`;
+}
+
+function goEvanDate(loc){
+  const s = ll(), e = s.evan;
+  if(e.lastDay === state.day || e.dates.includes(loc)) return;
+  s.datedDay = state.day; e.lastDay = state.day;
+  advanceGameMinutes(TIME_COSTS.longMealOrDate);
+  autosave();
+  const n = e.dates.length + 1;
+  state.screen = 'date';
+  clearStage(); setBackground(EVAN_DATE_BG[loc]); renderHud();
+  try{ AudioManager.playSceneMusic(loc === 'bar' ? 'bar' : loc === 'beach' ? 'beach' : 'restaurant'); }catch(err){}
+  const lines = n >= 3 ? [...EVAN_DATES[loc], ...EVAN_REVEAL] : EVAN_DATES[loc];
+  playScene(lines, {skippable: true, onComplete: () => {
+    e.dates.push(loc); autosave();
+    if(n >= 3){
+      // Mask off. The date becomes the battle, right where they are.
+      return import('../battle/battleEngine.js').then(m => m.startBattleRaw(LAST, {bgKey: EVAN_DATE_BG[loc]}));
+    }
+    showMessage(tx(`Date ${n} with Evan`,`エヴァンとのデート ${n}回目`), L(EVAN_AFTER[n]), [
+      {label: tx('Back to Map','マップへ戻る'), className: 'primary', onClick: () => routes.showMap?.()}
+    ]);
+  }});
 }

@@ -803,3 +803,18 @@ body.stage3d .fighter-row{visibility:hidden}
 .toxic-over.boss-pattern .to-title{color:#ff5a8a;text-shadow:0 0 24px rgba(255,60,120,.7)}
 @keyframes toArt{from{transform:scale(1.15);filter:blur(6px) brightness(.4)}to{transform:none;filter:none}}
 .ll-circle.me img{height:100%;object-fit:cover;object-position:50% 30%;transform:scale(1.15)}
+/* LoveLoop: Evan */
+.ll-badge{position:absolute;top:14px;left:14px;z-index:3;padding:6px 12px;border-radius:999px;background:#1fbf6a;color:#fff;font-weight:900;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.ll-debate ul{text-align:left;margin:6px 0 10px;padding-left:22px;color:#6e4f72;font-size:14px;line-height:1.5}
+.ll-bar{height:10px;border-radius:5px;background:#f0dbe8;overflow:hidden;margin:14px 0 6px}
+.ll-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff4f9a,#9b4dff);animation:llDel 2s ease-out forwards}
+@keyframes llDel{to{width:73%}}
+.ll-wait{font-weight:900;color:#1fa45c;font-size:16px;margin:4px 0 8px;animation:llBuzz .12s 6 alternate}
+.ll-evan-btns{display:flex;justify-content:center;gap:28px;margin:10px 0 2px}
+.ll-evan-btns button{width:60px;height:60px;border-radius:50%;border:0;font-size:26px;font-weight:900;cursor:pointer;box-shadow:0 6px 16px rgba(60,10,60,.25)}
+.ll-evan-btns .dim{opacity:.35}
+.ll-evan-note{font-style:italic;font-size:13px!important;min-height:1em}
+.ll-row-evan{border:2px solid #7fe0a8;margin-bottom:4px}
+.ll-evan-places{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.ll-evan-go{flex:1;min-width:30%;border:0;border-radius:14px;padding:10px 6px;background:linear-gradient(135deg,#29c776,#1a9e8a);color:#fff;font-weight:900;cursor:pointer}
+.ll-evan-wait{width:100%;text-align:center;font-size:13px;color:#4c9a70;font-weight:700;padding:6px}

@@ -219,7 +219,7 @@ export const LOVELOOP_PROFILES = {
     ],
     tags: [['Hiking', 'ハイキング'], ['Dogs', '犬'], ['Cooking', '料理'], ['Family', '家族']],
     looking: ['Long-term', '長期的な関係'],
-    opener: ['Hi {N}! You seem really nice. Refreshing, honestly. Most women on here are crazy lol', 'こんにちは{N}！すごく感じいいね。正直新鮮。ここの女の人ってだいたいおかしいからw']
+    opener: ['Hi {N}! Random, but I almost deleted this app tonight too. Then I saw you. Dinner? Drinks? Whatever you’re comfortable with 🙂 (I already found a few places.)', 'こんにちは{N}！急にごめん、実は今夜このアプリ消そうと思ってたんだ。そしたら君を見つけた。ディナー？飲み？君が楽なほうで🙂（もう何軒か探してある。）']
   },
   ivy_mercer: {
     name: ['Ivy', 'アイヴィー'], age: 27, miles: 6,
