@@ -162,7 +162,9 @@ export function startVersus(id1, id2, events = true, cpu = 1){
   const bgUrl = (Asset.backgrounds[f2.home || 'battle'] || Asset.backgrounds.battle)[0];
   mountStage3D({stage: document.getElementById('stage'), bgUrl, amyEl: fighterEl(0), enemyEl: fighterEl(1),
     enemyColor: f2.color || '#ff4060', amyHeight: drawnHeightCm(f1.base || f1.id) / 100, enemyHeight: drawnHeightCm(f2.base || f2.id) / 100,
-    amyFlip: f1.group === 'red' || f1.group === 'boss', enemyFlip: f2.id === 'amy', heavy: !!f2.heavy, amyHeavy: !!f1.heavy});
+    amyFlip: f1.group === 'red' || f1.group === 'boss', enemyFlip: f2.id === 'amy', heavy: !!f2.heavy, amyHeavy: !!f1.heavy,
+    amyId: f1.base || f1.id, enemyId: f2.base || f2.id,
+    enemyPalette: (f1.base || f1.id) === (f2.base || f2.id) ? 1 : 0});   // mirror match: player 2 wears the alternate colors
   updateUi();
   log(`${fname(f1)} ${L('vs', '対')} ${fname(f2)} · CPU ${L(lv.en, lv.ja)}`);
   setActions([]);

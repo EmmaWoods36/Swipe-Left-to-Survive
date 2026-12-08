@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SLTS · 3D model check</title>
+<style>
+  :root{color-scheme:dark}*{box-sizing:border-box}
+  body{margin:0;font:14px/1.4 system-ui,sans-serif;background:#140818;color:#f3e6f2;display:grid;grid-template-columns:minmax(0,1fr) 380px;height:100vh}
+  #view{position:relative;min-height:0}canvas{display:block;width:100%;height:100%}
+  #drop{position:absolute;inset:12px;border:2px dashed #ff7cc7;border-radius:18px;display:grid;place-items:center;text-align:center;pointer-events:none;opacity:.9}
+  aside{overflow:auto;padding:14px 16px;background:#1e0d24;border-left:1px solid #3a2140}
+  h1{font-size:18px;margin:0 0 8px;color:#ff7cc7}h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#b48cff;margin:16px 0 6px}
+  select,input,button{font:inherit}select,input[type=text]{width:100%;padding:7px 9px;border-radius:9px;border:1px solid #4a2c52;background:#120814;color:#fff}
+  button{border:0;border-radius:9px;padding:6px 10px;margin:2px;background:#3a2142;color:#fff;cursor:pointer}button:hover{background:#5a2f66}
+  .row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #2c1833;padding:4px 0}
+  .ok{color:#5ef0a0}.warn{color:#ffcf5a}.bad{color:#ff6b81}
+  pre{white-space:pre-wrap;background:#120814;border-radius:10px;padding:10px;font-size:12px}
+  .muted{color:#a98aae;font-size:12px}
+  @media (max-width:800px){body{grid-template-columns:1fr;grid-template-rows:55vh auto}}
+</style></head>
+<body>
+<div id="view"><div id="drop"><div>Drop a <b>.glb</b> here<br><span class="muted">or use the file picker / <code>?src=path.glb&amp;id=amy</code></span></div></div></div>
+<aside>
+  <h1>3D model check</h1>
+  <p class="muted">Loads the model with the game's own 3D code, stands it next to Amy's 2D art at canon height, and checks it against the mobile budget in docs/3D_PIPELINE.md.</p>
+  <h2>Character</h2>
+  <select id="who"></select>
+  <h2>File</h2>
+  <input type="file" id="file" accept=".glb,.gltf">
+  <div id="report"></div>
+</aside>
+<script type="module">
+import * as THREE from '../js/vendor/three.module.min.js';
+import {GLTFLoader} from '../js/vendor/addons/GLTFLoader.js';
+import {MeshoptDecoder} from '../js/vendor/addons/meshopt_decoder.module.js';
+import {ModelFighter} from '../js/battle/models3d.js';
+import {CHARACTER_MODELS, DEV_MODELS} from '../data/characterModels.js';
+import {drawnHeightCm, heightCm} from '../data/characterHeights.js';
+
+const UNITS = 1.9 / 1.73;
+const BUDGET = {tris: 40000, trisMax: 70000, tex: 2048, mats: 6, bones: 80, mb: 8};
+const ACTIONS = ['idle','attack','attack2','special','guard','heal','hit','victory','defeat','transform','walk','talk'];
+const EXPR = ['neutral','happy','smug','angry','hurt','shocked','sad','determined'];
+const q = new URLSearchParams(location.search);
+const who = document.getElementById('who');
+for(const id of Object.keys(CHARACTER_MODELS)) who.add(new Option(`${id} · ${Math.round(heightCm(id))} cm`, id));
+who.value = q.get('id') || 'amy';
+
+// scene
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a0b20);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 100);
+scene.add(new THREE.HemisphereLight(0xffe6f4, 0x2a1030, 1.6));
+const key = new THREE.DirectionalLight(0xffffff, 2); key.position.set(2, 4, 5); scene.add(key);
+const grid = new THREE.GridHelper(10, 20, 0x6b3a7a, 0x3a2142); scene.add(grid);
+// 1-metre height marks
+for(let m = 1; m <= 3; m++){ const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-2.6, m*UNITS, 0), new THREE.Vector3(2.6, m*UNITS, 0)]), new THREE.LineBasicMaterial({color: 0x553366})); scene.add(l); }
+// Amy's 2D art for scale (5'4" + hair)
+const amyTex = new THREE.TextureLoader().load('../assets/sprites/clean/fullbody/amy.png', t => { t.colorSpace = THREE.SRGBColorSpace; const H = drawnHeightCm('amy')/100*UNITS; amyCard.scale.set(H * t.image.width / t.image.height, H, 1); });
+const amyCard = new THREE.Mesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0), new THREE.MeshBasicMaterial({map: amyTex, transparent: true}));
+amyCard.position.set(-1.1, 0, 0); scene.add(amyCard);
+let fighter = null, orbit = 0, dragging = false, lx = 0;
+renderer.domElement.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; });
+addEventListener('pointerup', () => dragging = false);
+addEventListener('pointermove', e => { if(dragging){ orbit += (e.clientX - lx) * 0.01; lx = e.clientX; } });
+function resize(){ const r = view.getBoundingClientRect(); renderer.setSize(r.width, r.height); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  const h = fighter ? fighter.heightUnits : 2;
+  const d = Math.max(5.2, h * 2.9);
+  camera.position.set(Math.sin(orbit) * d, h * 0.55, Math.cos(orbit) * d); camera.lookAt(0, h * 0.5, 0);
+  if(fighter) fighter.update(dt);
+  renderer.render(scene, camera);
+});
+
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+let lastUrl = null, lastBytes = 0;
+async function load(url, bytes = 0){
+  lastUrl = url; lastBytes = bytes;
+  const gltf = await loader.loadAsync(url);
+  if(fighter){ fighter.dispose(); }
+  const id = who.value;
+  const dev = Object.values(DEV_MODELS).find(d => url.endsWith(d.glb.split('/').pop()));
+  const entry = {...(CHARACTER_MODELS[id] || {}), ...(dev || {}), glb: url};
+  fighter = new ModelFighter(gltf, entry, {heightUnits: drawnHeightCm(id) / 100 * UNITS, side: 'amy'});
+  fighter.yawGroup.rotation.y = entry.yaw || 0;   // face the camera here
+  fighter.group.position.x = 0.6;
+  scene.add(fighter.group);
+  document.getElementById('drop').style.display = 'none';
+  report(gltf, entry, id);
+}
+
+function report(gltf, entry, id){
+  let tris = 0, meshes = 0, skinned = 0, bones = new Set(), morphs = new Set(), mats = new Set(), maxTex = 0;
+  gltf.scene.traverse(o => {
+    if(o.isMesh){ meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { mats.add(m.name || m.uuid); for(const k of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap']) if(m[k] && m[k].image) maxTex = Math.max(maxTex, m[k].image.width || 0, m[k].image.height || 0); });
+      if(o.morphTargetDictionary) Object.keys(o.morphTargetDictionary).forEach(k => morphs.add(k)); }
+    if(o.isSkinnedMesh){ skinned++; o.skeleton.bones.forEach(b => bones.add(b.name)); }
+  });
+  const cls = (v, ok, warn) => v <= ok ? 'ok' : v <= warn ? 'warn' : 'bad';
+  const mb = lastBytes / 1048576;
+  const humanoid = ['Hips','Spine','Head','LeftArm','RightArm','LeftUpLeg','RightUpLeg','LeftFoot','RightFoot'];
+  const names = [...bones].map(b => b.replace(/^mixamorig:?/i, ''));
+  const missing = humanoid.filter(h => !names.some(n => n.toLowerCase() === h.toLowerCase()));
+  const rows = [
+    ['File size', lastBytes ? mb.toFixed(1) + ' MB' : '?', lastBytes ? cls(mb, BUDGET.mb, BUDGET.mb * 2) : 'muted'],
+    ['Triangles', Math.round(tris).toLocaleString(), cls(tris, BUDGET.tris, BUDGET.trisMax)],
+    ['Meshes / skinned', `${meshes} / ${skinned}`, skinned ? 'ok' : 'bad'],
+    ['Materials', mats.size, cls(mats.size, BUDGET.mats, BUDGET.mats + 4)],
+    ['Largest texture', maxTex ? maxTex + ' px' : 'none', cls(maxTex, BUDGET.tex, 4096)],
+    ['Bones', bones.size, bones.size ? cls(bones.size, BUDGET.bones, 128) : 'bad'],
+    ['Humanoid rig', missing.length ? 'missing: ' + missing.join(', ') : 'standard names ✓', missing.length ? 'warn' : 'ok'],
+    ['Head found (close-ups)', fighter.head ? fighter.head.name : 'no', fighter.head ? 'ok' : 'warn'],
+    ['Animations', gltf.animations.length, gltf.animations.length ? 'ok' : 'bad'],
+    ['Expressions (morphs)', morphs.size ? [...morphs].join(', ') : 'none', morphs.size ? 'ok' : 'warn']
+  ];
+  let html = '<h2>Checks</h2>' + rows.map(([k, v, c]) => `<div class="row"><span>${k}</span><b class="${c}">${v}</b></div>`).join('');
+  html += '<h2>Combat actions</h2>' + ACTIONS.map(a => { const c = fighter._clip(a); return `<div class="row"><span>${a}</span><span>${c ? `<button data-a="${a}">▶ ${c.name}</button>` : '<b class="warn">—</b>'}</span></div>`; }).join('');
+  html += '<h2>All clips</h2>' + gltf.animations.map(c => `<button data-clip="${c.name}">${c.name} (${c.duration.toFixed(1)}s)</button>`).join('');
+  html += '<h2>Expressions</h2>' + EXPR.map(e => `<button data-e="${e}">${e}</button>`).join('');
+  html += '<h2>Versus palettes</h2>' + [0,1,2].map(i => `<button data-p="${i}">${i ? 'Alt ' + i : 'Default'}</button>`).join('');
+  const guessed = Object.fromEntries(ACTIONS.map(a => [a, fighter._clip(a)?.name]).filter(([,v]) => v));
+  html += '<h2>Registry entry</h2><pre>' + `${id}: ${JSON.stringify({status: 'review', glb: `assets/models/${id}/${id}.glb`, clips: guessed}, null, 1).replace(/\n\s*/g, ' ')}` + '</pre>';
+  html += '<p class="muted">Canon height used: ' + Math.round(drawnHeightCm(id)) + ' cm drawn (' + Math.round(heightCm(id)) + ' cm body). Drag the view to turn the camera.</p>';
+  const rep = document.getElementById('report'); rep.innerHTML = html;
+  rep.querySelectorAll('[data-a]').forEach(b => b.onclick = () => fighter.play(b.dataset.a, {force: true}));
+  rep.querySelectorAll('[data-clip]').forEach(b => b.onclick = () => { fighter.entry.clips = {...(fighter.entry.clips||{}), _x: b.dataset.clip}; fighter.play('_x', {force: true}); });
+  rep.querySelectorAll('[data-e]').forEach(b => b.onclick = () => fighter.setExpression(b.dataset.e));
+  rep.querySelectorAll('[data-p]').forEach(b => b.onclick = () => fighter.setPalette(+b.dataset.p));
+}
+
+document.getElementById('file').onchange = e => { const f = e.target.files[0]; if(f) load(URL.createObjectURL(f), f.size); };
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if(f) load(URL.createObjectURL(f), f.size); });
+who.onchange = () => { if(lastUrl) load(lastUrl, lastBytes); };
+if(q.get('src')){ const src = q.get('src'); fetch(src, {method: 'HEAD'}).then(r => load(src, +r.headers.get('content-length') || 0)).catch(() => load(src)); }
+</script>
+</body></html>

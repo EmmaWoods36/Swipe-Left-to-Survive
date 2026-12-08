@@ -6,6 +6,10 @@ import * as THREE from '../vendor/three.module.min.js';
 let S = null; // active stage
 
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
+import {QUALITY, createModelFighter, actionFromArt} from './models3d.js';
+import {modelFor} from '../../data/characterModels.js';
+import {partsForOutfit} from '../../data/closet3d.js';
+import {loadGLB} from './models3d.js';
 
 // One real-world scale for everyone: world units per metre (Amy, 1.63 m, stands 1.9 units tall).
 const UNITS = 1.9 / 1.73;   // Amy's drawing (163 cm + hair) stays 1.9 units tall, as before
@@ -40,7 +44,7 @@ function tex(url){
   if(!texCache.has(url)){
     const t = loader.load(url);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
+    t.anisotropy = QUALITY.anisotropy;
     // (edge colors are padded outward in the files, so filtering never pulls in a halo)
     texCache.set(url, t);
   }
@@ -76,6 +80,24 @@ function heartTexture(){
   g.beginPath(); g.moveTo(32, 54);
   g.bezierCurveTo(4, 34, 8, 8, 32, 20); g.bezierCurveTo(56, 8, 60, 34, 32, 54); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// Versus alternate colors on a 2D card, without touching the art file: clothing hues
+// rotate, while skin tones (browns / tans / peaches, any depth), hair blacks and
+// greys stay exactly as drawn.
+function hueCard(mat, angle){
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uHue = {value: angle};
+    sh.fragmentShader = `uniform float uHue;
+vec3 hueShift(vec3 c, float a){ const vec3 k = vec3(0.57735); float ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - ca); }
+vec3 rgb2hsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); return vec3(abs(q.z + (q.w - q.y) / (6. * d + 1e-10)), d / (q.x + 1e-10), q.x); }
+` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+ { vec3 hsv = rgb2hsv(diffuseColor.rgb); float dh = abs(hsv.x - 0.075); dh = min(dh, 1.0 - dh);
+   float w = smoothstep(0.065, 0.11, dh) * smoothstep(0.12, 0.28, hsv.y) * smoothstep(0.06, 0.16, hsv.z);
+   diffuseColor.rgb = mix(diffuseColor.rgb, hueShift(diffuseColor.rgb, uHue), w); }`);
+  };
+  mat.customProgramCacheKey = () => 'hue' + angle;
+  mat.needsUpdate = true;
 }
 
 function currentSrc(el){ const img = el && el.querySelector('img'); return img ? img.currentSrc || img.src : null; }
@@ -130,7 +152,7 @@ function fitCard(f, url){
   f.feet = feet; f.card.position.y = feet; f.rim.position.y = feet;
 }
 
-export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060', amyHeight=1.63, enemyHeight=1.75, heavy=false, amyHeavy=false, amyFlip=false, enemyFlip=false}){
+export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060', amyHeight=1.63, enemyHeight=1.75, heavy=false, amyHeavy=false, amyFlip=false, enemyFlip=false, amyId='amy', enemyId=null, amyPalette=0, enemyPalette=0, amyOutfit=null}){
   const tallest = Math.max(amyHeight, enemyHeight) * UNITS;   // world units
   const giantL = amyHeight > 2.1, giantR = enemyHeight > 2.1;   // a boss can be on either side (Versus)
   const giant = giantL || giantR;
@@ -138,9 +160,9 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   disposeStage3D();
   let renderer;
   try{
-    renderer = new THREE.WebGLRenderer({antialias: true, alpha: false, powerPreference: 'high-performance'});
+    renderer = new THREE.WebGLRenderer({antialias: QUALITY.antialias, alpha: false, powerPreference: 'high-performance'});
   }catch(e){ return null; }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY.pixelRatio));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -174,7 +196,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   const fill = new THREE.PointLight(0x8a5cff, 10, 14, 1.4); fill.position.set(0, 3.5, -3); scene.add(fill);
 
   // floating hearts / sparkles
-  const N = 160;
+  const N = QUALITY.particles;
   const pos = new Float32Array(N * 3), speed = new Float32Array(N);
   for(let i=0;i<N;i++){ pos[i*3]=(Math.random()-.5)*12; pos[i*3+1]=Math.random()*5; pos[i*3+2]=(Math.random()-.5)*8-1; speed[i]=0.12+Math.random()*0.25; }
   const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -184,6 +206,25 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   const amy = makeFighter(scene, 'amy', '#ff7cc7');
   const enemy = makeFighter(scene, 'enemy', enemyColor);
   amy.heightM = amyHeight; enemy.heightM = enemyHeight;
+  amy.charId = amyId; enemy.charId = enemyId;
+  // 3D models: only for characters with an approved (or previewed) GLB. The 2D card
+  // stays on screen until the model has loaded, and comes back if it fails.
+  const stageToken = {};
+  function attachModel(f, id, palette){
+    const entry = modelFor(id); if(!entry) return;
+    f.modelEntry = entry;
+    createModelFighter(entry, {heightUnits: f.heightM * UNITS, side: f.side}).then(m => {
+      if(!S || S.token !== stageToken){ m.dispose(); return; }
+      f.group.add(m.group); m.setPalette(palette);
+      f.model = m; f.card.visible = false; f.rim.visible = false;
+      // 3D Amy wears the closet pieces that have 3D versions (the rest: her base outfit)
+      if(entry.parts && f.side === 'amy' && amyOutfit) for(const {slot, part} of partsForOutfit(amyOutfit))
+        loadGLB(part.glb).then(g => { if(f.model === m) m.equipPart(slot, g, part); }).catch(err => console.warn('closet part failed', part.glb, err));
+    }).catch(err => console.warn('3D model failed, keeping 2D art for', id, err));
+  }
+  attachModel(amy, amyId, amyPalette); attachModel(enemy, enemyId, enemyPalette);
+  // alternate palette on the 2D art too (until a model with real palettes replaces it)
+  for(const [f, p] of [[amy, amyPalette], [enemy, enemyPalette]]) if(p > 0) hueCard(f.card.material, p * 2.1);
   amy.flip = amyFlip; enemy.flip = enemyFlip;   // so both fighters face each other
   enemy.heavy = heavy; amy.heavy = amyHeavy;
   for(const [f, h] of [[enemy, enemyHeight], [amy, amyHeight]]) if(f.heavy){
@@ -213,7 +254,15 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     scene.add(m); bursts.push({m, v, life: 0});
   }
 
-  const cam = {base: new THREE.Vector3(0, 1.55, 7.4), look: new THREE.Vector3(0, 1.05, 0), offset: new THREE.Vector3(), lookOffset: new THREE.Vector3(), shake: 0, orbit: 0, orbitTarget: 0, zoom: 0, zoomTarget: 0, focusX: 0, focusTarget: 0};
+  const _look = new THREE.Vector3(), _head = new THREE.Vector3(), _cuPos = new THREE.Vector3();
+  function headPos(f, out){
+    if(f.model && !f.modelOff) return f.model.headWorld(out);
+    f.group.getWorldPosition(out);
+    const H = (f.card.userData.h || f.heightM * UNITS) * (f.sizeK ?? 1);
+    out.y = (f.feet || 0) * (f.sizeK ?? 1) + H * 0.86;   // 2D art: roughly where the face is
+    return out;
+  }
+  const cam = {cu: null, cuW: 0, base: new THREE.Vector3(0, 1.55, 7.4), look: new THREE.Vector3(0, 1.05, 0), offset: new THREE.Vector3(), lookOffset: new THREE.Vector3(), shake: 0, orbit: 0, orbitTarget: 0, zoom: 0, zoomTarget: 0, focusX: 0, focusTarget: 0};
 
   let portrait = false;
   function resize(){
@@ -246,7 +295,15 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     // mirror whatever pose image the battle engine currently shows
     for(const [f, el] of [[amy, amyEl], [enemy, enemyEl]]){
       const src = currentSrc(el);
-      if(src && src !== f.src){ f.src = src; fitCard(f, src); }
+      if(src && src !== f.src){
+        f.src = src; fitCard(f, src);
+        // the engine changed the pose art: a 3D fighter plays the matching animation instead
+        if(f.model){
+          const act = actionFromArt(src);
+          if(act === 'goddess' && !f.goddessModel){ f.model.setVisible(false); f.card.visible = f.rim.visible = true; f.modelOff = true; }   // no Goddess model yet: her 2D art takes over
+          else if(act && act !== 'goddess') f.model.play(act);
+        }
+      }
       else if(f.pending) fitCard(f, f.pending);
       f.lunge *= Math.pow(f.heavy ? 0.03 : 0.0015, dt); f.knock *= Math.pow(f.heavy ? 0.02 : 0.002, dt); f.flash *= Math.pow(0.001, dt);
       const dir = f.side === 'amy' ? 1 : -1;
@@ -260,6 +317,16 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       }
       if(f.sizeK !== undefined && f.sizeK < 1){ f.sizeK = Math.min(1, f.sizeK + (1 - f.sizeK) * (1 - Math.pow(0.05, dt)) + dt * 0.02); }
       const K = f.sizeK ?? 1;
+      if(f.model && !f.modelOff){
+        f.model.flash = f.flash;
+        if(f.fade){ f.fadeT = (f.fadeT || 0) + dt; if(f.fadeT > 1.4) f.model.opacity = Math.max(0, f.model.opacity - dt * 0.6); }
+        if(f.model.sizeK !== K) f.model.setSize(K);
+        f.model.group.rotation.z = f.heavy ? Math.sin(t * 0.45) * 0.02 : 0;
+        f.model.update(dt);
+        f.glow.material.opacity = 0.75 + Math.sin(t * 2.4 + (f.side === 'amy' ? 0 : 1)) * 0.2;
+        f.light.intensity = 5 + f.flash * 30;
+        continue;
+      }
       if(f.feet !== undefined){ f.card.position.y = f.feet * K; f.rim.position.y = f.feet * K; }
       const W = (f.card.userData.w || 0.001) * K, H = (f.card.userData.h || 0.001) * K;
       const sx = f.flip ? -1 : 1;
@@ -293,12 +360,27 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     const r = cam.base.z - cam.zoom;
     const ang = cam.orbit + Math.sin(t * 0.25) * 0.05;
     camera.position.set(cam.focusX + Math.sin(ang) * r + (Math.random()-.5) * cam.shake, cam.base.y + Math.sin(t * 0.4) * 0.05 + (Math.random()-.5) * cam.shake, Math.cos(ang) * r);
-    camera.lookAt(cam.look.x + cam.focusX * 0.9, cam.look.y, cam.look.z);
+    _look.set(cam.look.x + cam.focusX * 0.9, cam.look.y, cam.look.z);
+    // cinematic close-up on a fighter's face (eases in and out over the normal camera)
+    const cuOn = cam.cu && t < cam.cu.until;
+    cam.cuW += ((cuOn ? 1 : 0) - cam.cuW) * Math.min(1, dt * (cuOn ? 5 : 3));
+    if(cam.cuW > 0.001 && cam.cu){
+      const f = fighters[cam.cu.side];
+      headPos(f, _head);
+      const dist = 1.05 + (f.heightM || 1.7) * UNITS * 0.42;   // chest-up framing
+      const toward = f.side === 'amy' ? 0.55 : -0.55;   // a little to the side the fighter faces
+      _head.y -= (f.heightM || 1.7) * UNITS * 0.06;   // aim just under the eyes so shoulders are in frame
+      _cuPos.set(_head.x + toward, _head.y + 0.08, _head.z + dist);
+      camera.position.lerp(_cuPos, cam.cuW);
+      _look.lerp(_head, cam.cuW);
+    }
+    camera.lookAt(_look);
     renderer.render(scene, camera);
   }
   frame();
 
   const fighters = {amy, enemy};
+  function closeUp(side, seconds = 1.4){ cam.cu = {side, until: clock.elapsedTime + seconds}; }
   const extras = [];   // summoned friends: {mesh, life, dur}
   // Summoned friend with a blue power-up aura (swirling flame particles + glowing outline)
   function summon(url, color='#4aa8ff', dur=4.6, {glitch=false}={}){
@@ -353,6 +435,19 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   let pillar = null;
   function transform(url, done){
     const f = amy;
+    // 3D Amy + an approved Goddess model: swap models at the flash and grow her into it
+    const gEntry = f.model && modelFor('goddess_amy');
+    let gReady = null;
+    if(gEntry) gReady = createModelFighter(gEntry, {heightUnits: drawnHeightCm('goddess_amy') / 100 * UNITS, side: 'amy'}).catch(() => null);
+    if(f.model){ f.model.play('transform'); closeUp('amy', 1.3); }
+    if(gReady) setTimeout(() => gReady.then(g => {
+      if(!g || !S || S.token !== stageToken) return;
+      const startK = (f.heightM * UNITS) / g.heightUnits;
+      f.model.dispose(); f.group.add(g.group); f.model = g; f.goddessModel = true; f.modelOff = false;
+      f.card.visible = f.rim.visible = false;
+      f.sizeK = startK; g.setSize(startK); f.baseX = AMY_X - 0.45; f.heightM = drawnHeightCm('goddess_amy') / 100;
+      g.play('victory');
+    }), 1500);
     cam.focusTarget = AMY_X * 0.7; cam.zoomTarget = 3.0; cam.orbitTarget = -0.5;
     pillar = new THREE.Group();
     const beamMat = new THREE.MeshBasicMaterial({map: beamTexture(), transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false});
@@ -423,23 +518,28 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     }
   }
   S = {
-    renderer, ro, raf: ()=>raf, canvas, scene,
+    renderer, ro, raf: ()=>raf, canvas, scene, models: () => [amy.model, enemy.model].filter(Boolean),
     attack(side){
       const atk = fighters[side], def = fighters[side === 'amy' ? 'enemy' : 'amy'];
-      atk.lunge = 1;
+      atk.lunge = atk.model ? 0.55 : 1;   // a 3D fighter's own animation carries most of the strike
+      atk.model && atk.model.play('attack');
       cam.focusTarget = def.baseX * 0.35; cam.zoomTarget = 1.3;
-      setTimeout(()=>{ def.knock = 1; def.flash = 1; cam.shake = 0.18; burst(def.baseX, side === 'amy' ? 0xff7cc7 : new THREE.Color(enemyColor).getHex()); }, 160);
+      setTimeout(()=>{ def.knock = 1; def.flash = 1; cam.shake = 0.18; def.model && def.model.play('hit'); burst(def.baseX, side === 'amy' ? 0xff7cc7 : new THREE.Color(enemyColor).getHex()); }, 160);
       setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, 700);
     },
     special(side){
       const atk = fighters[side];
       atk.flash = 0.8;
+      if(atk.model && !atk.modelOff){ atk.model.play('special'); closeUp(side, 0.9); }
       cam.orbitTarget = side === 'amy' ? -0.42 : 0.42; cam.zoomTarget = 2.4; cam.focusTarget = atk.baseX * 0.6;
       setTimeout(()=>{ cam.orbitTarget = 0; cam.zoomTarget = 0; cam.focusTarget = 0; }, 1150);
     },
-    hit(side){ const f = fighters[side]; f.flash = 1; f.knock = 1; cam.shake = 0.15; burst(f.baseX, 0xffffff); },
+    hit(side){ const f = fighters[side]; f.flash = 1; f.knock = 1; cam.shake = 0.15; burst(f.baseX, 0xffffff); f.model && f.model.play('hit'); },
+    closeUp, expression(side, name){ const f = fighters[side]; return !!(f.model && f.model.setExpression(name)); },
+    hasModel(side){ const f = fighters[side]; return !!(f.model && !f.modelOff); },
+    token: stageToken, fighters,
     summon, summonStrike, transform, tick: tickExtras,
-    defeat(side){ const f = fighters[side]; f.flash = 2; f.knock = 2; cam.shake = 0.25; for(let k=0;k<3;k++) setTimeout(()=>burst(f.baseX, 0xffffff), k*180); f.fade = true; }
+    defeat(side){ const f = fighters[side]; f.model && f.model.play('defeat'); f.flash = 2; f.knock = 2; cam.shake = 0.25; for(let k=0;k<3;k++) setTimeout(()=>burst(f.baseX, 0xffffff), k*180); f.fade = true; }
   };
   return S;
 }
@@ -448,7 +548,8 @@ export function disposeStage3D(){
   if(!S) return;
   cancelAnimationFrame(S.raf());
   S.ro.disconnect();
-  S.scene.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose()); } });
+  try{ S.models().forEach(m => m.dispose()); }catch(e){}
+  S.scene.traverse(o=>{ if(o.userData && o.userData.sharedModel) return; if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose()); } });
   S.renderer.dispose();
   S.renderer.forceContextLoss();   // free the WebGL context; browsers cap how many can be alive
   S.canvas.remove();
@@ -464,5 +565,8 @@ export const stage3d = {
   attack: side => S && S.attack(side),
   special: side => S && S.special(side),
   hit: side => S && S.hit(side),
+  closeUp: (side, seconds) => S && S.closeUp(side, seconds),
+  expression: (side, name) => !!(S && S.expression(side, name)),
+  hasModel: side => !!(S && S.hasModel(side)),
   active: () => !!S
 };
