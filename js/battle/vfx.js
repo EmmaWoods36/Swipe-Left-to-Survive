@@ -1,4 +1,4 @@
-import {stripFacing} from '../../data/eyeStrips.js';
+import {stripFacing, stripSlant} from '../../data/eyeStrips.js';
 import {AudioManager} from '../audioManager.js';
 import {motionReduced} from '../settings.js';
 import {imageWithFallback} from '../assets.js';
@@ -298,7 +298,11 @@ export function fitStrip(img, {box, target = .5, mirrored = false, fill = 'cover
     let left = target * bw - face * W;
     left = W <= bw ? Math.min(bw - W, Math.max(0, left)) : Math.min(0, Math.max(bw - W, left));
     img.style.width = Math.round(W) + 'px'; img.style.left = Math.round(left) + 'px';
-    if(mirrored) img.style.scale = '-1 1';
+    // mirrored: flip, then turn back so the ribbon still rises to the right like every other strip
+    // Mirror + turn live inside the slide animation's transform (after the translate), so the
+    // slide/pan always runs in screen space and a mirrored strip doesn't slide backwards.
+    img.style.setProperty('--mx', mirrored ? '-1' : '1');
+    img.style.setProperty('--rot', mirrored ? `${-2 * stripSlant(img.src)}deg` : '0deg');
     const fromLeft = pass !== 'right';
     const offL = -(left + W) - 20, offR = (bw - left) + 20;   // shifts that put the strip fully off each edge
     img.style.setProperty('--from', (fromLeft ? offL : offR) + 'px');

@@ -71,3 +71,9 @@ export function stripFacing(url){
   const m = /([a-z0-9_]+)\.webp$/.exec(url || '');
   return (m && FACING[m[1]]) || 'L';
 }
+
+// How steeply each strip's ribbon rises to the right, in degrees (measured from its outline).
+// Mirroring a strip flips that slant the other way, so a mirrored strip is turned back by
+// twice this much to run the same way as everyone else's.
+const SLANT = {"algorithm": 4.5, "algorithm_2": 5.8, "algorithm_3": 5.0, "amy_special": 1.4, "amy_vs": -0.1, "andrew": 6.8, "andrew_2": 3.7, "blake_disruptor": 2.3, "blake_disruptor_2": 4.3, "body_bag": 1.9, "body_bag_2": 4.3, "broke_dreamer": 5.1, "camila_reyes": 1.4, "camila_reyes_2": 7.0, "chloe": 6.9, "christy": 6.1, "christy_2": 5.7, "coworker": 3.8, "dark_humor": 4.1, "demon": 4.9, "demon_2": 2.6, "house_date": 2.1, "house_date_2": 4.4, "ivy_mercer": 4.9, "ivy_mercer_special": 5.6, "ivy_mercer_vs": 5.5, "jade": 2.6, "james": 5.5, "james_2": 2.8, "julian_softboi_savior": 2.9, "julian_softboi_savior_2": 4.6, "love_bomber": 2.8, "love_bomber_2": 2.4, "love_bomber_3": 2.9, "lucien_reservation_mirage": 4.3, "lucien_reservation_mirage_2": 4.3, "malik": 5.6, "malik_gf": 5.8, "malik_gf_2": 1.4, "malik_gf_3": 4.8, "mia": 5.1, "mia_gf": 8.3, "mia_gf_2": 6.4, "millionaire": 4.0, "millionaire_2": 3.0, "min": 6.3, "min_gf": 6.9, "min_gf_2": 5.3, "nico_boundary_pusher": 2.6, "nico_boundary_pusher_2": 4.9, "normal_fake": 4.7, "old_young": 4.2, "old_young_2": 5.5, "pattern_special": 6.8, "pattern_vs": 4.9, "preference": 4.3, "roman_industry_mystery": 5.1, "simone_brooks_special": 6.6, "simone_brooks_vs": 6.4, "two_am": 4.6, "two_am_2": 2.5, "two_am_3": 6.0, "xavier": 6.8, "xavier_2": 4.4};
+export function stripSlant(url){ const m=/([a-z0-9_]+)\.webp$/.exec(url||''); return (m&&SLANT[m[1]])||0; }
