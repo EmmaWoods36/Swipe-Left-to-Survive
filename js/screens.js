@@ -837,7 +837,12 @@ export function setActions(actions){
   const box = document.getElementById('battleButtons');
   if(!box) return;
   box.innerHTML = '';
-  actions.forEach(a => { const el = button(a.label, a.onClick, a.className||''); if(a.disabled){ el.disabled = true; el.classList.add('disabled'); } box.append(el); });
+  actions.forEach(a => {
+    const el = button(a.label, a.onClick, a.className||'');
+    if(a.sub){ const sm = document.createElement('small'); sm.className = 'btn-sub'; sm.textContent = a.sub; el.append(sm); el.setAttribute('aria-label', `${a.label}. ${a.sub}`); }   // what it costs / does, before committing
+    if(a.disabled){ el.disabled = true; el.classList.add('disabled'); }
+    box.append(el);
+  });
 }
 
 export function showMessage(title, body, actions=[]){

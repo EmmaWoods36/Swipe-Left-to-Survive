@@ -115,7 +115,7 @@ export function startBattleRaw(id, {bgKey=null}={}){
   if(id === 'algorithm') AudioManager.playSceneMusic('algorithm_boss');
   else if(id === 'pattern') AudioManager.playSceneMusic('pattern_boss');
   else AudioManager.playSceneMusic('battle');
-  syncAmyHp();
+  const hpSync = syncAmyHp() || {};
   state.delusion = 0;   // delusion is pressure inside one fight; it used to carry over and cause instant losses
   const enemyBars = enemyBarCount(enemy);
   const enemyMaxHp = hpForBars(enemyBars);
@@ -125,6 +125,8 @@ export function startBattleRaw(id, {bgKey=null}={}){
   };
   state.battle = battle;
   const prepLines = applyPrep(battle);   // what Amy's afternoon set up (friends, quiet time)
+  if(hpSync.secondWind) prepLines.unshift(tx(`Second wind: Amy pulled herself up to ${state.amyHp}/${state.amyMaxHp} HP (fights never start below 40%).`,`セカンドウインド：エイミーはHP ${state.amyHp}/${state.amyMaxHp}まで持ち直した（戦闘開始時は最低40%）。`));
+  else if(state.amyHp < state.amyMaxHp * .5) prepLines.unshift(tx(`⚠ Amy starts this fight at ${state.amyHp}/${state.amyMaxHp} HP. (Food heals; sleep restores half.)`,`⚠ エイミーはHP ${state.amyHp}/${state.amyMaxHp}でこの戦闘に入る。（食事で回復、睡眠で半分回復）`));
   playVsIntro({
     playerName:'Amy', enemyName:state.lang==='ja'?enemy.jaName:enemy.name,
     enemySub:state.lang==='ja'?enemy.jaClassName:enemy.className,
@@ -136,7 +138,7 @@ export function startBattleRaw(id, {bgKey=null}={}){
     enemyColor: (enemy.id==='algorithm'||enemy.id==='pattern') ? '#a14dff' : '#ff3f6c'
   }, ()=>{
     renderBattle();
-    if(prepLines.length) setTimeout(()=>{ if(state.battle === battle){ setBattleLog(prepLines.join('  ·  ')); popFx(tx('PREPARED','準備OK')); } }, 700);
+    if(prepLines.length) setTimeout(()=>{ if(state.battle === battle){ setBattleLog(prepLines.join('  ·  ')); if(battle.delusionMult || battle.shield || battle.softenNextHit || battle.boostNext) popFx(tx('PREPARED','準備OK')); } }, 700);
   });
 }
 
@@ -200,16 +202,18 @@ function setAmyActions(){
   // The 2AM Summoner is the mandatory Day 0 prologue — Amy cannot Block/Leave
   // her way out of it, since Sleep is gated on actually resolving this fight.
   const isMandatoryPrologue = b && b.enemy && b.enemy.id === 'two_am' && state.day === 0;
+  const punch = 13+Math.floor(state.clarity/12), kick = 16+Math.floor(state.selfRespect/18), receipts = 14+state.redFlagData*3, stand = 28+Math.floor(state.selfRespect/8);
+  const gc = Math.round(state.groupChat||0);
   const actions = [
-    {label:tx('Boundary Slash','境界線スラッシュ'), onClick:()=>amyAttack({name:'Boundary Slash',damage:18,type:'normal'})},
-    {label:tx('Phone Punch','スマホパンチ'), onClick:()=>amyAttack({name:'Phone Punch',damage:13+Math.floor(state.clarity/12),type:'normal'})},
-    {label:tx('Kick of Discernment','見極めキック'), onClick:()=>amyAttack({name:'Kick of Discernment',damage:16+Math.floor(state.selfRespect/18),type:'normal'})},
-    {label:tx('Check Receipts','証拠確認'), onClick:()=>amyAttack({name:'Check Receipts',damage:14+state.redFlagData*3,type:'normal'})},
+    {label:tx('Boundary Slash','境界線スラッシュ'), sub:tx('18 dmg · steady','18ダメージ・安定'), onClick:()=>amyAttack({name:'Boundary Slash',damage:18,type:'normal'})},
+    {label:tx('Phone Punch','スマホパンチ'), sub:tx(`${punch} dmg · grows with Clarity`,`${punch}ダメージ・クラリティで強化`), onClick:()=>amyAttack({name:'Phone Punch',damage:punch,type:'normal'})},
+    {label:tx('Kick of Discernment','見極めキック'), sub:tx(`${kick} dmg · grows with Self-Respect`,`${kick}ダメージ・自尊心で強化`), onClick:()=>amyAttack({name:'Kick of Discernment',damage:kick,type:'normal'})},
+    {label:tx('Check Receipts','証拠確認'), sub:tx(`${receipts} dmg · Delusion −15`,`${receipts}ダメージ・妄想−15`), onClick:()=>amyAttack({name:'Check Receipts',damage:receipts,type:'normal'})},
     b && b.enemy.id === 'pattern'
-      ? {label:tx('Call Friend · No Signal','友だちを呼ぶ・圏外'), disabled:true, onClick:()=>{}}   // this one is hers alone
-      : {label:tx('Call Friend','友だちを呼ぶ'), onClick:setSupportActions},
-    {label:tx('Girl, Stand Up!','立ち上がれ！'), className:'primary', onClick:()=>amyAttack({name:'Girl, Stand Up!',damage:28+Math.floor(state.selfRespect/8),type:'special'})},
-    ...(isMandatoryPrologue ? [] : [{label:tx('Block / Leave','ブロックして離れる'), className:'danger wide', onClick:escapeBattle}])
+      ? {label:tx('Call Friend · No Signal','友だちを呼ぶ・圏外'), sub:tx('This one is hers alone','これは彼女ひとりの戦い'), disabled:true, onClick:()=>{}}   // this one is hers alone
+      : {label:tx('Call Friend','友だちを呼ぶ'), sub:tx(`Costs 10 Group Chat (have ${gc})`,`グルチャ10消費（現在${gc}）`), onClick:setSupportActions},
+    {label:tx('Girl, Stand Up!','立ち上がれ！'), sub:tx(`Big move · ${stand} dmg`,`必殺技・${stand}ダメージ`), className:'primary', onClick:()=>amyAttack({name:'Girl, Stand Up!',damage:stand,type:'special'})},
+    ...(isMandatoryPrologue ? [] : [{label:tx('Block / Leave','ブロックして離れる'), sub:tx('End the date now · no win, no loss','今すぐ終わらせる・勝ちも負けもなし'), className:'danger wide', onClick:escapeBattle}])
   ];
   setActions(actions);
 }
@@ -284,6 +288,8 @@ function amyAttack(move){
     AudioManager.playSfx('attack');
     amyPose(move.name, 950);
     popFx(move.name, move.vfx ? {vfxPath:[move.vfx]} : {}); screenShake(); stage3d.attack('amy', move.name); updateBattleUi();
+    const mn = state.lang==='ja' ? ({'Boundary Slash':'境界線スラッシュ','Phone Punch':'スマホパンチ','Kick of Discernment':'見極めキック','Check Receipts':'証拠確認','Girl, Stand Up!':'立ち上がれ！'}[move.name] || move.name) : move.name;
+    if(damage > 0) setBattleLog(tx(`Amy · ${mn} → −${damage} HP`,`エイミー・${mn} → −${damage} HP`));
     if(b.enemyHp <= 0) return winBattle();
     if(b.enemy.id === 'pattern' && b.patternClarity >= 100 && !b.patternTransformed){
       return unlockPatternTransform();
@@ -394,7 +400,7 @@ function enemyTurn(){
     AudioManager.playSfx('damage');
     const moveName = state.lang==='ja'?(atk.jaName||atk.name):atk.name;
     popFx(moveName); popEnemyVfx(b.enemy.id, atk.name); screenShake(); stage3d.attack('enemy', atk.name); setTimeout(()=>amyPose('hurt', 700), 160);
-    setBattleLog(atk.text || `${b.enemy.name} attacked.`);
+    setBattleLog(`${atk.text || `${b.enemy.name} attacked.`}  (${tx('Amy','エイミー')} −${Math.max(0,dmg)} HP)`);
     updateBattleUi();
     if(state.amyHp<=0 || state.delusion>=100) return gameOver(state.amyHp>0 ? 'delusion' : 'hp');
     setActions([]);
@@ -506,6 +512,8 @@ function gameOver(reason='hp'){
 function titleCase(s){ return s.toLowerCase().replace(/(^|\s|-)([a-z])/g, (m, p, c) => p + c.toUpperCase()).replace(/\bA\.m\./i,'A.M.'); }
 
 function escapeBattle(){
+  state.battle = null;   // the fight is over: it must not resume from a save
+  autosave();
   AudioManager.playSceneMusic('city_map');
   showMessage(tx('Blocked and Left','ブロックして離脱'), tx('Amy chose peace over unnecessary labor. Valid.','エイミーは不要な労働より平和を選んだ。正しい。'), [
     {label:tx('Back to Map','マップへ戻る'), onClick:()=>showMap(onMapHandlers), className:'primary'}

@@ -924,3 +924,12 @@ body.reduced-motion .bigmove .bm-panel, body.reduced-motion .bigmove .bm-name{an
 
 .ll-sleep-anyway small{display:block;font-size:.72em;opacity:.75;font-weight:600;margin-top:2px}
 .hud-prep b{letter-spacing:2px}
+
+/* battle actions: everything visible without scrolling (3 across on wide screens), with what each move does */
+.battle-buttons .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15;padding-top:7px;padding-bottom:7px}
+.btn-sub{display:block;font-size:.68em;font-weight:600;opacity:.78;letter-spacing:0}
+@media (min-width:821px) and (min-height:560px){
+  .battle-layout{grid-template-rows:108px 1fr 226px}
+  .battle-buttons{grid-template-columns:repeat(3,minmax(0,1fr));align-content:start}
+  .battle-buttons .wide{grid-column:1/-1}
+}

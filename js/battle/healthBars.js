@@ -16,9 +16,13 @@ export function syncAmyHp({healOnWin=false}={}){
     state.amyMaxHp = nextMax;
     state.amyHp = Math.min(nextMax, (state.amyHp || oldMax) + 22);
   }else{
-    const ratio = Math.max(.72, Math.min(1, (state.amyHp || oldMax) / oldMax));
+    // Fights never start below 40% (a second wind), and the battle log says so when it
+    // kicks in. It used to be a silent 72% floor, which made food and rest pointless.
+    const raw = (state.amyHp ?? oldMax) / oldMax;
+    const ratio = Math.max(.4, Math.min(1, raw));
     state.amyMaxHp = nextMax;
     state.amyHp = Math.round(nextMax * ratio);
+    return {secondWind: raw < .4};
   }
 }
 
