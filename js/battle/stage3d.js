@@ -156,6 +156,38 @@ function fitCard(f, url){
   f.feet = feet; f.card.position.y = feet; f.rim.position.y = feet;
 }
 
+// Sample the backdrop where it meets the floor (the backdrop's bottom edge sits below the
+// floor line; the visible ground starts ~38% up the picture) and use that band as the floor
+// texture, so the sand runs from the picture straight under the fighters' feet. The haze at
+// the seam takes the ground's own colour instead of the indoor purple.
+function groundFromBackdrop(url, mat, haze, scene){
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try{
+      const w = img.naturalWidth, h = img.naturalHeight;
+      const y0 = Math.round(h * .58), y1 = Math.round(h * .64);      // the band just above the floor line
+      // shrink the band to a few pixels (kills the stretched streaks), scale back up soft,
+      // then add a fine grain so it reads as sand/grass rather than a flat colour
+      const tiny = document.createElement('canvas'); tiny.width = 24; tiny.height = 6;
+      tiny.getContext('2d').drawImage(img, 0, y0, w, y1 - y0, 0, 0, 24, 6);
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+      g.drawImage(tiny, 0, 0, 512, 256);
+      const px = g.getImageData(0, 0, 512, 256);
+      for(let i = 0; i < px.data.length; i += 4){ const k = (Math.random() - .5) * 22; px.data[i] += k; px.data[i+1] += k; px.data[i+2] += k; }
+      g.putImageData(px, 0, 0);
+      const d = px.data; let r = 0, gg = 0, b = 0, n = 0;
+      for(let i = 0; i < d.length; i += 64){ r += d[i]; gg += d[i+1]; b += d[i+2]; n++; }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(1, 1);
+      mat.map = t; mat.needsUpdate = true;
+      if(scene && scene.fog){ scene.fog.color.setRGB(r/n/255*.55, gg/n/255*.5, b/n/255*.5, THREE.SRGBColorSpace); scene.fog.density = .03; }
+      if(haze){ const col = `rgba(${r/n|0},${gg/n|0},${b/n|0},`; haze.material.map = radialTexture(col + '0.55)', col + '0)'); haze.material.needsUpdate = true; }
+    }catch(e){}
+  };
+  img.src = url;
+}
+
 export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060', amyHeight=1.63, enemyHeight=1.75, heavy=false, amyHeavy=false, amyFlip=false, enemyFlip=false, amyId='amy', enemyId=null, amyPalette=0, enemyPalette=0, amyOutfit=null}){
   const tallest = Math.max(amyHeight, enemyHeight) * UNITS;   // world units
   const giantL = amyHeight > 2.1, giantR = enemyHeight > 2.1;   // a boss can be on either side (Versus)
@@ -187,12 +219,18 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   // haze where the room meets the floor, so the seam reads as distance
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(40, 3.2), new THREE.MeshBasicMaterial({map: radialTexture('rgba(30,8,40,0.9)','rgba(30,8,40,0)'), transparent: true, depthWrite: false, fog: false}));
   haze.position.set(0, 0.6, -8.8); haze.scale.set(1, 1, 1); scene.add(haze);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 24),
-    new THREE.MeshStandardMaterial({color: 0x241028, roughness: 0.32, metalness: 0.55}));
+  // Outdoors (beach, park) the glossy purple arena floor read as a separate stage pasted in
+  // front of the picture. There the floor continues the ground from the backdrop itself:
+  // the strip of sand/grass right where the backdrop meets the floor, matte, same tint.
+  const outdoor = /beach(?!side)|park/i.test(bgUrl || '');
+  const floorMat = outdoor ? new THREE.MeshBasicMaterial({color: 0xc9bdbb})   // unlit: the purple stage lights don't stain the sand
+                           : new THREE.MeshStandardMaterial({color: 0x241028, roughness: 0.32, metalness: 0.55});
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), floorMat);
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
-  // a soft arena ring between the fighters
+  if(outdoor) groundFromBackdrop(bgUrl, floorMat, haze, scene);
+  // a soft arena ring between the fighters (barely there outdoors)
   const ring = new THREE.Mesh(new THREE.RingGeometry(2.7, 2.85, 96),
-    new THREE.MeshBasicMaterial({color: 0xff7cc7, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false}));
+    new THREE.MeshBasicMaterial({color: outdoor ? 0xffe2b8 : 0xff7cc7, transparent: true, opacity: outdoor ? 0.1 : 0.35, blending: THREE.AdditiveBlending, depthWrite: false}));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.015; scene.add(ring);
 
   scene.add(new THREE.AmbientLight(0xffd9ef, 0.55));
