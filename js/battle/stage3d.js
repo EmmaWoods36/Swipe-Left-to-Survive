@@ -217,10 +217,21 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       if(!S || S.token !== stageToken){ m.dispose(); return; }
       f.group.add(m.group); m.setPalette(palette);
       f.model = m; f.card.visible = false; f.rim.visible = false;
+      addModelLights();
       // 3D Amy wears the closet pieces that have 3D versions (the rest: her base outfit)
       if(entry.parts && f.side === 'amy' && amyOutfit) for(const {slot, part} of partsForOutfit(amyOutfit))
         loadGLB(part.glb).then(g => { if(f.model === m) m.equipPart(slot, g, part); }).catch(err => console.warn('closet part failed', part.glb, err));
     }).catch(err => console.warn('3D model failed, keeping 2D art for', id, err));
+  }
+  // lit 3D surfaces need a character light rig (the 2D cards are unlit and don't use it)
+  let modelLights = null;
+  function addModelLights(){
+    if(modelLights) return;
+    modelLights = new THREE.Group();
+    modelLights.add(new THREE.HemisphereLight(0xffe8f6, 0x2a1030, 1.5));
+    const keyL = new THREE.DirectionalLight(0xfff1f7, 2.2); keyL.position.set(0.5, 3.5, 6); modelLights.add(keyL);
+    const rimL = new THREE.DirectionalLight(0xc78bff, 1.4); rimL.position.set(0, 3, -4); modelLights.add(rimL);
+    scene.add(modelLights);
   }
   attachModel(amy, amyId, amyPalette); attachModel(enemy, enemyId, enemyPalette);
   // alternate palette on the 2D art too (until a model with real palettes replaces it)

@@ -24,6 +24,8 @@
 
 export const CHARACTER_MODELS = {
   // Amy and her transformation
+  // Draft v1 (Dec 2026): image-to-3D mesh + proof-of-concept auto-rig. In review, NOT approved:
+  // the game keeps Amy's 2D art. Preview: ?model=amy:amy_draft_v1
   amy:          {status: 'pending', glb: null, parts: true},
   goddess_amy:  {status: 'pending', glb: null},
 
@@ -53,6 +55,10 @@ export const CHARACTER_MODELS = {
 // Development fixtures: open-licensed test models used ONLY to prove the pipeline.
 // They are never assigned to a character unless you ask for one with ?model=.
 export const DEV_MODELS = {
+  amy_draft_v1: {
+    glb: 'assets/models/amy/drafts/amy_draft_v1_autorig.glb',   // tools/autorig_blender.py on the Higgsfield/ChatGPT mesh
+    clips: {idle: 'Idle', attack: 'Punch', attack2: 'Kick', special: 'Special', guard: 'Guard', heal: 'Victory', hit: 'Hit', victory: 'Victory', defeat: 'Defeat', transform: 'Transform'}
+  },
   _test_robot: {
     glb: 'assets/models/_dev/RobotExpressive.glb',   // CC0, Tomás Laulhé (Quaternius), via three.js examples
     clips: {idle: 'Idle', attack: 'Punch', attack2: 'Punch', special: 'Jump', guard: 'No', heal: 'Yes', hit: 'No', victory: 'Dance', defeat: 'Death', transform: 'ThumbsUp', walk: 'Walking', talk: 'Wave'},
