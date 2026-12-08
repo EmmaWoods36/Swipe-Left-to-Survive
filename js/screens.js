@@ -318,9 +318,11 @@ export function showApartmentMenu({goBattle, showCloset, showPhoto}={}){
     });
   }, 'primary'));
   function doSleep(){
+    const hpBefore = Math.round(state.amyHp || 0);
     sleepUntilMorning();
     renderHud();
-    showMessage(tx('Slept','寝た'), tx(`Amy slept through the night. Day ${state.day}, ${formatClockTime()}.\nHP restored. Stamina restored. Peace +20.`, `エイミーは一晩寝た。Day ${state.day}、${formatClockTime()}。\nHP全回復。スタミナ全回復。ピース+20。`),
+    const hpNow = Math.round(state.amyHp), hpMax = Math.round(state.amyMaxHp);
+    showMessage(tx('Slept','寝た'), tx(`Amy slept through the night. Day ${state.day}, ${formatClockTime()}.\nHP ${hpBefore} → ${hpNow}/${hpMax}. Stamina restored. Peace +20.`, `エイミーは一晩寝た。Day ${state.day}、${formatClockTime()}。\nHP ${hpBefore} → ${hpNow}/${hpMax}。スタミナ全回復。ピース+20。`),
       [{label:tx('Back to Map','マップへ戻る'), className:'primary', onClick:() => showMap({goBattle, showCloset, showPhoto})}]);
   }
   g.append(button(tx('Back to Map','マップへ戻る'), () => showMap({goBattle, showCloset, showPhoto})));

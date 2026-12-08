@@ -113,7 +113,9 @@ export function sleepUntilMorning() {
   }
   state.day += 1;
   state.clockMinutes = 8 * 60;  // 8:00 AM
-  state.amyHp = state.amyMaxHp;
+  // Ordinary sleep is partial recovery: current HP + half of max, capped at max
+  // (10/100 -> 60, 40 -> 90, 80 -> 100). A lost fight's retry is still a full restore.
+  state.amyHp = Math.min(state.amyMaxHp, Math.round((state.amyHp || 0) + state.amyMaxHp * 0.5));
   state.stamina = 100;
   state.peace = Math.min(100, (state.peace || 50) + 20);
   state.delusion = Math.max(0, (state.delusion || 0) - 50);
