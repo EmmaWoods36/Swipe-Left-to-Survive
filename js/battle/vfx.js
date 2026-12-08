@@ -330,7 +330,7 @@ function fitArt(img, box, target){
   if(img.complete && img.naturalWidth) run(); else img.addEventListener('load', run, {once: true});
 }
 
-// VS screen: player 1 slides in across the TOP half, player 2 across the BOTTOM half, using
+// VS screen: player 2 slides in across the TOP half, player 1 (Amy) across the BOTTOM half, using
 // Amber's eye-strip cut-ins (player 1 mirrored, so the two face each other). A fighter with
 // no strip yet shows their art framed on the head in that half.
 export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', playerSub='', playerImg, playerArt, enemyImg, enemyArt, enemyColor='#ff3f6c', playerFlip=false, enemyFlip=false, playerStrip=null, enemyStrip=null}, done){
@@ -340,11 +340,12 @@ export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', p
   wrap.className = 'vs3';
   wrap.style.setProperty('--enemy', enemyColor);
   const half = (cls, sub, name) => `<div class="vs3-half ${cls}"><div class="vs3-lines"></div><img class="vs3-img" alt=""><div class="vs3-name"><small>${sub}</small>${name}</div></div>`;
-  wrap.innerHTML = half('top', playerSub || tx('Player 1','プレイヤー1'), playerName) + half('bottom', enemySub || tx('Player 2','プレイヤー2'), enemyName) +
+  // Player 2 across the TOP (name top-right), player 1 / Amy across the BOTTOM (name bottom-left)
+  wrap.innerHTML = half('top p2', enemySub || tx('Player 2','プレイヤー2'), enemyName) + half('bottom p1', playerSub || tx('Player 1','プレイヤー1'), playerName) +
     `<div class="vs3-slash"></div><div class="vs3-vs">VS</div>`;
   layer.append(wrap);
-  const [ph, eh] = wrap.querySelectorAll('.vs3-half');
-  const [pi, ei] = wrap.querySelectorAll('.vs3-img');
+  const ph = wrap.querySelector('.vs3-half.p1'), eh = wrap.querySelector('.vs3-half.p2');
+  const pi = ph.querySelector('.vs3-img'), ei = eh.querySelector('.vs3-img');
   const setup = (box, img, strip, art, fallback, flip, target, stripMirror) => {
     if(strip){ box.classList.add('has-strip'); img.src = strip; fitStrip(img, {box, target, mirrored: stripMirror, fill: 'cover', pass: target < .5 ? 'left' : 'right', stay: true}); return; }
     box.classList.add('has-art');
