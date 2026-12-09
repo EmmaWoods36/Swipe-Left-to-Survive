@@ -1063,3 +1063,15 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 .btn.dim{opacity:.6}
 /* message text keeps its line breaks (Sleep results, victory heals, spa results…) */
 .msg-body{white-space:pre-line}
+
+/* move effects: painted art flies attacker -> target, bursts on impact; name is a callout over the attacker */
+.move-fx{position:absolute;inset:0;pointer-events:none;z-index:12;overflow:visible}
+.move-fx-art{position:absolute;left:0;top:0;opacity:0;object-fit:contain;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 0 10px var(--fx)) drop-shadow(0 0 2px rgba(255,255,255,.8))}
+.move-fx-art.ghost{filter:blur(3px) drop-shadow(0 0 8px var(--fx))}
+.fx-impact{position:absolute;width:0;height:0;pointer-events:none;z-index:13}
+.fx-impact i{position:absolute;left:0;top:0;display:block;will-change:transform,opacity}
+.fx-flash{border-radius:50%;background:radial-gradient(circle,#fff 0 10%,var(--fx) 28%,transparent 66%);mix-blend-mode:screen}
+.fx-ring{border-radius:50%;border:4px solid #fff;box-shadow:0 0 16px var(--fx),inset 0 0 16px var(--fx)}
+.fx-spark{width:24px;height:4px;border-radius:4px;background:#fff;box-shadow:0 0 8px var(--fx),0 0 2px #fff}
+.move-callout{position:absolute;z-index:14;white-space:nowrap;padding:6px 16px 7px;border-radius:10px;font-weight:1000;font-size:clamp(16px,2.5vw,30px);letter-spacing:.01em;color:#fff;background:linear-gradient(90deg,var(--fx,#ff7cc7),rgba(38,8,42,.92));border:2px solid rgba(255,255,255,.9);box-shadow:0 0 18px var(--fx,#ff7cc7),0 6px 16px rgba(0,0,0,.4);text-shadow:0 2px 0 rgba(0,0,0,.35);pointer-events:none}
+.move-callout.theirs{background:linear-gradient(270deg,var(--fx,#ff4f6d),rgba(38,8,42,.92))}

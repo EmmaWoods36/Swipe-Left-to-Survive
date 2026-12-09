@@ -5,7 +5,7 @@ import {setBackground,imageWithFallback,Asset} from '../assets.js';
 import {RED_FLAGS,STORY_ORDER,GIRL_RED_FLAGS,GHOST_PRONE} from '../../data/redFlags.js';
 import {GREEN_FLAGS} from '../../data/greenFlags.js';
 import {syncAmyHp,enemyBarCount,hpForBars,renderHealthBar} from './healthBars.js';
-import {popFx,playVsIntro,playSpecialCutin,screenShake,popEnemyVfx,getCutinPath,showLifeNotification} from './vfx.js';
+import {popFx,playVsIntro,playSpecialCutin,screenShake,getCutinPath,showLifeNotification,playMoveFx,enemyVfxPath,moveColor} from './vfx.js';
 import {supportMenu,useSupport} from './supports.js';
 import {playBossCutscene} from '../scenes/bossScenes.js';
 import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatScene} from '../scenes/redFlagScenes.js';
@@ -326,7 +326,7 @@ function amyAttack(move){
     state.selfRespect = clamp(state.selfRespect+2); state.clarity = clamp(state.clarity+1);
     AudioManager.playSfx('attack');
     amyPose(move.name, 950);
-    popFx(move.name, move.vfx ? {vfxPath:[move.vfx]} : {}); screenShake(); stage3d.attack('amy', move.name); updateBattleUi();
+    playMoveFx('amy', state.lang==='ja' ? ({'Boundary Slash':'境界線スラッシュ','Phone Punch':'スマホパンチ','Kick of Discernment':'見極めキック','Check Receipts':'証拠確認','Girl, Stand Up!':'立ち上がれ！'}[move.name] || move.name) : move.name, {vfxPath: move.vfx || null, color: moveColor('amy', move.name, '#ff7cc7')}); screenShake(); stage3d.attack('amy', move.name); updateBattleUi();
     const mn = state.lang==='ja' ? ({'Boundary Slash':'境界線スラッシュ','Phone Punch':'スマホパンチ','Kick of Discernment':'見極めキック','Check Receipts':'証拠確認','Girl, Stand Up!':'立ち上がれ！'}[move.name] || move.name) : move.name;
     if(damage > 0) setBattleLog(tx(`Amy · ${mn} → −${damage} HP`,`エイミー・${mn} → −${damage} HP`));
     if(b.enemyHp <= 0) return winBattle();
@@ -374,7 +374,7 @@ function setGoddessActions(){
     {label:tx('Name the Pattern','パターンに名前をつける'), onClick:()=>amyAttack({name:tx('Name the Pattern','パターンに名前をつける'),damage:26,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_01_name_the_pattern.png'})},
     {label:tx('Block and Delete','ブロックして削除'), onClick:()=>amyAttack({name:tx('Block and Delete','ブロックして削除'),damage:30,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_06_block_and_delete.png'})},
     {label:tx('That’s Not Love','それは愛じゃない'), onClick:()=>amyAttack({name:tx('That’s Not Love','それは愛じゃない'),damage:34,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_04_thats_not_love.png'})},
-    {label:tx('Choose Myself','自分を選ぶ'), onClick:()=>{ setActions([]); state.amyHp=Math.min(state.amyMaxHp,state.amyHp+20); state.delusion=Math.max(0,(state.delusion||0)-30); popFx(tx('Choose Myself','自分を選ぶ'),{vfxPath:[GODDESS_FX+'goddess_amy_fx_05_choose_myself.png']}); updateBattleUi(); afterAmyAction(); }},
+    {label:tx('Choose Myself','自分を選ぶ'), onClick:()=>{ setActions([]); state.amyHp=Math.min(state.amyMaxHp,state.amyHp+20); state.delusion=Math.max(0,(state.delusion||0)-30); playMoveFx('amy', tx('Choose Myself','自分を選ぶ'),{vfxPath:GODDESS_FX+'goddess_amy_fx_05_choose_myself.png', color:'#ffd27a', self:true}); updateBattleUi(); afterAmyAction(); }},
     {label:tx('I Know This Feeling','この感覚、知ってる'), onClick:()=>{ state.delusion=Math.max(0,(state.delusion||0)-20); amyAttack({name:tx('I Know This Feeling','この感覚、知ってる'),damage:22,type:'normal',vfx:GODDESS_FX+'goddess_amy_fx_03_i_know_this_feeling.png'}); }},
     {label:tx('No More Maybe','もう「たぶん」はいらない'), className:'primary', onClick:()=>amyAttack({name:tx('No More Maybe','もう「たぶん」はいらない'),damage:45,type:'special',vfx:GODDESS_FX+'goddess_amy_fx_02_no_more_maybe.png'})},
     // the finisher: once per battle, a radiant burst that shatters The Pattern
@@ -446,7 +446,7 @@ function enemyTurn(){
     state.peace = clamp(state.peace - Math.floor(dmg/2));
     AudioManager.playSfx('damage');
     const moveName = state.lang==='ja'?(atk.jaName||atk.name):atk.name;
-    popFx(moveName); popEnemyVfx(b.enemy.id, atk.name); screenShake(); stage3d.attack('enemy', atk.name); setTimeout(()=>amyPose('hurt', 700), 160);
+    playMoveFx('enemy', moveName, {vfxPath: enemyVfxPath(b.enemy.id, atk.name), color: moveColor(b.enemy.id, atk.name, b.type==='greenFlag' ? '#4ee875' : '#ff4f6d')}); screenShake(); stage3d.attack('enemy', atk.name); setTimeout(()=>amyPose('hurt', 700), 160);
     setBattleLog(`${atk.text || `${b.enemy.name} attacked.`}  (${tx('Amy','エイミー')} −${Math.max(0,dmg)} HP)`);
     updateBattleUi();
     if(knockedDown){ setTimeout(()=>popFx(tx('Down… not out.','倒れても……終わらない。')), 500); setBattleLog(tx('Amy hits her knees. The Pattern waits for her to stay down. She doesn’t.','エイミーは膝をつく。パターンは彼女が立ち上がらないのを待つ。でも彼女は立ち上がる。')); }

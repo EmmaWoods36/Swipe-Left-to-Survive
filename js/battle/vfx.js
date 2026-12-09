@@ -4,6 +4,8 @@ import {motionReduced} from '../settings.js';
 import {imageWithFallback} from '../assets.js';
 import {tx} from '../localization.js';
 import {RED_FLAGS} from '../../data/redFlags.js';
+import {stage3d} from './stage3d.js';
+import {moveVisualFor} from '../../data/moveVisuals.js';
 
 const fx = () => document.getElementById('fxLayer');
 
@@ -235,36 +237,100 @@ export function popFx(text, opts={}){
   el.textContent = text;
   fx().append(el);
   // Show VFX sprite overlay if provided
-  if(opts.vfxPath){
-    const vfxImg = imageWithFallback(opts.vfxPath, text + ' VFX');
-    vfxImg.className = 'vfx-overlay';
-    vfxImg.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);max-width:60%;max-height:60%;pointer-events:none;z-index:10;opacity:0.9;animation:vfxFlash 0.9s ease-out;';
-    fx().append(vfxImg);
-    setTimeout(()=>vfxImg.remove(), 900);
-  }
+  if(opts.vfxPath) flingEffect(Array.isArray(opts.vfxPath) ? opts.vfxPath[0] : opts.vfxPath, {from: opts.side || 'amy', color: opts.color || '#ff7cc7', self: !!opts.self});
   setTimeout(()=>el.remove(), 950);
 }
 
-export function popEnemyVfx(enemyId, moveName){
-  const vfxPath = findVfxSprite(enemyId, moveName);
-  if(vfxPath){
-    const vfxImg = imageWithFallback(vfxPath, moveName + ' VFX');
-    vfxImg.className = 'vfx-overlay enemy-vfx';
-    vfxImg.style.cssText = 'position:absolute;top:50%;left:35%;transform:translate(-50%,-50%);max-width:55%;max-height:55%;pointer-events:none;z-index:10;opacity:0.85;animation:vfxFlash 0.9s ease-out;';
-    fx().append(vfxImg);
-    setTimeout(()=>vfxImg.remove(), 900);
-  }
+// ---------- move effects: travel, impact, callout ----------
+// A move's painted effect flies from the attacker to the target and bursts there (flash, ring,
+// sparks) instead of flashing flat over the middle of the screen, and the move's name is a
+// callout over the ATTACKER, so the two never land on top of each other.
+function stageRect(){ const s = document.getElementById('stage'); return s ? s.getBoundingClientRect() : {left: 0, top: 0, width: innerWidth, height: innerHeight}; }
+function fighterPoint(side, frac = 0.55){
+  const r = stageRect();
+  const p = stage3d.screenPoint(side, frac);
+  if(p && isFinite(p.x) && isFinite(p.y)) return {x: p.x - r.left, y: p.y - r.top};
+  const el = document.querySelector(side === 'amy' ? '#amyFighter img' : '#enemyFighter img');
+  if(el){ const b = el.getBoundingClientRect(); if(b.width) return {x: b.left + b.width / 2 - r.left, y: b.bottom - b.height * frac - r.top}; }
+  return {x: r.width * (side === 'amy' ? 0.28 : 0.72), y: r.height * (1 - frac * 0.6)};
 }
 
-export function popPlayerVfx(moveName){
-  const vfxPath = findVfxSprite('amy', moveName);
-  if(vfxPath){
-    const vfxImg = imageWithFallback(vfxPath, moveName + ' VFX');
-    vfxImg.className = 'vfx-overlay player-vfx';
-    vfxImg.style.cssText = 'position:absolute;top:50%;right:35%;transform:translate(50%,-50%);max-width:55%;max-height:55%;pointer-events:none;z-index:10;opacity:0.85;animation:vfxFlash 0.9s ease-out;';
-    fx().append(vfxImg);
-    setTimeout(()=>vfxImg.remove(), 900);
+export function flingEffect(path, {from = 'enemy', to = from === 'amy' ? 'enemy' : 'amy', color = '#ff4f8b', self = false} = {}){
+  const host = fx(); if(!path || !host) return;
+  const reduced = motionReduced(), r = stageRect();
+  const a = fighterPoint(from, 0.6), b = fighterPoint(self ? from : to, 0.55);
+  const size = Math.round(Math.min(r.height * 0.44, r.width * 0.3, 400));
+  const wrap = document.createElement('div'); wrap.className = 'move-fx'; wrap.style.setProperty('--fx', color);
+  host.append(wrap);
+  const art = cls => { const im = imageWithFallback(path, ''); im.className = cls; im.style.width = im.style.height = size + 'px'; wrap.append(im); return im; };
+  const at = (p, s, rot, o, offset) => ({transform: `translate(${p.x - size / 2}px, ${p.y - size / 2}px) scale(${s}) rotate(${rot}deg)`, opacity: o, ...(offset !== undefined ? {offset} : {})});
+  const T = reduced ? 600 : 900, arrive = self ? 0.26 : 0.38;
+  const mid = {x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - r.height * 0.05};
+  const frames = self
+    ? [at(b, 0.4, 0, 0), at(b, 1.04, 0, 1, arrive), at(b, 1.1, 0, 0.9, 0.7), at(b, 1.22, 0, 0)]
+    : [at(a, 0.28, -10, 0), at(a, 0.42, -8, 1, 0.08), at(mid, 0.72, -3, 1, arrive * 0.6), at(b, 0.95, 0, 1, arrive), at(b, 1.1, 2, 0.95, 0.6), at({x: b.x + (b.x - a.x) * 0.04, y: b.y}, 1.2, 4, 0)];
+  const timing = {duration: T, easing: 'cubic-bezier(.22,.7,.3,1)', fill: 'both'};   // 'both': trail copies stay hidden while they wait to start
+  art('move-fx-art').animate(frames, timing);
+  if(!self && !reduced) [1, 2, 3].forEach(k => art('move-fx-art ghost').animate(frames.map(f => ({...f, opacity: f.opacity * (0.42 - k * 0.11)})), {...timing, delay: k * 32}));
+  setTimeout(() => impactAt(b, color, size, reduced), T * arrive);
+  setTimeout(() => wrap.remove(), T + 200);
+}
+
+function impactAt(p, color, size, reduced){
+  const host = fx(); if(!host) return;
+  const box = document.createElement('div'); box.className = 'fx-impact';
+  box.style.left = p.x + 'px'; box.style.top = p.y + 'px'; box.style.setProperty('--fx', color);
+  host.append(box);
+  const part = (cls, w) => { const e = document.createElement('i'); e.className = cls; if(w){ e.style.width = e.style.height = w + 'px'; } box.append(e); return e; };
+  part('fx-flash', size * 0.9).animate([{transform: 'translate(-50%,-50%) scale(.2)', opacity: 0.95}, {transform: 'translate(-50%,-50%) scale(1.5)', opacity: 0}], {duration: 380, easing: 'ease-out', fill: 'forwards'});
+  part('fx-ring', size * 0.45).animate([{transform: 'translate(-50%,-50%) scale(.3)', opacity: 1}, {transform: 'translate(-50%,-50%) scale(2.4)', opacity: 0}], {duration: 460, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'forwards'});
+  if(!reduced) for(let i = 0; i < 14; i++){
+    const deg = Math.random() * 360, d = size * (0.26 + Math.random() * 0.34);
+    part('fx-spark').animate([{transform: `translate(-50%,-50%) rotate(${deg}deg) translateX(0) scaleX(.4)`, opacity: 1}, {transform: `translate(-50%,-50%) rotate(${deg}deg) translateX(${d}px) scaleX(1)`, opacity: 0}], {duration: 340 + Math.random() * 220, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'forwards'});
   }
+  setTimeout(() => box.remove(), 720);
+}
+
+// the move's name, over whoever is using it (kept below the HP cards and on screen)
+export function moveCallout(text, side = 'amy', color = null){
+  const host = fx(); if(!host || !text) return;
+  const r = stageRect(), p = fighterPoint(side, 1.0);
+  const el = document.createElement('div');
+  el.className = 'move-callout ' + (side === 'amy' ? 'mine' : 'theirs'); el.textContent = text;
+  if(color) el.style.setProperty('--fx', color);
+  host.append(el);
+  const w = el.offsetWidth;
+  el.style.left = Math.max(12 + w / 2, Math.min(r.width - 12 - w / 2, p.x)) + 'px';
+  el.style.top = Math.max(r.height * 0.2, Math.min(r.height * 0.6, p.y - 14)) + 'px';
+  const dx = side === 'amy' ? -36 : 36;
+  el.animate([
+    {transform: `translate(calc(-50% + ${dx}px), -50%) skewX(-10deg)`, opacity: 0},
+    {transform: 'translate(-50%, -50%) skewX(-10deg)', opacity: 1, offset: 0.14},
+    {transform: 'translate(-50%, -50%) skewX(-10deg)', opacity: 1, offset: 0.8},
+    {transform: 'translate(-50%, -85%) skewX(-10deg)', opacity: 0}], {duration: 1200, easing: 'ease-out', fill: 'forwards'});
+  setTimeout(() => el.remove(), 1250);
+}
+
+// one call per move: name callout + its painted effect, if it has one
+export function playMoveFx(side, name, {vfxPath = null, color = null, self = false} = {}){
+  const c = color || (side === 'amy' ? '#ff7cc7' : '#ff4f6d');
+  moveCallout(name, side, c);
+  if(vfxPath) flingEffect(Array.isArray(vfxPath) ? vfxPath[0] : vfxPath, {from: side, color: c, self});
+}
+export function moveColor(charId, moveName, fallback){
+  const spec = moveVisualFor(charId, moveName);
+  return (spec && spec.vfx && spec.vfx.impact) || fallback;
+}
+export const enemyVfxPath = (enemyId, moveName) => findVfxSprite(enemyId, moveName);
+
+// older entry points (other modes): same travel + impact
+export function popEnemyVfx(enemyId, moveName){
+  const path = findVfxSprite(enemyId, moveName);
+  if(path) flingEffect(path, {from: 'enemy', color: moveColor(enemyId, moveName, '#ff4f6d')});
+}
+export function popPlayerVfx(moveName){
+  const path = findVfxSprite('amy', moveName);
+  if(path) flingEffect(path, {from: 'amy', color: '#ff7cc7'});
 }
 
 export function screenShake(){

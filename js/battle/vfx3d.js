@@ -32,8 +32,136 @@ async function makeProp(file, size, color){
   prop.userData.dims = dim.multiplyScalar(k);
   return prop;
 }
+// ---------- glowing props (default) ----------
+// The original GLB props were placeholder primitives (a 36-triangle phone, an extruded heart) and
+// read as toys next to the painted cast. Each prop is now drawn as light: neon/glow sprites made
+// in code, with motion trails. The GLBs stay in assets/3d/vfx/ (?fxprops=mesh shows them again).
+const MESH_PROPS = (() => { try{ return new URLSearchParams(location.search).get('fxprops') === 'mesh'; }catch(e){ return false; } })();
+const texCache = new Map();
+function canvasTex(key, w, h, draw){
+  if(texCache.has(key)) return texCache.get(key);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.keep = true;
+  texCache.set(key, t); return t;
+}
+function glow(g, x, y, r, color, a = 1){
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, color); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalAlpha = a; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+}
+function rrect(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function heartPath(g, cx, cy, s){
+  g.beginPath(); g.moveTo(cx, cy + s * 0.35);
+  g.bezierCurveTo(cx - s * 1.1, cy - s * 0.35, cx - s * 0.5, cy - s * 1.05, cx, cy - s * 0.45);
+  g.bezierCurveTo(cx + s * 0.5, cy - s * 1.05, cx + s * 1.1, cy - s * 0.35, cx, cy + s * 0.35); g.closePath();
+}
+function neon(g, color, width, draw){
+  // neon tube: wide soft glow, colored body, white-hot core
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.shadowColor = color; g.shadowBlur = width * 3; g.strokeStyle = color; g.lineWidth = width * 1.6; g.globalAlpha = 0.55; draw(); g.stroke();
+  g.shadowBlur = width * 1.5; g.lineWidth = width; g.globalAlpha = 1; draw(); g.stroke();
+  g.shadowBlur = 0; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = Math.max(1.5, width * 0.35); draw(); g.stroke();
+  g.restore();
+}
+// what each prop becomes: texture, aspect (w/h), blending
+const GLOW = {
+  phone_projectile: {aspect: 1, add: true, tex: col => canvasTex('notif' + col, 256, 256, (g, w, h) => {
+    glow(g, 128, 128, 124, col, 0.75);
+    g.save(); g.shadowColor = col; g.shadowBlur = 18; g.fillStyle = 'rgba(255,255,255,.95)'; rrect(g, 54, 78, 148, 92, 22); g.fill();
+    g.beginPath(); g.moveTo(84, 166); g.lineTo(76, 196); g.lineTo(108, 168); g.closePath(); g.fill(); g.restore();
+    g.fillStyle = col; g.globalAlpha = 0.85; [100, 122, 144].forEach((y, i) => { rrect(g, 72, y - 6, i === 2 ? 70 : 112, 10, 5); g.fill(); }); g.globalAlpha = 1;
+    g.fillStyle = '#ff3b6b'; g.beginPath(); g.arc(196, 82, 17, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1', 196, 83);
+  })},
+  receipts_projectile: {aspect: 0.72, add: false, tex: col => canvasTex('receipt' + col, 184, 256, (g, w, h) => {
+    glow(g, 92, 128, 120, col, 0.55);
+    g.save(); g.shadowColor = 'rgba(255,255,255,.9)'; g.shadowBlur = 14; g.fillStyle = '#fffaf2';
+    g.beginPath(); g.moveTo(40, 30); g.lineTo(144, 30); g.lineTo(144, 214);
+    for(let x = 144; x > 40; x -= 13) g.lineTo(x - 6.5, 226), g.lineTo(x - 13, 214);
+    g.closePath(); g.fill(); g.restore();
+    g.fillStyle = '#2a172b'; g.globalAlpha = 0.75; for(let y = 56; y < 190; y += 18) { g.fillRect(54, y, y > 170 ? 40 : 60 + (y * 7) % 20, 5); g.fillRect(124 - 18, y, 18, 5); }
+    g.globalAlpha = 1; g.strokeStyle = '#ff3b6b'; g.lineWidth = 5; g.beginPath(); g.ellipse(112, 186, 26, 14, -0.2, 0, Math.PI * 2); g.stroke();
+  })},
+  love_bomb: {aspect: 1, add: true, tex: col => canvasTex('heart' + col, 256, 256, (g, w, h) => {
+    glow(g, 128, 132, 126, col, 0.9);
+    g.save(); g.shadowColor = col; g.shadowBlur = 26;
+    const gr = g.createLinearGradient(0, 60, 0, 210); gr.addColorStop(0, '#ffd1e3'); gr.addColorStop(0.5, col); gr.addColorStop(1, '#b0124a');
+    g.fillStyle = gr; heartPath(g, 128, 150, 92); g.fill(); g.restore();
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(96, 102, 16, 9, -0.6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; [[200, 58, 7], [52, 70, 5], [214, 186, 5]].forEach(([x, y, r]) => { glow(g, x, y, r * 4, '#ffffff', 0.9); });
+  })},
+  pattern_chain: {aspect: 0.2, add: false, tex: col => canvasTex('chain2' + col, 128, 640, (g, w, h) => {
+    // dark iron links with a red-hot edge, interlocking (face-on ring, then edge-on bar)
+    glow(g, 64, 320, 120, 'rgba(160,0,30,.55)', 0.9);
+    g.save(); g.lineCap = 'round';
+    for(let i = 0; i < 9; i++){
+      const y = 40 + i * 66, ring = i % 2 === 0;
+      g.beginPath();
+      if(ring) g.ellipse(64, y, 24, 40, 0, 0, Math.PI * 2);
+      else { g.moveTo(64, y - 44); g.lineTo(64, y + 44); }
+      g.shadowColor = col; g.shadowBlur = 16; g.strokeStyle = '#1a0008'; g.lineWidth = ring ? 12 : 14; g.stroke();
+      g.shadowBlur = 6; g.strokeStyle = col; g.lineWidth = ring ? 3.5 : 4; g.stroke();
+      if(ring){ g.shadowBlur = 0; g.strokeStyle = 'rgba(255,190,200,.7)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(64, y, 24, 40, 0, Math.PI * 1.1, Math.PI * 1.5); g.stroke(); }
+    }
+    g.restore();
+  })},
+  algorithm_halo: {aspect: 1, add: true, tex: col => canvasTex('halo' + col, 256, 256, (g, w, h) => {
+    neon(g, col, 6, () => { g.beginPath(); g.arc(128, 128, 96, 0, Math.PI * 2); });
+    neon(g, col, 3, () => { g.beginPath(); for(let a = 0; a < 24; a++){ const t = a / 24 * Math.PI * 2; g.moveTo(128 + Math.cos(t) * 104, 128 + Math.sin(t) * 104); g.lineTo(128 + Math.cos(t) * (a % 3 ? 112 : 122), 128 + Math.sin(t) * (a % 3 ? 112 : 122)); } });
+    g.fillStyle = col; g.font = 'bold 22px monospace'; g.textAlign = 'center'; g.globalAlpha = 0.8; g.fillText('01101', 128, 120); g.fillText('♥ 99+', 128, 146);
+  })},
+  boundary_flag: {aspect: 0.62, add: true, tex: col => canvasTex('flag' + col, 160, 256, (g, w, h) => {
+    glow(g, 60, 128, 110, col, 0.45);
+    neon(g, '#ffd27a', 5, () => { g.beginPath(); g.moveTo(40, 26); g.lineTo(40, 240); });
+    neon(g, col, 6, () => { g.beginPath(); g.moveTo(44, 34); g.quadraticCurveTo(90, 18, 132, 44); g.lineTo(112, 72); g.lineTo(134, 100); g.quadraticCurveTo(92, 82, 44, 100); g.closePath(); });
+  })},
+  boundary_barrier: {aspect: 1, add: true, tex: col => canvasTex('barrier' + col, 256, 256, (g, w, h) => {
+    glow(g, 128, 128, 126, col, 0.35);
+    const hex = (cx, cy, r) => { g.moveTo(cx + r, cy); for(let k = 1; k <= 6; k++) g.lineTo(cx + r * Math.cos(k * Math.PI / 3), cy + r * Math.sin(k * Math.PI / 3)); };
+    neon(g, col, 3, () => { g.beginPath(); for(let q = -3; q <= 3; q++) for(let r = -3; r <= 3; r++){ const x = 128 + 34 * 1.5 * q, y = 128 + 34 * Math.sqrt(3) * (r + q / 2); if(Math.hypot(x - 128, y - 128) < 100) hex(x, y, 30); } });
+    neon(g, col, 6, () => { g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); });
+  })}
+};
+function makeGlowProp(file, size, color){
+  const kind = GLOW[file];
+  if(!kind) return makeProp(file, size, color);
+  const col = '#' + new THREE.Color(color || DEFAULT_COLOR[file] || '#ffffff').getHexString();
+  const mat = new THREE.SpriteMaterial({map: kind.tex(col), transparent: true, depthWrite: false, depthTest: false, fog: false,
+    blending: kind.add ? THREE.AdditiveBlending : THREE.NormalBlending});
+  const sp = new THREE.Sprite(mat);
+  const h = size, w = size * kind.aspect;
+  sp.scale.set(w, h, 1); sp.renderOrder = 6;
+  const prop = new THREE.Group(); prop.add(sp);
+  sp.onBeforeRender = () => { mat.rotation = prop.rotation.z; };   // sprites ignore object rotation: spin the picture instead
+  prop.userData.mats = [mat]; prop.userData.sprite = sp; prop.userData.glow = true;
+  prop.userData.dims = new THREE.Vector3(w, h, 0.01);
+  return Promise.resolve(prop);
+}
+const DEFAULT_COLOR = {phone_projectile: '#59c8ff', receipts_projectile: '#9fe7ff', love_bomb: '#ff4f8b', pattern_chain: '#ff2a4a', algorithm_halo: '#b06bff', boundary_flag: '#ff7cc7', boundary_barrier: '#ff9ad5'};
+const propFor = (file, size, color) => MESH_PROPS ? makeProp(file, size, color) : makeGlowProp(file, size, color);
+
+// motion trail: a few fading copies of a glow prop that follow where it just was
+function addTrail(ctx, prop, n = 4){
+  const sp = prop.userData.sprite; if(!sp) return null;
+  const ghosts = [], hist = [];
+  for(let k = 0; k < n; k++){
+    const m = sp.material.clone(); m.opacity = 0;
+    const g = new THREE.Sprite(m); g.scale.copy(sp.scale).multiplyScalar(1 - (k + 1) * 0.12); g.renderOrder = 5; g.visible = false;
+    ctx.scene.add(g); ghosts.push(g);
+  }
+  return {
+    step(){
+      const p = new THREE.Vector3(); sp.getWorldPosition(p); hist.unshift(p); if(hist.length > n * 2 + 2) hist.pop();
+      const base = prop.userData.mats[0].opacity;
+      ghosts.forEach((g, k) => { const h = hist[(k + 1) * 2]; if(!h || !prop.visible){ g.visible = false; return; } g.visible = true; g.position.copy(h); g.material.opacity = base * (0.42 - k * 0.09); g.material.rotation = sp.material.rotation; g.scale.set(sp.scale.x * prop.scale.x * (1 - (k + 1) * 0.12), sp.scale.y * prop.scale.y * (1 - (k + 1) * 0.12), 1); });
+    },
+    kill(){ ghosts.forEach(g => { ctx.scene.remove(g); g.material.dispose(); }); }
+  };
+}
+
 const fade = (prop, a) => prop.userData.mats.forEach(m => m.opacity = a);
-const kill = (scene, prop) => { scene.remove(prop); prop.userData.mats.forEach(m => m.dispose()); };
+const kill = (scene, prop) => { scene.remove(prop); prop.userData.mats.forEach(m => m.dispose()); prop.userData.trail && prop.userData.trail.kill(); };
 const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 
 // where things are on a fighter (works for 2D cards and 3D models)
@@ -75,9 +203,10 @@ export function playMoveVisual(ctx, spec, side){
 function runProp(ctx, p, atk, def, dir, impact, recovery, impactColor){
   const n = p.count || 1;
   for(let i = 0; i < n; i++){
-    makeProp(p.file, p.size || 0.4, p.color).then(prop => {
+    propFor(p.file, p.size || 0.4, p.color).then(prop => {
       if(!ctx.alive()) return kill(ctx.scene, prop);
       ctx.scene.add(prop);
+      if(prop.userData.glow && ['throw', 'lob', 'wave', 'trap'].includes(p.mode || 'throw')) prop.userData.trail = addTrail(ctx, prop);
       const stagger = i * (p.mode === 'rise' ? 0.09 : 0.07);
       const m = p.mode || 'throw';
       let t = -stagger;
@@ -87,16 +216,22 @@ function runProp(ctx, p, atk, def, dir, impact, recovery, impactColor){
       if(m === 'plant'){ prop.position.copy(point(ctx, atk, 'ground')); prop.rotation.y = dir > 0 ? 0 : Math.PI; }
       if(m === 'wave') prop.rotation.y = dir * Math.PI / 2;
       if(m === 'trap'){ prop.position.copy(point(ctx, def, 'overhead')); }
-      if(m === 'rise'){ const s = point(ctx, def, 'chest'); prop.position.set(s.x + (i - (n - 1) / 2) * 0.32, -1.5, 0.15 + (i % 2) * 0.25); prop.rotation.z = (i - (n - 1) / 2) * 0.18; }
+      if(m === 'rise'){
+        // chains come up AROUND her (left/right, some behind), never straight over her face
+        const s = point(ctx, def, 'chest'), side = i % 2 ? 1 : -1, ring = Math.floor(i / 2);
+        prop.position.set(s.x + side * (0.34 + ring * 0.2), -1.5, (i % 3 === 0 ? -0.25 : 0.2));
+        prop.rotation.z = side * (0.12 + ring * 0.08);
+      }
       let landed = false;
       ctx.addFx(dt => {
         t += dt; if(t < 0) return true; prop.visible = true;
+        prop.userData.trail && prop.userData.trail.step();
         if(m === 'throw' || m === 'lob'){
           const dur = m === 'lob' ? Math.max(impact, 0.5) : Math.max(impact, 0.14);
           const k = Math.min(1, t / dur);
           prop.position.lerpVectors(from, to, k);
           prop.position.y += m === 'lob' ? Math.sin(k * Math.PI) * 0.75 : Math.sin(k * Math.PI) * 0.25;
-          prop.rotation.z += dt * (m === 'lob' ? 4 : 16) * dir; prop.rotation.x += dt * 5;
+          prop.rotation.z += dt * (m === 'lob' ? 4 : prop.userData.glow ? 3 : 16) * dir; if(!prop.userData.glow) prop.rotation.x += dt * 5;
           if(k >= 1 && !landed){ landed = true; ctx.burst(def.baseX, impactColor); if(m === 'lob') ctx.burst(def.baseX, 0xffffff); }
           if(landed){ const a = 1 - (t - dur) / 0.2; prop.scale.setScalar(1 + (t - dur) * 3); fade(prop, Math.max(0, a)); if(a <= 0){ kill(ctx.scene, prop); return false; } }
           return true;
@@ -137,13 +272,15 @@ function runProp(ctx, p, atk, def, dir, impact, recovery, impactColor){
         }
         if(m === 'rise'){
           // chains burst up out of the floor around the target, up to chest height
-          const k = ease(t / Math.max(impact, 0.3)), topY = point(ctx, def, 'chest').y * 0.85;
-          prop.position.y = -1.5 + k * (1.5 + topY);
-          prop.rotation.y += dt * 2;
+          const k = ease(t / Math.max(impact, 0.3)), topY = point(ctx, def, 'chest').y * 0.95;
+          const half = prop.userData.glow ? prop.userData.dims.y / 2 : 0;   // glow chains stop with their TOP at her chest
+          prop.position.y = -1.5 + k * (1.5 + topY - half);
+          if(!prop.userData.glow) prop.rotation.y += dt * 2;
           if(k >= 1 && !landed){ landed = true; if(i === 0) ctx.burst(def.baseX, impactColor); }
           const out = t > recovery ? (t - recovery) / 0.35 : 0;
           if(out > 0) prop.position.y -= out * 1.2;
-          fade(prop, 1 - out);
+          const flicker = prop.userData.glow ? Math.min(1, t / 0.12) * (0.85 + 0.15 * Math.sin(t * 30)) : 1;   // a little electric flicker
+          fade(prop, Math.max(0, 1 - out) * flicker);
           if(out >= 1){ kill(ctx.scene, prop); return false; }
           return true;
         }
@@ -176,7 +313,7 @@ function sweepArc(ctx, atk, dir, color, impact){
 export function attachAmbient(ctx, f, spec){
   const n = spec.ring || 1;
   for(let i = 0; i < n; i++){
-    makeProp(spec.file, spec.size, spec.color).then(prop => {
+    propFor(spec.file, spec.size, spec.color).then(prop => {
       if(!ctx.alive() || !f.model || f.modelOff) return kill(ctx.scene, prop);
       ctx.scene.add(prop);
       let t = 0;

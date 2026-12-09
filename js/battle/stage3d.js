@@ -642,6 +642,16 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       setTimeout(()=>{ cam.orbitTarget = 0; cam.zoomTarget = 0; cam.focusTarget = 0; }, 1150);
     },
     hit(side){ const f = fighters[side]; f.flash = 1; f.knock = 1; cam.shake = 0.15; burst(f.baseX, 0xffffff); f.model && f.model.play('hit'); },
+    // where a fighter is on screen (page px): frac 0 = feet, 0.55 = chest, 1 = top of the head
+    screenPoint(side, frac = 0.55){
+      const f = fighters[side]; if(!f) return null;
+      const H = f.model && !f.modelOff ? f.model.heightUnits * (f.model.sizeK || 1) : (f.card.userData.h || f.heightM * UNITS) * (f.sizeK ?? 1);
+      const v = new THREE.Vector3(); f.group.getWorldPosition(v);
+      v.y = (f.feet || 0) * (f.sizeK ?? 1) + H * frac; v.z += 0.25;
+      v.project(camera);
+      const r = canvas.getBoundingClientRect();
+      return {x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height};
+    },
     closeUp, expression(side, name){ const f = fighters[side]; return !!(f.model && f.model.setExpression(name)); },
     hasModel(side){ const f = fighters[side]; return !!(f.model && !f.modelOff); },
     token: stageToken, fighters,
@@ -673,6 +683,7 @@ export const stage3d = {
   special: (side, moveName) => S && S.special(side, moveName),
   guard: (side, moveName) => S && S.guard(side, moveName),
   hit: side => S && S.hit(side),
+  screenPoint: (side, frac) => S ? S.screenPoint(side, frac) : null,
   closeUp: (side, seconds) => S && S.closeUp(side, seconds),
   expression: (side, name) => !!(S && S.expression(side, name)),
   hasModel: side => !!(S && S.hasModel(side)),
