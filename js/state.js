@@ -57,6 +57,19 @@ export const state = {
   stamina: 50
 };
 
+// A clean campaign, captured before anything changes it. New Game restores exactly this.
+// Permanent things live elsewhere and are NOT reset: the profile (Versus/Arcade unlocks,
+// achievements, finished-the-game) and the Date Fit Studio photo gallery.
+const CAMPAIGN_DEFAULTS = JSON.stringify({...state, defeated: []});
+export function resetCampaign(){
+  const lang = state.lang;
+  const fresh = JSON.parse(CAMPAIGN_DEFAULTS);
+  for(const k of Object.keys(state)) if(!(k in fresh)) delete state[k];   // LoveLoop, prep, battle, checkpoints…
+  Object.assign(state, fresh);
+  state.defeated = new Set();
+  state.lang = lang;
+}
+
 export function serializeState(){
   return {...state, prologueResolved: !isDayZeroSleepLocked(), defeated:[...state.defeated]};
 }
@@ -66,15 +79,13 @@ export function serializeState(){
 // Periods: Sunrise 5:30-6:59, Day 7:00-17:59, Sunset 18:00-19:59, Night 20:00-5:29
 // Map: Sunrise→afternoon bg, Day→day bg, Sunset→afternoon bg, Night→night bg
 
-// Advance the game clock by N minutes. During the mandatory Day 0 prologue,
-// midnight wraps the clock without advancing to Day 1. Day 1 begins only after
-// the 2 A.M. Summoner has been resolved and Amy sleeps.
+// Advance the game clock by N minutes. Midnight wraps the clock but never starts the
+// next day: a day ends only when Amy sleeps (sleepUntilMorning). Otherwise staying out,
+// shopping or eating past midnight let players skip LoveLoop's one-date-a-day rule, and
+// the real-time passive clock could roll the day while the game sat idle.
 export function advanceGameMinutes(minutes) {
   state.clockMinutes += minutes;
-  while (state.clockMinutes >= 1440) {
-    state.clockMinutes -= 1440;
-    if (!isDayZeroSleepLocked()) state.day += 1;
-  }
+  while (state.clockMinutes >= 1440) state.clockMinutes -= 1440;
   // Update derived state.time string for backward compat
   state.time = getClockPeriod();
 }
@@ -122,6 +133,16 @@ export function sleepUntilMorning() {
   state.delusion = Math.max(0, (state.delusion || 0) - 50);
   state.time = getClockPeriod();
   return true;
+}
+
+// Andrew's identity: ONE reveal state for every place his name shows (dialogue, Park menu,
+// Studio, gallery captions, menus). First park visit: Handsome Park Stranger. Second: Amy
+// recognizes him but has no name. He becomes Andrew at his own introduction line.
+export function andrewRevealed(){ return !!state.andrewNameKnown; }
+export function andrewName(){
+  const ja = state.lang === 'ja';
+  if(state.andrewNameKnown) return ja ? 'アンドリュー' : 'Andrew';
+  return (state.andrewEncounterStage || 0) >= 1 ? (ja ? '公園で会った彼' : 'The Guy from the Park') : (ja ? '公園のイケメン' : 'Handsome Park Stranger');
 }
 
 // Once the mandatory Summoner is actually defeated, close Day 0 immediately.

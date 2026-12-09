@@ -398,26 +398,64 @@ export function showPush(text){
 }
 function currentBack(){ return state.screen === 'apartment' ? routes.showApartment : routes.showMap; }
 
-// Bedtime: LoveLoop won't let you sleep without a date if one was possible.
-// Returns true if sleep is allowed.
-export function sleepGate(onOpen, onSleepAnyway){
+// ---------- The daily rule ----------
+// From Day 1 (after the prologue) until LoveLoop gets deleted (Evan beaten), Amy can't close a
+// day until she has actually gone on at least one date today. Going counts, whatever happens
+// there (setting a boundary and leaving included); a match alone doesn't. The only bypass is
+// the LOVELOOP GOLD promo code (the designated cheat). After Evan, the app is on its way out
+// and the story (The Algorithm, The Pattern, post-game) no longer depends on dating.
+export function dateRuleActive(){ return !isDayZeroSleepLocked() && !state.defeated.has(LAST) && !ll().gold; }
+export function dateRuleMet(){ return !dateRuleActive() || datedToday(); }
+// someone Amy could go out with right now, without matching anyone new
+function eligibleDates(){ return pendingMatches().filter(id => id !== LAST).length > 0 || evanDateToday(); }
+// No one to date yet: make sure Discover can still produce a match today.
+function keepDiscoverOpen(){
   const s = ll();
-  if(s.gold || datedToday() || !dateStillPossible()) return true;
-  const sheetHost = document.getElementById('screenLayer');
-  const m = pendingMatches();
-  const ov = document.createElement('div'); ov.className = 'll-bedtime';
-  ov.innerHTML = `<div class="ll-bed-card"><div class="ll-push-icon big">♥</div><small>LOVELOOP</small>
-    <h3>${tx('Going to bed already? 🥺','もう寝ちゃうの？🥺')}</h3>
-    <p>${m.length
-      ? tx(`You haven’t gone on a single date today. ${esc(nameOf(m[0]))} is literally waiting for you.`,`今日はまだ一度もデートしてないよ。${esc(nameOf(m[0]))}が本当に待ってる。`)
-      : tx('You haven’t gone on a single date today. Love doesn’t find you in bed. (Well. Not like that.)','今日はまだ一度もデートしてないよ。恋はベッドの中では見つからない。（まあ、そういう意味じゃなくて。）')}</p>
-    <button class="ll-go" id="llBedOpen">♥ ${tx('Open LoveLoop','LoveLoopを開く')}</button>
-    ${onSleepAnyway ? `<button class="ll-ghost ll-sleep-anyway" id="llBedSleep">😴 ${tx('Sleep anyway','それでも寝る')}<small>${tx('No date today. The story waits; Amy rests.','今日はデートなし。物語は待ってくれる。エイミーは休む。')}</small></button>` : ''}
-    <button class="ll-ghost" id="llBedBack">${tx('Not yet','まだ起きてる')}</button></div>`;
-  sheetHost.append(ov);
+  if(deck().length === 0 && s.passed.length) s.passed = [];                     // people she passed on come back around
+  if(deck().length > 0 && likesLeft() <= 0) s.likes = Math.max(0, DAILY_LIKES - 1); // and one more like, on the house
+}
+
+const NAGS = [
+  {t: ['No date today? 🥺', '今日はデートなし？🥺'],
+   wait: (n) => [`You haven’t gone on a single date today. ${n} is literally waiting for you.`, `今日はまだ一度もデートしてないよ。${n}が本当に待ってる。`],
+   none: ['You haven’t gone on a single date today. Love doesn’t find you in bed. (Well. Not like that.)', '今日はまだ一度もデートしてないよ。恋はベッドの中では見つからない。（まあ、そういう意味じゃなくて。）']},
+  {t: ['Are you sure? 👀', '本当にいいの？👀'],
+   wait: (n) => [`LoveLoop has detected a bedtime with zero dates in it. Concerning. ${n} already picked out an outfit.`, `LoveLoopは「デートゼロの就寝」を検知しました。心配です。${n}はもう服まで選んでるのに。`],
+   none: ['LoveLoop has detected a bedtime with zero dates in it. Concerning. Your future situationship is out there, swiping.', 'LoveLoopは「デートゼロの就寝」を検知しました。心配です。未来の曖昧な関係の相手は、今もスワイプしてる。']},
+  {t: ['Why don’t you want to go on a date?', 'なんでデートしたくないの？'],
+   wait: (n) => [`Is it us? Is it ${n}? Is it the red flags? You can tell us. (We will keep asking.)`, `私たちのせい？${n}のせい？レッドフラッグのせい？話してくれていいよ。（聞き続けるけど。）`],
+   none: ['Is it us? Is it the red flags? You can tell us. (We will keep asking.)', '私たちのせい？レッドフラッグのせい？話してくれていいよ。（聞き続けるけど。）']},
+  {t: ['We’re just worried about you.', 'ただ心配なだけ。'],
+   wait: (n) => [`Other users went on 2.4 dates today. ${n} has refreshed your profile 11 times. Just saying.`, `他のユーザーは今日平均2.4回デートしました。${n}はあなたのプロフィールを11回更新してます。念のため。`],
+   none: ['Other users went on 2.4 dates today. Just saying. No pressure. (Some pressure.)', '他のユーザーは今日平均2.4回デートしました。念のため。プレッシャーはないよ。（ちょっとある。）']}
+];
+
+// Bedtime check. Returns true if Amy may sleep; otherwise shows LoveLoop's nag (escalating
+// each time she tries tonight) with Open LoveLoop or back to the evening — no "sleep anyway".
+export function sleepGate(onOpen){
+  if(dateRuleMet()) return true;
+  const s = ll();
+  if(!s.nag || s.nag.day !== state.day) s.nag = {day: state.day, n: 0};
+  const k = Math.min(s.nag.n, NAGS.length - 1);
+  s.nag.n++; autosave();                                           // the count survives a reload
+  const hasDate = eligibleDates();
+  if(!hasDate) keepDiscoverOpen();
+  const m = pendingMatches().filter(id => id !== LAST);
+  const who = m.length ? nameOf(m[0]) : (evanDateToday() ? nameOf(LAST) : '');
+  const nag = NAGS[k];
+  const body = hasDate ? nag.wait(esc(who)) : nag.none;
+  const ov = document.createElement('div'); ov.className = 'll-bedtime' + (k >= 2 ? ' nosy' : '');
+  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', tx(nag.t[0], nag.t[1]));
+  ov.innerHTML = `<div class="ll-bed-card"><div class="ll-push-icon big">♥</div><small>LOVELOOP${s.nag.n > 1 ? ` · ${tx(`attempt ${s.nag.n}`, `${s.nag.n}回目`)}` : ''}</small>
+    <h3>${tx(nag.t[0], nag.t[1])}</h3>
+    <p>${tx(body[0], body[1])}</p>
+    <p class="ll-bed-rule">${tx('LoveLoop won’t let you end the day without going on at least one date.', 'LoveLoopは、1回もデートしないまま一日を終わらせてくれない。')}</p>
+    <button class="ll-go" id="llBedOpen">♥ ${hasDate ? tx('Open LoveLoop — see today’s dates', 'LoveLoopを開く — 今日のデート') : tx('Open LoveLoop — find a match', 'LoveLoopを開く — マッチを探す')}</button>
+    <button class="ll-ghost" id="llBedBack">${tx('Not yet — back to my evening', 'まだ — 夜に戻る')}</button></div>`;
+  document.getElementById('screenLayer').append(ov);
   ov.querySelector('#llBedBack').onclick = () => ov.remove();
-  const sa = ov.querySelector('#llBedSleep'); if(sa) sa.onclick = () => { ov.remove(); onSleepAnyway(); };   // a boundary, not a fake choice
-  ov.querySelector('#llBedOpen').onclick = () => { ov.remove(); (onOpen || (() => openLoveLoop({tab: m.length ? 'matches' : 'discover'})))(); };
+  ov.querySelector('#llBedOpen').onclick = () => { ov.remove(); (onOpen || (() => openLoveLoop({tab: hasDate ? 'matches' : 'discover'})))(); };
+  setTimeout(() => ov.querySelector('#llBedOpen')?.focus({preventScroll: true}), 60);
   try{ AudioManager.playSfx('notification'); }catch(e){}
   return false;
 }

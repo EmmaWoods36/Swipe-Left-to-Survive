@@ -1,4 +1,4 @@
-import {state} from './state.js';
+import {state, andrewName} from './state.js';
 import {t} from './localization.js';
 import {imageWithFallback,Asset} from './assets.js';
 import {RED_FLAGS} from '../data/redFlags.js';
@@ -39,7 +39,7 @@ function isBoss(characterId){
 // Get speaker display name
 function speakerName(characterId){
   if(!characterId) return '';
-  if(characterId === 'andrew' && !state.andrewNameKnown) return '???';
+  if(characterId === 'andrew') return andrewName();
   if(characterId === 'amy') return 'Amy';
   if(characterId === 'goddess_amy') return 'Goddess Amy';
   if(characterId === 'algorithm') return state.lang === 'ja' ? 'アルゴリズム' : 'The Algorithm';
@@ -202,7 +202,7 @@ function lineText(line){
 }
 function lineSpeaker(line){
   if(!line) return '';
-  if(line.character === 'andrew') return state.andrewNameKnown ? (state.lang==='ja'?'アンドリュー':'Andrew') : '???';
+  if(line.character === 'andrew') return andrewName();
   if(['james','xavier','christy'].includes(line.character)) return speakerName(line.character);
   if(typeof line.speaker === 'string') return line.speaker;
   return (line.speaker && (line.speaker[state.lang] || line.speaker.en)) || '';

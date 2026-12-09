@@ -12,7 +12,7 @@ export function applyCheat(code){
   if(normalized === 'LOVELOOP GOLD'){
     if(!state.ll) state.ll = {day: state.day, likes: 0, passed: [], matches: [], datedDay: -1};
     state.ll.gold = true;
-    return {ok:true, message:'LoveLoop Gold unlocked: unlimited likes, and LoveLoop stops guilt-tripping you at bedtime.', ja:'LoveLoop Gold解放：いいね無制限。寝る前の罪悪感攻撃もなし。'};
+    return {ok:true, message:'LoveLoop Gold unlocked (cheat): unlimited likes, and you can end the day without going on a date.', ja:'LoveLoop Gold解放（チート）：いいね無制限。デートしなくても一日を終われる。'};
   }
   if(normalized === 'DO NOT DISTURB'){
     if(!state.ll) state.ll = {day: state.day, likes: 0, passed: [], matches: [], datedDay: -1};

@@ -6,7 +6,7 @@
 //   canon height. Photos save to a gallery and can be downloaded.
 // If WebGL isn't available, the original polaroid studio is used.
 import * as THREE from '../vendor/three.module.min.js';
-import {state, autosave} from '../state.js';
+import {state, autosave, andrewName, andrewRevealed} from '../state.js';
 import {tx} from '../localization.js';
 import {clearStage, button, renderHud} from '../screens.js';
 import {setBackground, imageWithFallback, Asset} from '../assets.js';
@@ -21,8 +21,12 @@ import {garmentPlacement} from '../closet/paperDoll.js';
 import {outfitItems, initializeWardrobe} from '../closet/outfit.js';
 
 const COMPANION_NAMES = {malik:['Malik','マリク'],min:['Min','ミン'],jade:['Jade','ジェイド'],chloe:['Chloe','クロエ'],mia:['Mia','ミア'],xavier:['Xavier','ザビエル'],james:['James','ジェームズ'],andrew:['Andrew','アンドリュー'],christy:['Christy','クリスティ']};
-const companionName = c => COMPANION_NAMES[c] ? tx(COMPANION_NAMES[c][0], COMPANION_NAMES[c][1]) : c;
-const COMPANIONS = ['solo', 'malik', 'min', 'jade', 'chloe', 'mia', 'xavier', 'james', 'andrew', 'christy'];
+// Andrew's name follows the one reveal state (stranger -> the guy from the park -> Andrew)
+const companionName = c => c === 'andrew' ? andrewName() : COMPANION_NAMES[c] ? tx(COMPANION_NAMES[c][0], COMPANION_NAMES[c][1]) : c;
+const ALL_COMPANIONS = ['solo', 'malik', 'min', 'jade', 'chloe', 'mia', 'xavier', 'james', 'andrew', 'christy'];
+// Andrew can't be a photo companion until Amy actually knows him
+const companions = () => ALL_COMPANIONS.filter(c => c !== 'andrew' || andrewRevealed());
+const captionFor = (companion, placeKey) => { const pl = PLACES.find(p => p[0] === placeKey); return `${companion === 'solo' || !companion ? 'Amy' : 'Amy + ' + companionName(companion)}${pl ? ' · ' + L(pl[1], pl[2]) : ''}`; };
 const PLACES = [
   ['apartment', 'Apartment', '部屋'], ['beach', 'Beach', 'ビーチ'], ['park', 'Park', '公園'],
   ['beachsideCafe', 'Café', 'カフェ'], ['restaurant', 'Restaurant', 'レストラン'], ['bar', 'Bar', 'バー'],
@@ -135,7 +139,7 @@ function buildTabs(t){
     o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { opts.time = b.dataset.k; setPlace(); buildTabs('place'); });
     o.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { opts.place = b.dataset.p; setPlace(); buildTabs('place'); });
   }else if(t === 'who'){
-    o.innerHTML = `<div class="chips">${COMPANIONS.map(c => `<button class="chip ${c === opts.companion ? 'on' : ''}" data-c="${c}">${c === 'solo' ? L('Just Amy','エイミーだけ') : companionName(c)}</button>`).join('')}</div>`;
+    o.innerHTML = `<div class="chips">${companions().map(c => `<button class="chip ${c === opts.companion ? 'on' : ''}" data-c="${c}">${c === 'solo' ? L('Just Amy','エイミーだけ') : companionName(c)}</button>`).join('')}</div>`;
     o.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { opts.companion = b.dataset.c; setCompanion(); buildTabs('who'); });
   }else if(t === 'amy'){
     const has3d = !!studioModelFor('amy');
@@ -339,7 +343,7 @@ function snap(){
   g.fillText(`${L('Day','Day')} ${state.day} · ♥ LoveLoop-free zone`, PW / 2, IH + 132);
   const data = c.toDataURL('image/jpeg', 0.84);
   const caption = `${opts.companion === 'solo' ? 'Amy' : 'Amy + ' + companionName(opts.companion)} · ${L(place[1], place[2])}`;
-  savePhoto({img: data, caption, day: state.day, date: Date.now()});
+  savePhoto({img: data, caption, companion: opts.companion, place: opts.place, day: state.day, date: Date.now()});
   state.gallery.push({companion: opts.companion, place: opts.place, fit: outfitItems(state.outfit).map(x => x.name).join(', '), date: Date.now()});
   autosave();
   showPolaroid(data, caption);
@@ -350,6 +354,15 @@ function savePhoto(p){
   while(list.length){ try{ localStorage.setItem(PHOTO_KEY, JSON.stringify(list)); return true; }catch(e){ list = list.slice(0, -1); } }
   return false;
 }
+// Captions are worked out when shown: photos store who's in them, so names follow the
+// current language and Andrew's reveal state. (Older photos only stored the text.)
+function photoCaption(p){
+  if(p.companion) return captionFor(p.companion, p.place);
+  let c = p.caption || L('Photo','写真');
+  if(!andrewRevealed()) c = c.replace(/Andrew|アンドリュー/g, andrewName());
+  return c;
+}
+
 function showPolaroid(data, caption){
   const ov = document.createElement('div'); ov.className = 'studio-ov';
   ov.innerHTML = `<div class="studio-pol"><img src="${data}" alt=""><div class="studio-pol-btns">
@@ -363,10 +376,10 @@ function showPolaroid(data, caption){
 function showGallery(){
   const list = photos();
   const ov = document.createElement('div'); ov.className = 'studio-ov';
-  ov.innerHTML = `<div class="studio-gal"><h3>🖼 ${L('Gallery','ギャラリー')}</h3>${list.length ? `<div class="studio-grid">${list.map((p, i) => { const cap = esc(p.caption || L('Photo','写真')); const when = p.day != null ? `${L('Day','Day')} ${p.day}` : ''; return `<button data-i="${i}" aria-label="${cap}${when ? ' · ' + when : ''}"><img src="${p.img}" alt=""><span class="studio-cap">${cap}${when ? `<small>${when}</small>` : ''}</span></button>`; }).join('')}</div>` : `<p class="studio-note">${L('No photos yet. Strike a pose!','まだ写真がありません。ポーズを決めよう！')}</p>`}<button class="btn" id="stGalClose">${L('Close','閉じる')}</button></div>`;
+  ov.innerHTML = `<div class="studio-gal"><h3>🖼 ${L('Gallery','ギャラリー')}</h3>${list.length ? `<div class="studio-grid">${list.map((p, i) => { const cap = esc(photoCaption(p)); const when = p.day != null ? `${L('Day','Day')} ${p.day}` : ''; return `<button data-i="${i}" aria-label="${cap}${when ? ' · ' + when : ''}"><img src="${p.img}" alt=""><span class="studio-cap">${cap}${when ? `<small>${when}</small>` : ''}</span></button>`; }).join('')}</div>` : `<p class="studio-note">${L('No photos yet. Strike a pose!','まだ写真がありません。ポーズを決めよう！')}</p>`}<button class="btn" id="stGalClose">${L('Close','閉じる')}</button></div>`;
   document.querySelector('.studio').append(ov);
   ov.querySelector('#stGalClose').onclick = () => ov.remove();
-  ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ov.remove(); showPolaroid(list[+b.dataset.i].img, list[+b.dataset.i].caption); });
+  ov.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ov.remove(); showPolaroid(list[+b.dataset.i].img, photoCaption(list[+b.dataset.i])); });
 }
 
 // ---------- original polaroid studio (no WebGL) ----------
@@ -374,7 +387,7 @@ function showClassicStudio(){
   const layer = document.getElementById('screenLayer');
   layer.innerHTML = `<div class="center-screen"><section class="panel"><h2>${L('Date Fit Studio','デートコーデスタジオ')}</h2><p class="subtitle">${L('Choose who’s in the photo.','誰と撮るか選んでね。')}</p><div id="photoChoices" class="choice-grid"></div><div id="photoStage" style="margin-top:16px"></div><div id="photoActions" class="choice-grid"></div></section></div>`;
   const choices = document.getElementById('photoChoices');
-  COMPANIONS.forEach(c => choices.append(button(c === 'solo' ? L('Solo Amy','エイミーだけ') : companionName(c), () => classicPhoto(c), 'primary')));
+  companions().forEach(c => choices.append(button(c === 'solo' ? L('Solo Amy','エイミーだけ') : companionName(c), () => classicPhoto(c), 'primary')));
   const actions = document.getElementById('photoActions');
   actions.append(button(L('Back to Closet','クローゼットへ戻る'), routes.showCloset || (() => {})));
   actions.append(button(L('Back to Map','マップへ戻る'), routes.showMap || (() => {})));

@@ -1,5 +1,5 @@
 import {eat, quietTime, prepChips, foodTag} from './prep.js';
-import {state,hasSaveData,autosave,advanceGameMinutes,TIME_COSTS,sleepUntilMorning,isDayZeroSleepLocked,getClockPeriod,formatClockTime,getClockHour,getDaypartFromClock,startPassiveClock,stopPassiveClock} from './state.js';
+import {state,hasSaveData,deleteSave,resetCampaign,autosave,advanceGameMinutes,TIME_COSTS,sleepUntilMorning,isDayZeroSleepLocked,getClockPeriod,formatClockTime,getClockHour,getDaypartFromClock,startPassiveClock,stopPassiveClock} from './state.js';
 import {motionReduced, setMotionReduced} from './settings.js';
 import {t,tx,toggleLanguage} from './localization.js';
 import {setBackground} from './assets.js';
@@ -110,7 +110,9 @@ export function button(label, onClick, classes=''){
 let redraw = null;
 export function redrawCityScreen(){ if(redraw){ redraw(); return true; } return false; }
 
+let titleRoutes = {};
 export function showTitle({startGame, showMap, showCloset, showPhoto, continueGame}={}){
+  titleRoutes = {startGame, showMap, showCloset, showPhoto, continueGame};
   state.screen = 'title';
   clearStage();
   // Use clock-derived background — matches the time the game starts at
@@ -131,7 +133,10 @@ export function showTitle({startGame, showMap, showCloset, showPhoto, continueGa
   if(hasSaveData() && continueGame){
     g.append(button(tx('Continue','続きから'), continueGame, 'primary'));
   }
-  g.append(button(t('start'), startGame, hasSaveData() ? '' : 'primary'));
+  // With a save, starting over is its own explicit choice (with a confirmation), never a
+  // half-reset that keeps the old run's HP, money and matches.
+  if(hasSaveData()) g.append(button(tx('New Game','はじめから'), () => confirmNewGame(startGame)));
+  else g.append(button(t('start'), startGame, 'primary'));
   g.append(button(t('map'), showMap));
   g.append(button(t('closet'), showCloset));
   g.append(button(t('dateFit'), showPhoto));
@@ -142,6 +147,14 @@ export function showTitle({startGame, showMap, showCloset, showPhoto, continueGa
     if(document.getElementById('titleButtons') === g) g.append(vb);
   });
   renderHud();
+}
+
+function confirmNewGame(startGame){
+  showMessage(tx('Start a new game?','はじめからにする？'),
+    tx('This erases your current campaign: day, HP, money, stats, matches, story progress and the clothes you bought.\nKept: your photo gallery, Versus/Arcade unlocks and achievements.',
+       '現在のキャンペーンを消去します：日付、HP、お金、ステータス、マッチ、ストーリーの進行、買った服。\n残るもの：写真ギャラリー、バーサス／アーケードの解放、実績。'),
+    [{label:tx('Yes, start over','はい、はじめから'), className:'danger', onClick:() => { resetCampaign(); deleteSave(); startGame(); }},
+     {label:tx('Keep my game','やめておく'), className:'primary', onClick:() => showTitle(titleRoutes)}]);
 }
 
 export function showMap(options={}){
@@ -327,9 +340,9 @@ export function showApartmentMenu({goBattle, showCloset, showPhoto}={}){
     if(state.defeated.has('algorithm') && !state.defeated.has('pattern') && worldRoutes.startBattle){
       return worldRoutes.startBattle('pattern');
     }
-    // LoveLoop won't let you sleep without a date if one was possible (LoveLoop Gold skips this).
+    // LoveLoop won't let Amy end the day without at least one date (only the LOVELOOP GOLD code skips it)
     import('./loveloop/loveLoopApp.js').then(({sleepGate}) => {
-      if(!sleepGate(null, doSleep)) return;   // the nag pops up; "Sleep anyway" is a real option
+      if(!sleepGate()) return;
       doSleep();
     });
   }, 'primary'));
@@ -556,9 +569,9 @@ function showParkMenu({goBattle, showCloset, showPhoto}={}){
   g.append(button(tx('Talk to Friends','友達と話す'), () => visitSafeArea('park', () => showParkMenu({goBattle, showCloset, showPhoto}), {friendsOnly:true})));
   // Andrew / Cute Stranger encounter
   const stage = state.andrewEncounterStage || 0;
-  const andrewLabel = state.andrewNameKnown
-    ? tx('Talk to Andrew','アンドリューと話す')
-    : tx('Notice the Cute Stranger','可愛い見知らぬ人に気づく');
+  const andrewLabel = state.andrewNameKnown ? tx('Talk to Andrew','アンドリューと話す')
+    : stage >= 1 ? tx('Say hi to the guy from the park','公園で会った彼に声をかける')
+    : tx('Notice the Handsome Park Stranger','公園のイケメンに気づく');
   if(parkVisit?.andrewAvailable && !parkVisit.completed) g.append(button(andrewLabel, () => visitAndrewEncounter(() => showParkMenu({goBattle, showCloset, showPhoto}))));
   // Back to Map
   g.append(button(tx('Return to Map','マップへ戻る'), () => showMap({goBattle, showCloset, showPhoto})));
@@ -577,6 +590,15 @@ function visitAndrewEncounter(onReturn){
     playScene(lines, {normalNpc:true, skippable:true,onComplete:()=>{
       state.andrewEncounterStage = nextStage;
       if(parkVisit) parkVisit.completed = true;
+      autosave();
+      // Andrew is a green flag: once Amy knows him and has beaten The Pattern, he asks her out
+      // (the same invitation the other green flags give; this path used to skip it)
+      if(state.andrewNameKnown && state.unlocked?.postPattern){
+        return showMessage(tx('Andrew wants to hang out','アンドリューが一緒に過ごしたいって'),
+          tx('Andrew challenges Amy to a friendly “battle.” Nobody is getting hurt. It’s mostly an excuse to ask her out.','アンドリューがエイミーに友好的な「バトル」を挑む。誰も傷つかない。ほぼデートに誘う口実。'),
+          [{label:tx('Let’s do it','やろう'), className:'primary', onClick:()=>import('./battle/battleEngine.js').then(m=>m.startGreenFlagBattle('andrew'))},
+           {label:tx('Maybe another time','また今度'), onClick:onReturn}]);
+      }
       onReturn?.();
     }});
   } else {

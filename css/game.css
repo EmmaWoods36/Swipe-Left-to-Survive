@@ -1049,3 +1049,13 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 .achievement-toast b{display:block;font-size:1.05rem;margin:2px 0}
 .achievement-toast span{display:block;font-size:.85rem;color:#ead7ee}
 .achievement-toast i{display:block;font-size:.82rem;color:#ffb3e1;margin-top:3px}
+/* LoveLoop's bedtime nag: the rule spelled out; it gets pushier the more you try */
+.ll-bedtime .ll-bed-rule{font-size:.82rem;opacity:.85;margin:.2rem 0 .8rem}
+.ll-bedtime.nosy .ll-bed-card{animation:llNosy .5s ease 1}
+@keyframes llNosy{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.ll-bedtime.nosy .ll-bed-card{animation:none}}
+/* The Pattern: Amy's transformation progress */
+.transform-meter{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-top:6px;font-size:.78rem;color:#ffe9a8}
+.transform-meter div{height:8px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
+.transform-meter i{display:block;height:100%;background:linear-gradient(90deg,#ffd27a,#ff8fd0,#b98bff);box-shadow:0 0 10px #ffd27a;transition:width .5s ease}
+.transform-meter b{font-variant-numeric:tabular-nums}
