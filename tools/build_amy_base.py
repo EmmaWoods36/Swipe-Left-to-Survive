@@ -27,6 +27,22 @@ mesh.name = 'Amy_Body'; mesh.data.name = 'Amy_Body'
 for p in mesh.data.polygons: p.use_smooth = True
 mat = mesh.data.materials[0]; mat.name = 'Amy_Skin'
 
+# Tripo left a couple of vertices (by her left eye) with no skin weights; unweighted vertices
+# collapse toward the origin when she moves (a thin line shooting off her head in Defeat).
+# Give each the weights of its nearest weighted neighbor.
+from mathutils import kdtree
+weighted = [v for v in mesh.data.vertices if any(g.weight > 0.001 for g in v.groups)]
+kd = kdtree.KDTree(len(weighted))
+for i, v in enumerate(weighted): kd.insert(v.co, i)
+kd.balance()
+fixed = 0
+for v in mesh.data.vertices:
+    if any(g.weight > 0.001 for g in v.groups): continue
+    src = weighted[kd.find(v.co)[1]]
+    for g in src.groups: mesh.vertex_groups[g.group].add([v.index], g.weight, 'REPLACE')
+    fixed += 1
+print('unweighted vertices fixed:', fixed)
+
 # web-sized textures (JPEG keeps the GLB small; the 4K sources stay in the repo)
 for img in bpy.data.images:
     if img.size[0] == 0: _ = img.pixels[0]   # force-load so the size is known

@@ -68,7 +68,8 @@ docs/handoff/3d/                             the handoff, roster CSV and manifes
 - Game file: `assets/3d/characters/amy/amy_base_v1.glb`, built with
   `python3 tools/build_amy_base.py assets/3d/characters/amy/source/amy_base_tripo.fbx assets/3d/characters/amy/amy_base_v1.glb`
   (`pip install bpy` gives headless Blender). Adds the clip set (Idle, Punch, Kick, Special, Guard, Hit, Victory, Defeat,
-  Transform), 2K textures, and moves `HeadTop_End` onto her scalp so height = soles to skull.
+  Transform), 2K textures, moves `HeadTop_End` onto her scalp so height = soles to skull, and gives the 2 unweighted
+  eye vertices in the Tripo export their neighbor's weights (they streaked off her head when she moved).
 - Used by the Photo Studio (`STUDIO_DRAFTS.amy = 'amy_base_v1'`). Battle Amy stays 2D until `amy` is approved; preview a
   fight with `?model=amy:amy_base_v1`. The older draft (`amy_draft_v1`) is still registered.
 
@@ -77,7 +78,9 @@ docs/handoff/3d/                             the handoff, roster CSV and manifes
   The garment has to be fitted on her rest pose first (import the source FBX + the garment into Blender, line it up, export
   the garment alone). The script copies her skin weights onto it (or pins it to one bone) and exports it on her skeleton.
 - Register it in `data/closet3d.js` under the closet item's id. Studio and battle put it on automatically.
-- Built so far: `amy_hair_001` Curly Afro (`make_closet_part.py afro`). If her current hairstyle has no 3D piece, she keeps
+- Shrink every piece for phones: `npx gltfpack -i out.glb -o out.glb -cc -kn -vtf` (meshopt; the loader decodes it).
+- Built so far: `amy_hair_001` Curly Afro (`make_closet_part.py afro`: round shell + ~900 curl clumps + tileable coil
+  texture/normal map from `tools/curl_texture.py`, 1.4 MB packed). If her current hairstyle has no 3D piece, she keeps
   the afro rather than going bald; the Studio says so.
 
 ## Not done yet

@@ -12,9 +12,12 @@
 #       --bone Head: rigid piece that follows one bone (hats, earrings, glasses, hair).
 #       --push: nudge the garment outward by this many meters so skin can't poke through.
 #
+# Then shrink it for phones (meshopt; the game's loader decodes it):
+#   npx gltfpack -i out.glb -o out.glb -cc -kn -vtf
+#
 # Output: a GLB with the garment skinned to the same Mixamo skeleton. Register it in
 # data/closet3d.js under the closet item's id and the game puts it on her.
-import bpy, bmesh, sys
+import bpy, bmesh, sys, math
 from mathutils import Vector, noise
 
 BASE = 'assets/3d/characters/amy/source/amy_base_tripo.fbx'
@@ -60,7 +63,7 @@ def bind_like_body(obj):
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.modifier_apply(modifier=m.name)
 
-def finish(obj, out):
+def finish(obj, out, vertex_color='MATERIAL'):
     obj.parent = rig
     mod = obj.modifiers.new('rig', 'ARMATURE'); mod.object = rig
     bpy.data.objects.remove(body, do_unlink=True)
@@ -68,70 +71,126 @@ def finish(obj, out):
     rig.select_set(True); obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_animations=False,
                               export_skins=True, export_morph=False, export_yup=True, export_apply=False,
-                              export_vertex_color='MATERIAL', export_image_format='JPEG')
+                              export_vertex_color=vertex_color, export_image_format='JPEG', export_jpeg_quality=90)
     print('exported', out, 'verts', len(obj.data.vertices))
 
 # ---------------- her Curly Afro ----------------
+# A round shell for volume + a few hundred curl clumps that break up the outline and frame her
+# face, all wrapped in a tileable coil texture (tools/curl_texture.py) with a matching normal map.
 def afro(out):
-    # skull from the body mesh (above the jaw)
+    import os, tempfile
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from curl_texture import make as make_curls
+    from mathutils import Matrix
+    import random
+    rnd = random.Random(5)
     skull = [v for v in V if v.z > 0.875]
     top = max(v.z for v in V)
     sx = max(abs(v.x) for v in skull)
     face_y = min(v.y for v in skull)            # front of the face (-Y is her front)
     back_y = max(v.y for v in skull)
-    # big round afro: ~1.8x the skull's width, rising well above it, reaching ear level at the sides
-    cx, cy, cz = 0.0, (face_y + back_y) / 2 + 0.018, top - 0.035
-    rx, ry, rz = sx * 1.78, (back_y - face_y) / 2 * 1.42, (top - 0.86) * 0.95
+    C = Vector((0.0, (face_y + back_y) / 2 + 0.016, top - 0.038))
+    R = Vector((sx * 1.72, (back_y - face_y) / 2 * 1.42, (top - 0.86) * 1.02))
+    zb = 0.858                                    # where the underside starts curling in (around her ears)
+    hair_front = top - 0.043
+
+    def in_face(p, margin=0.0):
+        fx = abs(p.x) / (sx * 0.98)
+        edge = hair_front - 0.075 * fx * fx + margin
+        return p.y < face_y + 0.07 and p.z < edge and fx < 1.08 + margin * 4
+
+    def shell_point(d):
+        p = Vector((C.x + d.x * R.x, C.y + d.y * R.y, C.z + d.z * R.z))
+        n1 = noise.noise(d * 3.0 + Vector((1.7, 0.3, 5.1)))
+        p += d * 0.006 * n1
+        if p.z < zb:                                 # round underside: curls in toward her neck, no flat hem
+            t = min(1.0, (zb - p.z) / 0.05)
+            p.z = zb - (zb - p.z) * 0.45
+            k = 1.0 - 0.32 * t * t
+            p.x = C.x + (p.x - C.x) * k; p.y = C.y + (p.y - C.y) * k
+        return p
+
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=6, radius=1.0)
-    shade = bm.verts.layers.float.new('shade')
-    hair_front = top - 0.050                     # hairline height at the middle of the forehead
+    bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1.0)
     dead = []
     for v in bm.verts:
-        d = v.co.normalized()
-        p = Vector((cx + d.x * rx, cy + d.y * ry, cz + d.z * rz))
-        # curls: big clumps + small coils (noise along the surface)
-        n1 = noise.noise(d * 3.2 + Vector((1.7, 0.3, 5.1)))
-        n2 = noise.noise(d * 11.0 + Vector((4.2, 9.1, 0.7)))
-        n3 = noise.noise(d * 26.0)
-        n4 = noise.noise(d * 48.0 + Vector((2.0, 0.0, 3.0)))
-        bump = 0.010 * n1 + 0.0065 * abs(n2) + 0.0025 * n3
-        p += d * bump
-        # a face-shaped opening: the hairline frames her forehead and the sides of her face
-        fx = abs(p.x) / (sx * 0.98)
-        edge = hair_front - 0.075 * fx * fx           # hairline drops toward the temples
-        if p.y < face_y + 0.07 and p.z < edge and fx < 1.08:
-            dead.append(v)
-        # underneath: tuck in at the nape so it doesn't float off her neck
-        if p.z < 0.865: p.z = 0.865 + (p.z - 0.865) * 0.25
+        p = shell_point(v.co.normalized())
+        if in_face(p): dead.append(v)
         v.co = p
-        v[shade] = 0.45 + 0.6 * bump / 0.019 + 0.35 * n4
     bmesh.ops.delete(bm, geom=dead, context='VERTS')
-    # roll the cut edge inward so the opening reads as a hairline, not a hole
+    edge_pts = [v.co.copy() for v in bm.verts if v.is_boundary]
     for v in bm.verts:
-        if v.is_boundary:
-            v.co.y += 0.006; v.co.x *= 0.97
-    me = bpy.data.meshes.new('Amy_Afro'); bm.to_mesh(me)
-    shades = [v[shade] for v in bm.verts]
-    bm.free()
+        if v.is_boundary: v.co.y += 0.005; v.co.x *= 0.975
+
+    def clump(c, r, squash=1.0):
+        res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r, matrix=Matrix.Translation(c))
+        o = Vector((rnd.random() * 9, rnd.random() * 9, rnd.random() * 9))
+        out = (c - C).normalized()
+        for v in res['verts']:
+            q = v.co - c
+            q += q.normalized() * r * 0.35 * noise.noise(q / r * 1.6 + o)      # lumpy, not a ball
+            q -= out * q.dot(out) * (1 - squash)                                # flatter against the shell
+            v.co = c + q
+
+    # curl clumps over the whole afro (more along the outline the camera sees)
+    placed = 0
+    while placed < 820:
+        d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
+        if d.z < -0.6: continue
+        p = shell_point(d)
+        if in_face(p, 0.008): continue
+        r = rnd.uniform(0.009, 0.0155)
+        clump(p - (p - C).normalized() * r * 0.25, r, 0.62)
+        placed += 1
+    # softer, smaller curls along the hairline so it frames her face instead of a cut edge
+    rnd.shuffle(edge_pts)
+    for p in edge_pts[:95]:
+        if p.z < 0.85: continue
+        r = rnd.uniform(0.0075, 0.0115)
+        clump(p + Vector((0, -0.003, -0.002)), r, 0.85)
+
+    me = bpy.data.meshes.new('Amy_Afro'); bm.to_mesh(me); bm.free()
     obj = bpy.data.objects.new('Amy_Afro', me); bpy.context.scene.collection.objects.link(obj)
     for p in me.polygons: p.use_smooth = True
-    # color: deep espresso with warmer brown on the curl tips, darker in the gaps
+    # depth shading: the outer curls catch light, the crevices between them stay dark
     ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
-    dark, tip = Vector((0.006, 0.0032, 0.0022)), Vector((0.058, 0.026, 0.013))
-    for i, s in enumerate(shades):
-        t = max(0.0, min(1.0, s)) ** 1.6
-        c = dark.lerp(tip, t)
-        ca.data[i].color = (c.x, c.y, c.z, 1.0)
+    for i, v in enumerate(me.vertices):
+        q = v.co - C
+        rn = math.sqrt((q.x / R.x) ** 2 + (q.y / R.y) ** 2 + (q.z / R.z) ** 2)
+        a = 0.2 + 0.8 * max(0.0, min(1.0, (rn - 0.96) / 0.12)) ** 0.8
+        ca.data[i].color = (a, a, a, 1.0)
+    me.color_attributes.active_color = ca
+    # UVs: smart-project islands at one shared scale, then tile the coil texture every ~5 cm
+    bpy.context.view_layer.objects.active = obj; obj.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    uv = me.uv_layers.active.data
+    area3d = sum(p.area for p in me.polygons)
+    areauv = 0.0
+    for p in me.polygons:
+        pts = [uv[i].uv for i in p.loop_indices]
+        for k in range(1, len(pts) - 1):
+            a, b, c = pts[0], pts[k], pts[k + 1]
+            areauv += abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2
+    k = math.sqrt(area3d / max(areauv, 1e-9)) / 0.05
+    for l in uv: l.uv = l.uv * k
+    # material: coil texture + normal map, a little sheen in the roughness
+    tex_dir = tempfile.mkdtemp()
+    cpath, npath = make_curls(tex_dir)
     mat = bpy.data.materials.new('Amy_Afro'); mat.use_nodes = True
-    bsdf = mat.node_tree.nodes['Principled BSDF']
-    col = mat.node_tree.nodes.new('ShaderNodeVertexColor'); col.layer_name = 'Col'
-    mat.node_tree.links.new(col.outputs['Color'], bsdf.inputs['Base Color'])
-    bsdf.inputs['Roughness'].default_value = 0.58
+    nt = mat.node_tree; bsdf = nt.nodes['Principled BSDF']
+    ci = nt.nodes.new('ShaderNodeTexImage'); ci.image = bpy.data.images.load(cpath); ci.image.name = 'afro_curls_color'
+    ni = nt.nodes.new('ShaderNodeTexImage'); ni.image = bpy.data.images.load(npath); ni.image.name = 'afro_curls_normal'
+    ni.image.colorspace_settings.name = 'Non-Color'
+    nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 1.0
+    nt.links.new(ci.outputs['Color'], bsdf.inputs['Base Color'])
+    nt.links.new(ni.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
+    bsdf.inputs['Roughness'].default_value = 0.52
     bsdf.inputs['Metallic'].default_value = 0.0
     me.materials.append(mat)
     bind_rigid(obj, 'Head')
-    finish(obj, out)
+    finish(obj, out, vertex_color='ACTIVE')
 
 def garment(src, out):
     ext = src.lower().rsplit('.', 1)[-1]
