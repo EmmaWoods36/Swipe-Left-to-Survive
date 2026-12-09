@@ -136,13 +136,13 @@ export function sleepUntilMorning() {
 }
 
 // Andrew's identity: ONE reveal state for every place his name shows (dialogue, Park menu,
-// Studio, gallery captions, menus). First park visit: Handsome Park Stranger. Second: Amy
-// recognizes him but has no name. He becomes Andrew at his own introduction line.
+// Studio, gallery captions). Park visits 1 and 2 he's "???" (Amy recognizes him on the second
+// visit but still has no name). He becomes Andrew at his own introduction line on visit 3.
 export function andrewRevealed(){ return !!state.andrewNameKnown; }
 export function andrewName(){
   const ja = state.lang === 'ja';
   if(state.andrewNameKnown) return ja ? 'アンドリュー' : 'Andrew';
-  return (state.andrewEncounterStage || 0) >= 1 ? (ja ? '公園で会った彼' : 'The Guy from the Park') : (ja ? '公園のイケメン' : 'Handsome Park Stranger');
+  return '???';   // park visits 1 and 2: Amy doesn't know his name yet
 }
 
 // Once the mandatory Summoner is actually defeated, close Day 0 immediately.

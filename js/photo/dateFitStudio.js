@@ -22,7 +22,7 @@ import {garmentPlacement} from '../closet/paperDoll.js';
 import {outfitItems, initializeWardrobe} from '../closet/outfit.js';
 
 const COMPANION_NAMES = {malik:['Malik','マリク'],min:['Min','ミン'],jade:['Jade','ジェイド'],chloe:['Chloe','クロエ'],mia:['Mia','ミア'],xavier:['Xavier','ザビエル'],james:['James','ジェームズ'],andrew:['Andrew','アンドリュー'],christy:['Christy','クリスティ']};
-// Andrew's name follows the one reveal state (stranger -> the guy from the park -> Andrew)
+// Andrew's name follows the one reveal state (??? on park visits 1 and 2 -> Andrew at his intro line)
 const companionName = c => c === 'andrew' ? andrewName() : COMPANION_NAMES[c] ? tx(COMPANION_NAMES[c][0], COMPANION_NAMES[c][1]) : c;
 const ALL_COMPANIONS = ['solo', 'malik', 'min', 'jade', 'chloe', 'mia', 'xavier', 'james', 'andrew', 'christy'];
 // Andrew can't be a photo companion until Amy actually knows him
