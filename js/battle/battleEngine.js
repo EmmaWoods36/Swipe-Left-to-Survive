@@ -16,6 +16,7 @@ import {renderedArt, renderedPoseFor} from '../../data/renderedSprites.js';
 import {playToxicGameOver} from '../scenes/toxicGameOver.js';
 import {markFought, markGreenForm, markCleared, markBeaten} from '../profile.js';
 import {BESTIE_ENDINGS, playBestieEnding} from '../scenes/bestieEndings.js';
+import {playStoryEnding} from '../scenes/storyEnding.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from './ghosting.js';
 import {eyeStrip} from '../../data/eyeStrips.js';
@@ -517,6 +518,8 @@ function winBattle(){
   amyPose('victory', 0); stage3d.defeat('enemy');
   state.battle = null;
   setTimeout(()=>{
+    // The Pattern is the end of the story: its own ending, not the generic victory box
+    if(id === 'pattern'){ clearStage(); state.screen = 'ending'; return playStoryEnding(() => showMap(onMapHandlers)); }
     if(hasPostDefeatScene(id)) return playPostDefeatScene(id, () => showVictoryMessage(name, heal));
     showVictoryMessage(name, heal);
   }, 1600);

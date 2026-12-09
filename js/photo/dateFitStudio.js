@@ -146,6 +146,7 @@ function buildTabs(t){
     o.innerHTML = `<div class="chips">
       <button class="chip ${opts.amy3d && has3d ? 'on' : ''}" data-a="3d" ${has3d ? '' : 'disabled'}>🧊 ${L('3D Amy','3Dエイミー')}</button>
       <button class="chip ${!opts.amy3d || !has3d ? 'on' : ''}" data-a="fit">👗 ${L('Wear my outfit','今のコーデで')}</button></div>
+      <p class="studio-note">${L('3D Amy can pose but can’t wear closet pieces yet. Pick “Wear my outfit” to photograph your look.','3Dエイミーはポーズはできるけど、まだクローゼットの服は着られない。コーデを撮るなら「今のコーデで」を選んでね。')}</p>
       <p class="studio-note">${L('3D Amy is an early draft: she can pose, but her clothes can’t change yet. “Wear my outfit” shows exactly what you put on in the closet.','3Dエイミーは試作版。ポーズはできるけど、服はまだ変えられない。「今のコーデで」はクローゼットで着た服そのまま。')}</p>`;
     o.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { opts.amy3d = b.dataset.a === '3d'; setAmy(); buildTabs('amy'); });
   }else if(t === 'pose'){
@@ -177,9 +178,9 @@ function setPlace(){
 // Light Amy like the picture behind her: daylight at day, low warm sun at sunset, cool
 // moonlight at night (plus a soft front fill so her face never drops into the dark).
 const LIGHTS = {
-  day:    {hemi: [0xfff0f7, 0x3a2040, 2.4], key: [0xffffff, 3.0, [1.5, 3, 5]],   rim: [0xd9a8ff, 1.1], fill: 0,   back: 0xffffff},
-  sunset: {hemi: [0xffd6b8, 0x3a2030, 2.0], key: [0xffb27a, 2.8, [3.2, 1.6, 4]], rim: [0xff8fb5, 1.6], fill: 0,   back: 0xffffff},
-  night:  {hemi: [0x9fb4ff, 0x2a1838, 1.9], key: [0xb8c8ff, 1.8, [-2, 3.5, 4]],  rim: [0x8f9cff, 1.8], fill: 2.8, back: 0xffffff}
+  day:    {hemi: [0xfff0f7, 0x3a2040, 2.4], key: [0xffffff, 3.0, [1.5, 3, 5]],   rim: [0xd9a8ff, 1.1], fill: 0,   back: 0xffffff, tint: 0xffffff},
+  sunset: {hemi: [0xffd6b8, 0x3a2030, 2.0], key: [0xffb27a, 2.8, [3.2, 1.6, 4]], rim: [0xff8fb5, 1.6], fill: 0,   back: 0xffffff, tint: 0xffdcc8},
+  night:  {hemi: [0x9fb4ff, 0x2a1838, 1.9], key: [0xb8c8ff, 1.8, [-2, 3.5, 4]],  rim: [0x8f9cff, 1.8], fill: 2.8, back: 0xffffff, tint: 0xb4bde8}
 };
 function lightFor(time){
   const L0 = LIGHTS[time] || LIGHTS.day, l = S.lights;
@@ -187,6 +188,9 @@ function lightFor(time){
   l.key.color.setHex(L0.key[0]); l.key.intensity = L0.key[1]; l.key.position.set(...L0.key[2]);
   l.rim.color.setHex(L0.rim[0]); l.rim.intensity = L0.rim[1];
   l.fill.intensity = L0.fill;
+  // flat 2D figures (companions without a 3D model, 2D Amy) ignore lights: tint them to match
+  S.lightTint = L0.tint;
+  S.scene.traverse(o => { if(o.userData && o.userData.billboard) o.material.color.setHex(L0.tint); });
 }
 
 function billboard(url, heightM, cb){
@@ -196,7 +200,8 @@ function billboard(url, heightM, cb){
     const fig = measureFigure(t.image);
     const H = heightM * UNITS / (fig.bottom - fig.top);
     const W = H * t.image.width / t.image.height;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, H / 2 - (1 - fig.bottom) * H, 0), new THREE.MeshBasicMaterial({map: t, transparent: true, alphaTest: 0.02}));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, H / 2 - (1 - fig.bottom) * H, 0), new THREE.MeshBasicMaterial({map: t, transparent: true, alphaTest: 0.02, color: S.lightTint ?? 0xffffff}));
+    m.userData.billboard = true;   // gets the day/sunset/night tint, like the lit 3D figures
     cb(m, heightM * UNITS);
   });
 }

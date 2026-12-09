@@ -1059,3 +1059,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 .transform-meter div{height:8px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
 .transform-meter i{display:block;height:100%;background:linear-gradient(90deg,#ffd27a,#ff8fd0,#b98bff);box-shadow:0 0 10px #ffd27a;transition:width .5s ease}
 .transform-meter b{font-variant-numeric:tabular-nums}
+.wardrobe-rules{margin:.2rem 0 .4rem;font-size:.82rem;line-height:1.4;color:#f1dcef;opacity:.9}
+.btn.dim{opacity:.6}
+/* message text keeps its line breaks (Sleep results, victory heals, spa results…) */
+.msg-body{white-space:pre-line}

@@ -825,32 +825,57 @@ function showSpaTreatmentMenu({goBattle, showCloset, showPhoto}={}){
     <div id="spaTreatmentActions" class="menu-grid"></div>
   </section></div>`;
   const g = document.getElementById('spaTreatmentActions');
+  // Every treatment says what it costs, how long it takes and what it does BEFORE you pay,
+  // and the result shows the actual change. (Stamina isn't used by anything, so it isn't sold.)
+  const fx = pkg => {
+    const e = pkg.effects, out = [];
+    if(e.fullRestore) out.push(tx('HP to full','HP全回復'), tx('Peace to 100','ピース100'));
+    if(e.amyHp) out.push(tx(`HP +${e.amyHp}`,`HP +${e.amyHp}`));
+    if(e.peace) out.push(tx(`Peace +${e.peace}`,`ピース +${e.peace}`));
+    if(e.delusion) out.push(tx(`Delusion ${e.delusion}`,`妄想 ${e.delusion}`));
+    if(e.selfRespect) out.push(tx(`Self-Respect +${e.selfRespect}`,`自尊心 +${e.selfRespect}`));
+    return out.join(' · ');
+  };
+  const wasted = pkg => {
+    const e = pkg.effects, full = state.amyHp >= state.amyMaxHp;
+    if((e.amyHp || e.fullRestore) && full && !e.peace && !e.selfRespect && !e.delusion && !(e.fullRestore && (state.peace||0) < 100))
+      return tx('Amy is already at full HP — this would do nothing.','エイミーはもうHP満タン。効果なし。');
+    if(e.amyHp && full) return tx('Already at full HP — the HP part would be wasted.','HPは満タン。HP回復分はムダになる。');
+    return '';
+  };
   SPA_PACKAGES.forEach(pkg => {
     const label = tx(pkg.label.en, pkg.label.ja);
-    g.append(button(`${label} (${pkg.price})`, () => {
+    const note = wasted(pkg);
+    const b = button(label, () => buy(pkg, label));
+    b.innerHTML = `${label}<small class="btn-sub">${pkg.price} · ${tx('2 hr','2時間')} · ${fx(pkg)}${note ? ` — ${note}` : ''}</small>`;
+    if(note && note.includes('nothing') || note.includes('効果なし')) b.classList.add('dim');
+    g.append(b);
+  });
+  function buy(pkg, label){
       if(state.funds < pkg.price){
         showMessage(tx('Not Enough Funds','資金不足'), tx('Amy needs more Soft Life Funds for the spa.','スパに行くにはソフトライフファンドが足りない。'),
           [{label:tx('Back','戻る'), className:'primary', onClick:() => showSpaTreatmentMenu({goBattle, showCloset, showPhoto})}]);
         return;
       }
+      const before = {hp: Math.round(state.amyHp), peace: Math.round(state.peace||0), delusion: Math.round(state.delusion||0), sr: Math.round(state.selfRespect||0)};
       state.funds -= pkg.price;
-      if(pkg.effects.fullRestore){
-        state.amyHp = state.amyMaxHp;
-        state.peace = 100;
-        state.stamina = 100;
-      }
+      if(pkg.effects.fullRestore){ state.amyHp = state.amyMaxHp; state.peace = 100; state.stamina = 100; }
       if(pkg.effects.peace) state.peace = Math.min(100, (state.peace||50) + pkg.effects.peace);
       if(pkg.effects.delusion) state.delusion = Math.max(0, (state.delusion||0) + pkg.effects.delusion);
       if(pkg.effects.amyHp) state.amyHp = Math.min(state.amyMaxHp, state.amyHp + pkg.effects.amyHp);
       if(pkg.effects.stamina) state.stamina = Math.min(100, (state.stamina||50) + pkg.effects.stamina);
       if(pkg.effects.selfRespect) state.selfRespect = Math.min(100, (state.selfRespect||45) + pkg.effects.selfRespect);
-      // Spa treatment = 2 hours
-      advanceGameMinutes(TIME_COSTS.spa);
-      renderHud();
-      showMessage(tx('Spa Treatment','スパトリートメント'), tx(`Amy enjoyed ${label}. Soft Life Funds: ${state.funds}.\nTime advanced to ${formatClockTime()}.`, `エイミーは${label}を楽しんだ。ソフトライフファンド: ${state.funds}。\n時間が${formatClockTime()}に進んだ。`),
+      advanceGameMinutes(TIME_COSTS.spa);   // 2 hours
+      autosave(); renderHud();
+      const lines = [];
+      if(Math.round(state.amyHp) !== before.hp) lines.push(`HP ${before.hp} → ${Math.round(state.amyHp)}/${Math.round(state.amyMaxHp)}`);
+      if(Math.round(state.peace) !== before.peace) lines.push(tx(`Peace ${before.peace} → ${Math.round(state.peace)}`,`ピース ${before.peace} → ${Math.round(state.peace)}`));
+      if(Math.round(state.delusion) !== before.delusion) lines.push(tx(`Delusion ${before.delusion} → ${Math.round(state.delusion)}`,`妄想 ${before.delusion} → ${Math.round(state.delusion)}`));
+      if(Math.round(state.selfRespect) !== before.sr) lines.push(tx(`Self-Respect ${before.sr} → ${Math.round(state.selfRespect)}`,`自尊心 ${before.sr} → ${Math.round(state.selfRespect)}`));
+      if(!lines.length) lines.push(tx('Nothing changed — Amy was already at her best. Relaxing, though.','変化なし。エイミーはもう絶好調だった。リラックスはできた。'));
+      showMessage(tx('Spa Treatment','スパトリートメント'), tx(`Amy enjoyed the ${label}.`,`エイミーは${label}を楽しんだ。`) + '\n' + lines.join('\n') + '\n' + tx(`−${pkg.price} Soft Life Funds (${state.funds} left) · Now ${formatClockTime()}.`,`ソフトライフファンド −${pkg.price}（残り${state.funds}）・現在${formatClockTime()}。`),
         [{label:tx('Back','戻る'), className:'primary', onClick:() => showSpaTreatmentMenu({goBattle, showCloset, showPhoto})}]);
-    }));
-  });
+  }
   g.append(button(tx('Back to Spa','スパへ戻る'), () => showSpaMenu({goBattle, showCloset, showPhoto})));
   renderHud();
 }
@@ -897,7 +922,7 @@ export function setActions(actions){
 export function showMessage(title, body, actions=[]){
   redraw = null;   // a message is one-off text; don't rebuild the screen under it
   clearStage();
-  screenLayer().innerHTML = `<div class="center-screen"><section class="panel"><h2>${title}</h2><p>${body}</p><div id="messageActions" class="choice-grid"></div></section></div>`;
+  screenLayer().innerHTML = `<div class="center-screen"><section class="panel"><h2>${title}</h2><p class="msg-body">${body}</p><div id="messageActions" class="choice-grid"></div></section></div>`;
   const g = document.getElementById('messageActions');
   actions.forEach(a => g.append(button(a.label, a.onClick, a.className||'')));
   renderHud();

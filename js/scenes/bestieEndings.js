@@ -17,7 +17,7 @@ const BLUSH = 'assets/cgs/amy_reactions/amy_reaction_blushing_soft_filled.webp';
 export const BESTIE_ENDINGS = {
   malik: {
     bg: 'beachSunset',
-    cg: 'assets/cgs/endings/cg_ending_malik_beach.png',
+    cg: 'assets/cgs/endings/cg_ending_malik_beach_filled.webp',   // repaired copy; the original PNG has see-through specks
     title: {en: 'MALIK — RIGHT HERE ALL ALONG', ja: 'マリク —— ずっとここに'},
     epigraph: {en: 'Sometimes love isn’t someone new entering your life. Sometimes it’s seeing someone familiar in an entirely new light.',
                ja: '恋は、新しい誰かがやってくることだけじゃない。見慣れた誰かを、まったく新しい光で見ることでもある。'},
@@ -99,7 +99,7 @@ export function playBestieEnding(id, onDone){
   playScene(E.lines, {skippable: true, onComplete: () => showEndingCard(E, onDone)});
 }
 
-function showEndingCard(E, onDone){
+export function showEndingCard(E, onDone){
   const host = document.getElementById('fxLayer') || document.body;
   const el = document.createElement('div');
   el.className = 'ending-card';
@@ -109,7 +109,7 @@ function showEndingCard(E, onDone){
     <div class="ending-cg-bg" style="background-image:url('${E.cg}')"></div>
     <div class="ending-cg" style="background-image:url('${E.cg}')"></div>
     <div class="ending-copy">
-      <small>${tx('BESTIE ENDING UNLOCKED', '親友エンディング解放')}</small>
+      <small>${E.kicker ? tx(E.kicker.en, E.kicker.ja) : tx('BESTIE ENDING UNLOCKED', '親友エンディング解放')}</small>
       <h2>${tx(E.title.en, E.title.ja)}</h2>
       <p>${tx(E.epigraph.en, E.epigraph.ja)}</p>
       <button type="button" class="primary ending-continue">${tx('Continue', '続ける')}</button>

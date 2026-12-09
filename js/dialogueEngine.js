@@ -1,6 +1,6 @@
 import {state, andrewName} from './state.js';
 import {t} from './localization.js';
-import {imageWithFallback,Asset} from './assets.js';
+import {imageWithFallback,Asset, setBackground} from './assets.js';
 import {RED_FLAGS} from '../data/redFlags.js';
 import {GREEN_FLAGS} from '../data/greenFlags.js';
 import {SCENE_SPRITES} from '../data/sceneSprites.js';
@@ -253,6 +253,8 @@ function renderLine(){
 
   // Full-screen CG (endings, story beats): a line with cg shows that picture until a line sets cg:false
   if('cg' in line) setSceneCg(line.cg);
+  // a line can also move the scene somewhere else (e.g. a dream, then the next morning)
+  if(line.bg) setBackground(line.bg);
 
   // Show full-body scene sprite — mid-screen, on top of the background
   const spriteEl = document.getElementById('vnSceneSprite');

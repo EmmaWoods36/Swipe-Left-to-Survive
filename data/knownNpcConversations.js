@@ -38,8 +38,12 @@ export const KNOWN_NPC_CONVERSATIONS = {
      line('christy','Then take your time. The ocean isn’t going anywhere.','じゃあ、ゆっくりしていって。海は逃げないから。','gentle')]
   ]
 };
+// The first exchange is how they meet; it plays once. Every later visit rotates through the
+// "back again" exchanges, so a regular never gets greeted like a stranger again.
 export function pickKnownNpcConversation(id, encounter=1){
   const bank=KNOWN_NPC_CONVERSATIONS[id];
   if(!bank?.length) return null;
-  return bank[(Math.max(1,encounter)-1)%bank.length];
+  const n=Math.max(1,encounter);
+  if(n===1 || bank.length===1) return bank[0];
+  return bank[1+((n-2)%(bank.length-1))];
 }
