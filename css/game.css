@@ -1013,3 +1013,39 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
   .pvp-chat-toggle{display:flex;top:auto;bottom:calc(env(safe-area-inset-bottom) + 210px)}
   .pvp-chat.open ~ .pvp-chat-toggle{display:none}
 }
+
+/* ---------- full-screen CGs inside scenes (endings, story beats) ---------- */
+.vn-cg{position:absolute;inset:0;z-index:0;background:#1a0b24 center/cover no-repeat;opacity:0;transition:opacity .6s ease;pointer-events:none}
+.vn-cg.on{opacity:1}
+.vn-cg::before{content:'';position:absolute;inset:-30px;z-index:-1;background:var(--cg) center/cover no-repeat;filter:blur(14px)}
+.vn-cg{isolation:isolate}
+#dialogueLayer.has-cg .vn-scene-sprite{opacity:0;transition:opacity .4s}
+
+/* ---------- ending card: the CG, then the title over it ---------- */
+.ending-card{position:absolute;inset:0;z-index:80;pointer-events:auto;background:#000;opacity:0;transition:opacity .9s ease}
+.ending-card.on{opacity:1}
+/* the whole CG always shows (contain), over a blurred copy of itself so there are no black bars */
+.ending-cg-bg{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(26px) brightness(.55) saturate(1.2)}
+.ending-cg{position:absolute;inset:0;background:center/contain no-repeat;transform:scale(1.06);transition:transform 9s ease-out}
+@media (max-aspect-ratio:1/1){ .ending-cg{background-position:center 22%} }
+.ending-card.on .ending-cg{transform:scale(1)}
+.ending-copy{position:absolute;left:0;right:0;bottom:0;padding:28px 6vw calc(28px + env(safe-area-inset-bottom));text-align:center;color:#fff;
+  background:linear-gradient(to top,rgba(10,4,24,.92) 0%,rgba(10,4,24,.75) 55%,transparent);opacity:0;transform:translateY(16px);transition:opacity 1s ease 1.4s,transform 1s ease 1.4s}
+.ending-card.on .ending-copy{opacity:1;transform:none}
+.ending-copy small{display:block;letter-spacing:.22em;font-weight:800;font-size:.78rem;color:#ffd2ec}
+.ending-copy h2{margin:8px 0 10px;font-size:clamp(1.4rem,4.4vw,2.4rem);line-height:1.15;text-shadow:0 2px 18px rgba(255,79,154,.55)}
+.ending-copy p{max-width:620px;margin:0 auto 18px;font-size:clamp(.95rem,2.4vw,1.1rem);line-height:1.5;color:#f4e6f0;font-style:italic}
+.ending-copy .ending-continue{min-width:180px;min-height:44px;padding:10px 26px;border-radius:999px;font-weight:700;font-size:1rem;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#ff4f9a,#b44bff);border:1px solid #ffd2ec;box-shadow:0 6px 20px rgba(255,79,154,.45)}
+@media (prefers-reduced-motion:reduce){.ending-cg{transition:none;transform:none}.ending-copy{transition:opacity .4s}}
+
+/* ---------- achievement toast ---------- */
+.achievement-toast{position:fixed;z-index:120;top:14px;left:50%;display:flex;gap:12px;align-items:flex-start;width:min(92vw,420px);padding:12px 16px;border-radius:16px;color:#fff;
+  background:linear-gradient(135deg,#3a1650,#1c0b2c);border:1px solid #ffd27a;box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 22px rgba(255,210,122,.35);
+  transform:translate(-50%,-140%);transition:transform .5s cubic-bezier(.2,1.3,.4,1)}
+.achievement-toast.on{transform:translate(-50%,0)}
+.achievement-toast .ach-icon{font-size:30px;line-height:1}
+.achievement-toast small{display:block;font-size:.7rem;letter-spacing:.16em;font-weight:800;color:#ffd27a}
+.achievement-toast b{display:block;font-size:1.05rem;margin:2px 0}
+.achievement-toast span{display:block;font-size:.85rem;color:#ead7ee}
+.achievement-toast i{display:block;font-size:.82rem;color:#ffb3e1;margin-top:3px}

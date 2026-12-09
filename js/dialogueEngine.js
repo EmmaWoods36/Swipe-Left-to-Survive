@@ -180,6 +180,21 @@ export function stopDialogue(){
   window.removeEventListener('slts:languageChanged', rerenderCurrentLine);
 }
 
+function setSceneCg(url){
+  const L = layer(); if(!L) return;
+  let el = L.querySelector('.vn-cg');
+  if(!url){
+    L.classList.remove('has-cg');
+    if(el){ el.classList.remove('on'); setTimeout(() => { if(!el.classList.contains('on')) el.remove(); }, 700); }
+    return;
+  }
+  if(!el){ el = document.createElement('div'); el.className = 'vn-cg'; el.setAttribute('aria-hidden', 'true'); L.prepend(el); }
+  el.style.backgroundImage = `url('${url}')`;
+  el.style.setProperty('--cg', `url('${url}')`);   // blurred copy behind it fills any see-through specks in the art
+  L.classList.add('has-cg');
+  requestAnimationFrame(() => el.classList.add('on'));
+}
+
 function lineText(line){
   if(!line) return '';
   if(typeof line.text === 'string') return line.text;
@@ -235,6 +250,9 @@ function renderLine(){
     box.classList.add('box-change');
     setTimeout(() => box.classList.remove('box-change'), 300);
   }
+
+  // Full-screen CG (endings, story beats): a line with cg shows that picture until a line sets cg:false
+  if('cg' in line) setSceneCg(line.cg);
 
   // Show full-body scene sprite — mid-screen, on top of the background
   const spriteEl = document.getElementById('vnSceneSprite');

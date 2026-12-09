@@ -15,6 +15,7 @@ import {playBigMove, resetBigMoveMemory} from './bigMove.js';
 import {renderedArt, renderedPoseFor} from '../../data/renderedSprites.js';
 import {playToxicGameOver} from '../scenes/toxicGameOver.js';
 import {markFought, markGreenForm, markCleared, markBeaten} from '../profile.js';
+import {BESTIE_ENDINGS, playBestieEnding} from '../scenes/bestieEndings.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from './ghosting.js';
 import {eyeStrip} from '../../data/eyeStrips.js';
@@ -569,6 +570,19 @@ function setGreenActions(){
   }
   function greenEnd(accepted){
     state.battle=null;
+    autosave();
+    // Bestie Routes get their own ending instead of the generic green-flag message
+    const bestie = BESTIE_ENDINGS[b.enemy.id];
+    if(bestie && accepted){
+      clearStage(); state.screen = 'ending';
+      playBestieEnding(b.enemy.id, () => showMap(onMapHandlers));
+      return;
+    }
+    if(bestie && !accepted && bestie.decline){
+      showMessage(tx(bestie.decline.title.en, bestie.decline.title.ja), tx(bestie.decline.body.en, bestie.decline.body.ja),
+        [{label:tx('Back to Map','マップへ戻る'),onClick:()=>showMap(onMapHandlers),className:'primary'}]);
+      return;
+    }
     showMessage(accepted?tx('Date Accepted','デート承諾'):tx('Date Rejected Kindly','やさしく断った'), accepted?tx(`Amy accepts because she wants to, not because she has to. It’s a date, not a contract: no labels, no pressure, no one rushing anything. ${b.enemy.name} texts to make sure she got home okay. That’s it. That’s the whole thing.`,`エイミーは、そうしたいから受ける。義務だからではない。デートは契約じゃない。ラベルもプレッシャーも、急かす人もいない。${b.enemy.jaName||b.enemy.name}は無事に帰れたか確認のメッセージをくれる。それだけ。それで全部。`):tx('Amy says no and nothing explodes. Growth.','エイミーは断る。何も爆発しない。成長。'), [{label:tx('Back to Map','マップへ戻る'),onClick:()=>showMap(onMapHandlers),className:'primary'}]);
   }
 }

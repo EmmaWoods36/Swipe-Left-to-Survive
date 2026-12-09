@@ -13,6 +13,7 @@ function load(){
   cache.fought = Array.isArray(cache.fought) ? cache.fought : [];
   cache.greenForms = Array.isArray(cache.greenForms) ? cache.greenForms : [];
   cache.beaten = Array.isArray(cache.beaten) ? cache.beaten : [];
+  cache.achievements = Array.isArray(cache.achievements) ? cache.achievements : [];
   // a save from before profiles existed still counts
   try{
     const d = state.defeated ? [...state.defeated] : [];
@@ -33,3 +34,6 @@ export function hasFought(id){ return load().fought.includes(id); }
 export function markBeaten(id){ const p = load(); if(id && !p.beaten.includes(id)){ p.beaten.push(id); save(); } }
 export function hasBeaten(id){ return load().beaten.includes(id); }
 export function hasGreenForm(id){ return load().greenForms.includes(id); }
+// achievements: returns true the first time, so the toast only shows once
+export function markAchievement(id){ const p = load(); if(!id || p.achievements.includes(id)) return false; p.achievements.push(id); save(); return true; }
+export function hasAchievement(id){ return load().achievements.includes(id); }
