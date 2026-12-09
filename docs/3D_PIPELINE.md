@@ -61,6 +61,25 @@ docs/handoff/3d/                             the handoff, roster CSV and manifes
 2. In a real fight: `?model=<id>:assets/3d/characters/<id>/model.glb` (nothing saved).
 3. Approve: `status: 'approved'` in `data/characterModels.js`. Revert = set it back; the 2D art takes over again.
 
+## Amy's dress-up base (Dec 2026)
+
+- Source (untouched): `assets/3d/characters/amy/source/amy_base_tripo.fbx` + `.fbm/` textures — Amber's Tripo export,
+  Mixamo skeleton (65 bones incl. fingers), base outfit painted on (pink tube top + shorts), bald on purpose.
+- Game file: `assets/3d/characters/amy/amy_base_v1.glb`, built with
+  `python3 tools/build_amy_base.py assets/3d/characters/amy/source/amy_base_tripo.fbx assets/3d/characters/amy/amy_base_v1.glb`
+  (`pip install bpy` gives headless Blender). Adds the clip set (Idle, Punch, Kick, Special, Guard, Hit, Victory, Defeat,
+  Transform), 2K textures, and moves `HeadTop_End` onto her scalp so height = soles to skull.
+- Used by the Photo Studio (`STUDIO_DRAFTS.amy = 'amy_base_v1'`). Battle Amy stays 2D until `amy` is approved; preview a
+  fight with `?model=amy:amy_base_v1`. The older draft (`amy_draft_v1`) is still registered.
+
+### Closet pieces
+- `python3 tools/make_closet_part.py garment <fitted_garment.glb|fbx|obj> <out.glb> [--bone Head] [--push 0.003]`
+  The garment has to be fitted on her rest pose first (import the source FBX + the garment into Blender, line it up, export
+  the garment alone). The script copies her skin weights onto it (or pins it to one bone) and exports it on her skeleton.
+- Register it in `data/closet3d.js` under the closet item's id. Studio and battle put it on automatically.
+- Built so far: `amy_hair_001` Curly Afro (`make_closet_part.py afro`). If her current hairstyle has no 3D piece, she keeps
+  the afro rather than going bald; the Studio says so.
+
 ## Not done yet
 
 - 3D closet *screen* (waits for Amy's base body + separate clothing parts).

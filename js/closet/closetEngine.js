@@ -35,7 +35,7 @@ function openWardrobe(mode){
       </div>
       <p class="wardrobe-rules">${shop || fitting
         ? tx(`Try-ons are free. Buying a piece takes ${TIME_COSTS.shopping/60} hr of shopping. Bought pieces go to your closet; choose “Wear” to put them on.`,`試着は無料。購入は1点につき${TIME_COSTS.shopping/60}時間。買った服はクローゼットへ。「着る」を選ぶと着替える。`)
-        : ''} ${tx('Your look shows in 2D scenes, the closet and 2D photos. 3D Amy can pose but can’t wear closet pieces yet — that’s coming, not a bug.','コーデは2Dシーン、クローゼット、2D写真に反映。3Dエイミーはポーズはできるけど、まだクローゼットの服は着られない（バグではなく、今後対応）。')}</p>
+        : ''} ${tx('Your look shows in 2D scenes, the closet and 2D photos. 3D Amy wears pieces as they’re built in 3D (her Curly Afro so far); the rest are on the way — not a bug.','コーデは2Dシーン、クローゼット、2D写真に反映。3Dエイミーは3D化された服から着られる（今はカーリーアフロ）。他は順次対応（バグではない）。')}</p>
       <p id="wardrobeStatus" class="wardrobe-status" role="status" aria-live="polite"></p>
       <footer id="wardrobeActions" class="wardrobe-actions"></footer>
     </section></div>`;

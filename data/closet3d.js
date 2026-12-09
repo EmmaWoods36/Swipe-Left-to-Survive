@@ -13,14 +13,19 @@
 // Example (when the files exist):
 //   'top_pink_heart_crop': {glb: 'assets/3d/characters/amy/parts/top_pink_heart_crop.glb', hides: ['Amy_Top']},
 //   'acc_gold_hoops':      {glb: 'assets/3d/characters/amy/parts/acc_gold_hoops.glb', bone: 'Head'},
-export const CLOSET_PARTS = {};
+export const CLOSET_PARTS = {
+  // her default hair; tools/make_closet_part.py afro
+  amy_hair_001: {glb: 'assets/3d/characters/amy/parts/amy_hair_001_afro.glb'},
+};
+// The dress-up base is bald, so if her current hairstyle has no 3D piece yet she keeps this one.
+export const BASE_HAIR = 'amy_hair_001';
 
 export const CLOSET_SLOTS = ['hair', 'top', 'bottom', 'dress', 'full', 'swim', 'outerwear', 'shoes', 'accessories'];
 
 // The parts to put on for an outfit (only items that already have a 3D piece)
-export function partsForOutfit(outfit){
+export function partsForOutfit(outfit, {keepHair = true} = {}){
   const out = [];
-  if(!outfit) return out;
+  if(!outfit) outfit = {};
   for(const slot of CLOSET_SLOTS){
     const v = outfit[slot];
     const items = Array.isArray(v) ? v : (v ? [v] : []);
@@ -28,6 +33,18 @@ export function partsForOutfit(outfit){
       const part = item && CLOSET_PARTS[item.id];
       if(part && part.glb) out.push({slot: slot === 'accessories' ? `acc:${item.category || i}` : slot, item, part});
     });
+  }
+  if(keepHair && !out.some(p => p.slot === 'hair') && CLOSET_PARTS[BASE_HAIR])
+    out.push({slot: 'hair', item: {id: BASE_HAIR}, part: CLOSET_PARTS[BASE_HAIR], stand_in: true});
+  return out;
+}
+
+// Which equipped pieces 3D Amy can't show yet (for honest notes in the Studio)
+export function missing3d(outfit){
+  const out = [];
+  for(const slot of CLOSET_SLOTS){
+    const v = outfit && outfit[slot];
+    (Array.isArray(v) ? v : (v ? [v] : [])).forEach(item => { if(item && !CLOSET_PARTS[item.id]) out.push(item); });
   }
   return out;
 }

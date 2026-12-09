@@ -12,8 +12,9 @@ import {clearStage, button, renderHud} from '../screens.js';
 import {setBackground, imageWithFallback, Asset} from '../assets.js';
 import {playCameraFlash} from '../battle/vfx.js';
 import {measureFigure} from '../battle/stage3d.js';
-import {createModelFighter} from '../battle/models3d.js';
+import {createModelFighter, loadGLB} from '../battle/models3d.js';
 import {studioModelFor} from '../../data/characterModels.js';
+import {partsForOutfit, missing3d} from '../../data/closet3d.js';
 import {renderedArt} from '../../data/renderedSprites.js';
 import {drawnHeightCm, heightCm} from '../../data/characterHeights.js';
 import {LOCATION_BACKGROUNDS} from '../../data/locations.js';
@@ -146,8 +147,7 @@ function buildTabs(t){
     o.innerHTML = `<div class="chips">
       <button class="chip ${opts.amy3d && has3d ? 'on' : ''}" data-a="3d" ${has3d ? '' : 'disabled'}>🧊 ${L('3D Amy','3Dエイミー')}</button>
       <button class="chip ${!opts.amy3d || !has3d ? 'on' : ''}" data-a="fit">👗 ${L('Wear my outfit','今のコーデで')}</button></div>
-      <p class="studio-note">${L('3D Amy can pose but can’t wear closet pieces yet. Pick “Wear my outfit” to photograph your look.','3Dエイミーはポーズはできるけど、まだクローゼットの服は着られない。コーデを撮るなら「今のコーデで」を選んでね。')}</p>
-      <p class="studio-note">${L('3D Amy is an early draft: she can pose, but her clothes can’t change yet. “Wear my outfit” shows exactly what you put on in the closet.','3Dエイミーは試作版。ポーズはできるけど、服はまだ変えられない。「今のコーデで」はクローゼットで着た服そのまま。')}</p>`;
+      <p class="studio-note">${amy3dNote()}</p>`;
     o.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { opts.amy3d = b.dataset.a === '3d'; setAmy(); buildTabs('amy'); });
   }else if(t === 'pose'){
     const can = S && S.amy && S.amy.model;
@@ -233,6 +233,12 @@ function setAmy(){
       m.group.position.x = placeOf('amy');
       swapSlot('amy', {model: m, obj: m.group, h: m.heightUnits});
       applyPose();
+      // closet pieces that exist in 3D (her hair at minimum: the base is bald)
+      if(entry.parts){
+        initializeWardrobe(state);
+        for(const {slot, part} of partsForOutfit(state.outfit))
+          loadGLB(part.glb).then(g => { if(S && S.amy && S.amy.model === m){ m.equipPart(slot, g, part); } }).catch(err => console.warn('closet part failed', part.glb, err));
+      }
     }).catch(() => { opts.amy3d = false; setAmy(); });
     return;
   }
@@ -406,4 +412,17 @@ function classicPhoto(companion){
   if(companion !== 'solo') people.push([`assets/sprites/clean/fullbody/${companion}.png`, companionName(companion)]);
   people.forEach(([src, alt]) => { const img = imageWithFallback([src], alt); img.style.cssText = 'height:100%;width:auto;max-width:48%;object-fit:contain;object-position:bottom'; frame.append(img); });
   state.gallery.push({companion, date: Date.now()});
+}
+
+// What 3D Amy is actually wearing vs. the closet (honest, so a missing piece never looks like a bug)
+function amy3dNote(){
+  initializeWardrobe(state);
+  const miss = missing3d(state.outfit);
+  const hairMissing = miss.some(i => i.category === 'hair');
+  const others = miss.filter(i => i.category !== 'hair').length;
+  if(!miss.length) return L('3D Amy is wearing your whole look.', '3Dエイミーは今のコーデを全部着てる。');
+  const parts = [];
+  if(hairMissing) parts.push(L('your hairstyle isn’t built in 3D yet, so she keeps her afro', '今の髪型はまだ3D未対応なので、アフロのまま'));
+  if(others) parts.push(L(`${others} piece${others === 1 ? '' : 's'} of your look aren’t built in 3D yet, so she shows her base outfit there`, `コーデのうち${others}点はまだ3D未対応なので、その部分はベースの服`));
+  return L('3D Amy wears closet pieces as they’re built in 3D. Right now ', '3Dエイミーは3D化されたクローゼットの服を着られる。今は') + parts.join(L('; ', '。')) + L('. “Wear my outfit” shows your exact look.', '。「今のコーデで」なら今のコーデそのまま。');
 }

@@ -83,6 +83,14 @@ export const DEV_MODELS = {
     clips: {idle: 'Idle', punch: 'Punch', kick: 'Kick', cast: 'Special', signature: 'Special', ultimate: 'Special', guard: 'Guard', hit_reaction: 'Hit', victory: 'Victory', defeat: 'Defeat', transform: 'Transform'},
     skullFrac: 0.942   // afro is ~6% of her full height in this mesh (163 cm body / 173 cm with hair)
   },
+  // Amber's Tripo dress-up base (Dec 2026): Mixamo skeleton, base outfit painted on (pink tube top +
+  // shorts), bald so hair is a closet piece. Built by tools/build_amy_base.py from
+  // assets/3d/characters/amy/source/amy_base_tripo.fbx (originals kept).
+  amy_base_v1: {
+    glb: 'assets/3d/characters/amy/amy_base_v1.glb',
+    clips: {idle: 'Idle', punch: 'Punch', kick: 'Kick', cast: 'Special', signature: 'Special', ultimate: 'Special', guard: 'Guard', hit_reaction: 'Hit', victory: 'Victory', defeat: 'Defeat', transform: 'Transform'},
+    parts: true   // wears closet pieces from data/closet3d.js
+  },
   _test_robot: {
     glb: 'assets/3d/_dev/RobotExpressive.glb',   // CC0, Tomás Laulhé (Quaternius), via three.js examples
     clips: {idle: 'Idle', punch: 'Punch', kick: 'Punch', cast: 'Jump', guard: 'No', hit_reaction: 'No', dodge: 'Jump', victory: 'Dance', defeat: 'Death', transform: 'ThumbsUp', walk: 'Walking', run: 'Running', talk: 'Wave'},
@@ -100,7 +108,7 @@ function overrides(){
 }
 
 // Photo studio: may use a draft that isn't approved for battle yet (Amber's call: 3D Amy in photos)
-export const STUDIO_DRAFTS = {amy: 'amy_draft_v1'};
+export const STUDIO_DRAFTS = {amy: 'amy_base_v1'};   // was amy_draft_v1 (kept above)
 export function studioModelFor(id){
   const m = modelFor(id); if(m) return m;
   const d = STUDIO_DRAFTS[id];

@@ -281,8 +281,8 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       f.model = m; f.card.visible = false; f.rim.visible = false;
       addModelLights();
       const amb = ambientFor(id); if(amb) attachAmbient(fxCtx, f, amb);   // halos / chain rings stay separate from the body
-      // 3D Amy wears the closet pieces that have 3D versions (the rest: her base outfit)
-      if(entry.parts && f.side === 'amy' && amyOutfit) for(const {slot, part} of partsForOutfit(amyOutfit))
+      // 3D Amy wears the closet pieces that have 3D versions (the rest: her base outfit; her afro if her hair isn't built yet)
+      if(entry.parts && f.side === 'amy') for(const {slot, part} of partsForOutfit(amyOutfit))
         loadGLB(part.glb).then(g => { if(f.model === m) m.equipPart(slot, g, part); }).catch(err => console.warn('closet part failed', part.glb, err));
     }).catch(err => console.warn('3D model failed, keeping 2D art for', id, err));
   }
