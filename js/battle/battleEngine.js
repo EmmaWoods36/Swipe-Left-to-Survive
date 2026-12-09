@@ -12,7 +12,7 @@ import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatSc
 import {AudioManager} from '../audioManager.js';
 import {mountStage3D,stage3d} from './stage3d.js';
 import {playBigMove, resetBigMoveMemory} from './bigMove.js';
-import {renderedArt, renderedPoseFor} from '../../data/renderedSprites.js';
+import {renderedArt, renderedPoseFor, hasRenderedPoses} from '../../data/renderedSprites.js';
 import {playToxicGameOver} from '../scenes/toxicGameOver.js';
 import {markFought, markGreenForm, markCleared, markBeaten} from '../profile.js';
 import {BESTIE_ENDINGS, playBestieEnding} from '../scenes/bestieEndings.js';
@@ -65,7 +65,8 @@ function enemyBattleSprite(enemy){
   const id = enemy?.id;
   const main = enemy && GREEN_FLAGS[id] ? [`assets/sprites/clean/fullbody/${id}.png`, ...(enemy.sprite||[])]
     : enemy?.battleSprite || VERIFIED_BATTLE_SPRITES[id] || enemy?.sprite;
-  const list = (Array.isArray(main) ? main : [main]).filter(Boolean);
+  const rendered = renderedArt(id, 'stance');   // a rendered set only when approved or previewed (?sprites=)
+  const list = [rendered, ...(Array.isArray(main) ? main : [main])].filter(Boolean);
   return [...new Set([...list, `assets/sprites/clean/battle/previous/${id}.png`, `assets/sprites/clean/fullbody/${id}.png`, SILHOUETTE])];
 }
 
@@ -77,10 +78,11 @@ const ATTACK_SPRITES = {
   pattern: 'assets/cutins/bosses/clean/pattern_shadowed_heart_of_chains_and_fire.webp'
 };
 
-function swapEnemyAttackPose(enemyId, duration=800){
+function swapEnemyAttackPose(enemyId, duration=800, move=null){
   const el = document.getElementById('enemyFighter');
   if(!el) return;
-  const attackSprite = ATTACK_SPRITES[enemyId];
+  const b = state.battle;
+  const attackSprite = (hasRenderedPoses(enemyId) && move && renderedPoseFor(enemyId, move.name, b && b.enemy)) || ATTACK_SPRITES[enemyId];
   if(!attackSprite) return;
   const original = el.innerHTML;
   const name = el.querySelector('img')?.alt || 'Enemy';
@@ -281,12 +283,15 @@ const AMY_POSES = {
 const GODDESS_ART = AMY_ART+'goddess_amy_v2.webp';            // Amber's new Goddess art (old goddess_amy.png kept)
 const GODDESS_DEFEAT_ART = AMY_ART+'goddess_amy_defeat.webp';
 let amyPoseTimer = 0;
-function amyIdleArt(){ return state.battle && state.battle.goddess ? GODDESS_ART : (renderedArt('amy') || AMY_ART+'amy_idle.png'); }
+const goddessArt = () => renderedArt('goddess_amy', 'stance') || GODDESS_ART;   // rendered set only if approved/previewed
+function amyIdleArt(){ return state.battle && state.battle.goddess ? goddessArt() : (renderedArt('amy') || AMY_ART+'amy_idle.png'); }
 function amyPose(key, ms=900){
   const img = document.querySelector('#amyFighter img'); if(!img) return;
   const goddess = state.battle && state.battle.goddess;
-  if(goddess && key !== 'victory' && key !== 'defeat') return; // Goddess Amy keeps her form
-  const url = goddess && key === 'defeat' ? GODDESS_DEFEAT_ART : (renderedPoseFor('amy', key) || AMY_POSES[key]); if(!url) return;
+  const goddessPoses = goddess && hasRenderedPoses('goddess_amy');
+  if(goddess && !goddessPoses && key !== 'victory' && key !== 'defeat') return; // Goddess Amy keeps her form (no pose set)
+  const url = goddessPoses ? renderedPoseFor('goddess_amy', key)
+    : goddess && key === 'defeat' ? GODDESS_DEFEAT_ART : (renderedPoseFor('amy', key) || AMY_POSES[key]); if(!url) return;
   img.src = url;
   clearTimeout(amyPoseTimer);
   if(ms) amyPoseTimer = setTimeout(()=>{ const i=document.querySelector('#amyFighter img'); if(i) i.src = amyIdleArt(); }, ms);
@@ -351,9 +356,9 @@ function transformToGoddess(){
   setActions([]);
   AudioManager.playSfx('levelup');
   setBattleLog(tx('“I know this feeling. And I am not choosing it again.”','「この感覚、知ってる。そして、もう二度と選ばない」'));
-  stage3d.transform(GODDESS_ART, ()=>{
+  stage3d.transform(goddessArt(), ()=>{
     b.goddess = true;
-    const img = document.querySelector('#amyFighter img'); if(img) img.src = GODDESS_ART;
+    const img = document.querySelector('#amyFighter img'); if(img) img.src = goddessArt();
     popFx(tx('GODDESS AMY','女神エイミー'));
     setBattleLog(tx('Amy remembered who she was. Not because she stopped wanting love. Because she stopped abandoning herself for it.','エイミーは、自分が誰なのかを思い出した。愛を欲しがらなくなったからじゃない。愛のために、自分を捨てるのをやめたからだ。'));
     setTimeout(()=>{ if(state.battle && state.battle.goddess) setBattleLog(tx('Goddess Amy stands where the old wound used to be. Now break The Pattern.','古い傷があった場所に、女神エイミーが立つ。さあ、パターンを壊して。')); }, 4200);
@@ -420,7 +425,7 @@ function enemyTurn(){
     if(!b.ghostReturn && canGhost(b)){ popFx(state.lang==='ja'?(atk.jaName||atk.name):atk.name); return startGhost(b); }
     atk = b.enemy.moves.find(x => !x.ghost && x.type !== 'special') || b.enemy.moves[0];
   }
-  swapEnemyAttackPose(b.enemy.id, atk.type==='special' ? 1200 : 700);
+  swapEnemyAttackPose(b.enemy.id, atk.type==='special' ? 1200 : 700, atk);
   const run = ()=>{
     let dmg = atk.damage;
     if(b.enemy.id === 'algorithm') dmg += 3;
