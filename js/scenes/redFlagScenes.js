@@ -1,5 +1,22 @@
 import {playScene} from '../dialogueEngine.js';
 import {setBackground} from '../assets.js';
+import {RED_FLAGS} from '../../data/redFlags.js';
+import {LOCATION_BACKGROUNDS, getLocationBg, getDaypartFromClock} from '../../data/locations.js';
+import {state} from '../state.js';
+
+// A date happens where its dialogue says, at the time it actually is: the villain's bg is a venue
+// (restaurant, bar, beachsideCafe...), shown in its day/sunset/night version for the current clock.
+// Named keys (apartmentNight for Jay's 1:47 AM text, carNight for Reggie's 11 PM parking lot) are
+// authored on purpose and stay as they are. The fight that follows uses the same venue.
+function venueBg(id){
+  const key = (RED_FLAGS[id] && RED_FLAGS[id].bg) || 'apartment';
+  if(LOCATION_BACKGROUNDS[key]){
+    const src = getLocationBg(key, getDaypartFromClock(state.clockMinutes));
+    const el = document.getElementById('sceneBg');
+    if(src && el){ el.style.backgroundImage = `url('${src}')`; return; }
+  }
+  setBackground(key);
+}
 import {disposeStage3D} from '../battle/stage3d.js';
 
 // Pre-battle dialogue scenes: character_id -> scene function
@@ -7,7 +24,7 @@ import {disposeStage3D} from '../battle/stage3d.js';
 const PRE_BATTLE_SCENES = {
   // === LOVE BOMBER (Adrian Vale) — already existed, keeping ===
   love_bomber: (onComplete) => {
-    setBackground('apartmentEvening');
+    venueBg('love_bomber');
     return playScene([
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Three dates in one week. Roses on my doorstep. A playlist called "Songs That Remind Me of You." It was... a lot.',ja:'1週間で3回のデート。玄関にバラの花束。「君を思い出す曲」というプレイリスト。それは……多すぎた。'}},
       {character:'love_bomber', speaker:{en:'Adrian Vale',ja:'エイドリアン・ヴェイル'}, text:{en:'I just care about you SO much, Amy. You know that, right? Like, I have never felt this way about anyone.',ja:'エイミー、君のことがすごく気になるんだ。わかるよね？こんな気持ちになったこと、今まで一度もないんだ。'}},
@@ -42,7 +59,7 @@ const PRE_BATTLE_SCENES = {
 
   // === PREFERENCE (Connor) ===
   preference: (onComplete) => {
-    setBackground('battle');
+    venueBg('preference');
     return playScene([
       {character:'preference', speaker:{en:'Connor',ja:'コナー'}, text:{en:'You\'re so exotic. I mean that as a compliment. I just — I love your culture.',ja:'エキゾチックだね。褒め言葉として言ってるんだけど。君の文化が大好きなんだ。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'You\'ve known me for forty minutes and you\'ve mentioned my "culture" six times.',ja:'私を知ってから40分で「文化」を6回も言ったね。'}},
@@ -55,7 +72,7 @@ const PRE_BATTLE_SCENES = {
 
   // === COWORKER ===
   coworker: (onComplete) => {
-    setBackground('officeBg');
+    venueBg('coworker');
     return playScene([
       {character:'coworker', speaker:{en:'Coworker',ja:'同僚'}, text:{en:'We have such a connection at work, you know? Nobody gets me like you do.',ja:'職場でこんなに気の合う人いないよね？君みたいにわかってくれる人はいないよ。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'We\'re on the same Slack channel. That\'s not a connection, that\'s a notification.',ja:'同じSlackチャンネルにいるだけ。それは繋がりじゃなくて通知だよ。'}},
@@ -68,7 +85,7 @@ const PRE_BATTLE_SCENES = {
 
   // === HOUSE DATE (Terrence) ===
   house_date: (onComplete) => {
-    setBackground('apartmentEvening');
+    venueBg('house_date');
     return playScene([
       {character:'house_date', speaker:{en:'Terrence',ja:'テレンス'}, text:{en:'Why go out when my couch is right here? I got Netflix. I got DoorDash. What more do you need?',ja:'なんで外に出るの？ソファーはここにあるよ。Netflixもある。DoorDashもある。他に何が必要？'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'A date. An actual date. With a sky. And a sun. And a restaurant that doesn\'t deliver.',ja:'デート。本当のデート。空と太陽があって。デリバリーしないレストランで。'}},
@@ -81,7 +98,7 @@ const PRE_BATTLE_SCENES = {
 
   // === DEMON (Dante) ===
   demon: (onComplete) => {
-    setBackground('battle');
+    venueBg('demon');
     return playScene([
       {character:'demon', speaker:{en:'Dante',ja:'ダンテ'}, text:{en:'I\'m just fighting my demons right now. You wouldn\'t understand.',ja:'今は悪魔と戦ってるんだ。君にはわからないよ。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'I wouldn\'t understand because you won\'t tell me. You just use it as a reason to be unavailable.',ja:'わからないのは教えてくれないから。ただ都合が悪い理由として使ってるだけ。'}},
@@ -94,7 +111,7 @@ const PRE_BATTLE_SCENES = {
 
   // === BROKE DREAMER (Joey) ===
   broke_dreamer: (onComplete) => {
-    setBackground('battle');
+    venueBg('broke_dreamer');
     return playScene([
       {character:'broke_dreamer', speaker:{en:'Joey',ja:'ジョーイ'}, text:{en:'I\'m about to blow up. Like, any day now. You just gotta invest in me — emotionally.',ja:'もうすぐ大爆発するよ。マジで。もうすぐだから。感情的に投資してくれれば。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Joey. You\'ve been "about to blow up" since I met you. What exactly are you blowing up into?',ja:'ジョーイ。出会った時から「もうすぐ爆発」って言ってるよね。何に爆発するの？'}},
@@ -107,7 +124,7 @@ const PRE_BATTLE_SCENES = {
 
   // === MILLIONAIRE (Marquis) ===
   millionaire: (onComplete) => {
-    setBackground('battle');
+    venueBg('millionaire');
     return playScene([
       {character:'millionaire', speaker:{en:'Marquis',ja:'マーカス'}, text:{en:'I don\'t like to talk about money. It\'s tacky. But I\'m doing very well for myself.',ja:'お金の話は好きじゃないんだ。品がないから。でも、とてもうまくいってるよ。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'You\'ve mentioned that three times in ten minutes. For someone who doesn\'t like to talk about money, you talk about money a lot.',ja:'10分で3回も言ったね。お金の話が好きじゃない人が、よくお金の話するね。'}},
@@ -120,7 +137,7 @@ const PRE_BATTLE_SCENES = {
 
   // === BODY BAG (Reggie) ===
   body_bag: (onComplete) => {
-    setBackground('battle');
+    venueBg('body_bag');
     return playScene([
       {character:'body_bag', speaker:{en:'Reggie',ja:'レジー'}, text:{en:'Don\'t be scared. It\'s just a parking lot. I know a spot.',ja:'怖がらないで。ただの駐車場だよ。いい場所知ってるんだ。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Reggie. You said you knew a "great restaurant." We are in a parking structure. At 11 PM. Behind a dumpster.',ja:'レジー。「すごいレストラン知ってる」って言ったよね。今は午後11時に駐車場にいる。ゴミ箱の後ろに。'}},
@@ -133,7 +150,7 @@ const PRE_BATTLE_SCENES = {
 
   // === DARK HUMOR (Derrick) ===
   dark_humor: (onComplete) => {
-    setBackground('battle');
+    venueBg('dark_humor');
     return playScene([
       {character:'dark_humor', speaker:{en:'Derrick',ja:'デリック'}, text:{en:'What, you can\'t take a joke? It\'s dark humor. It\'s my coping mechanism.',ja:'何だ、冗談受け付けないの？ダークユーモアだよ。コーピングメカニズムなんだ。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Derrick. You just made a joke about my trauma. That\'s not dark humor. That\'s a weapon with plausible deniability.',ja:'デリック。私のトラウマについて冗談言ったよね。それはダークユーモアじゃない。否認可能な武器だよ。'}},
@@ -146,7 +163,7 @@ const PRE_BATTLE_SCENES = {
 
   // === OLD YOUNG (Victor) ===
   old_young: (onComplete) => {
-    setBackground('battle');
+    venueBg('old_young');
     return playScene([
       {character:'old_young', speaker:{en:'Victor',ja:'ヴィクター'}, text:{en:'You\'re so mature for your age. That\'s why I like you. You\'re not like other girls your age.',ja:'君は年齢の割に成熟してるね。だから好きなんだ。同年代の他の子とは違う。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Victor. You\'re forty-seven. You told me you "don\'t do age gaps" and then asked me what zodiac sign I am.',ja:'ヴィクター。47歳でしょ。「年の差はしない」って言ってから、星座聞いてきたよね。'}},
@@ -159,7 +176,7 @@ const PRE_BATTLE_SCENES = {
 
   // === LUCIEN RESERVATION MIRAGE ===
   lucien_reservation_mirage: (onComplete) => {
-    setBackground('battle');
+    venueBg('lucien_reservation_mirage');
     return playScene([
       {character:'lucien_reservation_mirage', speaker:{en:'Lucien',ja:'ルシアン'}, text:{en:'I know a place. It\'s exclusive. I made a reservation.',ja:'いい場所を知ってるんだ。限定の場所だよ。予約したんだ。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'You said that three weeks ago. The reservation shimmered. The table did not exist.',ja:'3週間前に言ったよね。予約は光ってた。でもテーブルは存在しなかった。'}},
@@ -172,7 +189,7 @@ const PRE_BATTLE_SCENES = {
 
   // === ROMAN VEGA ===
   roman_industry_mystery: (onComplete) => {
-    setBackground('battle');
+    venueBg('roman_industry_mystery');
     return playScene([
       {character:'roman_industry_mystery', speaker:{en:'Roman',ja:'ローマン'}, text:{en:'I can\'t really say what I do. It\'s... sensitive. Industry stuff.',ja:'何してるかは言えないんだ。機密事項で。業界の話だから。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Roman. You\'ve said "I can\'t say" seven times tonight. At some point that\'s not mystery, that\'s unemployment.',ja:'ローマン。今夜「言えない」を7回言ったよね。ある時点からミステリーじゃなくて無職だよ。'}},
@@ -185,7 +202,7 @@ const PRE_BATTLE_SCENES = {
 
   // === NICO BOUNDARY PUSHER ===
   nico_boundary_pusher: (onComplete) => {
-    setBackground('battle');
+    venueBg('nico_boundary_pusher');
     return playScene([
       {character:'nico_boundary_pusher', speaker:{en:'Nico',ja:'ニコ'}, text:{en:'Relax, I\'m just playing. Why are you so tense?',ja:'リラックスしてよ、冗談だから。なんでそんなに緊張してるの？'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Nico. I said no. Three times. You heard me. You did it anyway.',ja:'ニコ。3回「ダメ」って言った。聞こえてたよね。それなのにやった。'}},
@@ -198,7 +215,7 @@ const PRE_BATTLE_SCENES = {
 
   // === BLAKE DISRUPTOR ===
   blake_disruptor: (onComplete) => {
-    setBackground('battle');
+    venueBg('blake_disruptor');
     return playScene([
       {character:'blake_disruptor', speaker:{en:'Blake',ja:'ブレイク'}, text:{en:'I\'m building something huge. It\'s going to disrupt everything. You should get in early.',ja:'すごいものを作ってるんだ。全部変えるよ。早く入るべきだよ。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Blake. You\'ve been "disrupting" for two years. The pitch deck has 47 slides and zero revenue.',ja:'ブレイク。2年間「ディスラプト」してるよね。ピッチデッキは47スライドで売上ゼロ。'}},
@@ -211,7 +228,7 @@ const PRE_BATTLE_SCENES = {
 
   // === JULIAN SOFTBOI SAVIOR ===
   julian_softboi_savior: (onComplete) => {
-    setBackground('battle');
+    venueBg('julian_softboi_savior');
     return playScene([
       {character:'julian_softboi_savior', speaker:{en:'Julian',ja:'ジュリアン'}, text:{en:'I want to hold space for you. I see you. I honor your journey.',ja:'君のためにスペースを持ちたいんだ。君が見えてるよ。君の旅路を尊重する。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Julian. You just used seven therapy words to say absolutely nothing.',ja:'ジュリアン。セラピー用語7個使って、何も言ってないよ。'}},
@@ -224,7 +241,7 @@ const PRE_BATTLE_SCENES = {
 
   // === NORMAL FAKE (Evan) ===
   normal_fake: (onComplete) => {
-    setBackground('battle');
+    venueBg('normal_fake');
     return playScene([
       {character:'normal_fake', speaker:{en:'Evan',ja:'エヴァン'}, text:{en:'I\'m just a normal guy. I like coffee, movies, long walks. No drama.',ja:'普通の男だよ。コーヒー、映画、散歩が好き。ドラマなしで。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Evan. You said "I\'m just brutally honest" four minutes ago. Nobody who is actually honest needs to announce it.',ja:'エヴァン。4分前に「ただ正直なだけ」って言ったよね。本当に正直な人は、それを宣言する必要がないよ。'}},
@@ -237,7 +254,7 @@ const PRE_BATTLE_SCENES = {
 
   // === IVY MERCER (Girl Red Flag) ===
   ivy_mercer: (onComplete) => {
-    setBackground('battle');
+    venueBg('ivy_mercer');
     return playScene([
       {character:'ivy_mercer', speaker:{en:'Ivy',ja:'アイヴィー'}, text:{en:'Consistency is such a heavy word, don\'t you think? I prefer... mystery.',ja:'一貫性って重い言葉だよね？私は……ミステリーがいいな。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Ivy. You texted me at 2 AM, ignored me for three days, then liked my story. That\'s not mystery. That\'s a breadcrumb trail to nowhere.',ja:'アイヴィー。午前2時にメッセージして、3日間無視して、ストーリーいいねしたよね。それはミステリーじゃない。どこにも行かないパンくずの跡だよ。'}},
@@ -248,7 +265,7 @@ const PRE_BATTLE_SCENES = {
 
   // === SIMONE BROOKS (Girl Red Flag) ===
   simone_brooks: (onComplete) => {
-    setBackground('battle');
+    venueBg('simone_brooks');
     return playScene([
       {character:'simone_brooks', speaker:{en:'Simone',ja:'シモーヌ'}, text:{en:'So, are you actually queer? Because I need to know. Prove you belong here.',ja:'で、実際にクィアなの？知る必要があるの。ここに属してるって証明して。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Simone. Attraction is not a pop quiz. I don\'t need to pass your gold-star exam.',ja:'シモーヌ。魅力はクイズじゃない。ゴールドスター試験に合格する必要ないよ。'}},
@@ -259,7 +276,7 @@ const PRE_BATTLE_SCENES = {
 
   // === CAMILA REYES (Girl Red Flag) ===
   camila_reyes: (onComplete) => {
-    setBackground('battle');
+    venueBg('camila_reyes');
     return playScene([
       {character:'camila_reyes', speaker:{en:'Camila',ja:'カミラ'}, text:{en:'No face, no case. I don\'t do labels. We\'re just... vibing.',ja:'顔なし、ケースなし。ラベルはしないの。ただ……バイブス出してるだけ。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Camila. I\'ve been on your Close Friends list for three weeks. You post me without my face. I\'m a silhouette with an emoji.',ja:'カミラ。3週間親しい友達リストにいるよ。顔なしで投稿してる。私は絵文字付きのシルエットだよ。'}},

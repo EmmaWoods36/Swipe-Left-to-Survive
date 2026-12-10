@@ -165,7 +165,10 @@ export function startGreenFlagBattle(id){
 
 function renderBattle({green=false}={}){
   const b = state.battle; if(!b) return;
-  clearStage(); setBackground(b.bgKey || b.enemy.bg || 'battle'); state.screen = 'battle'; document.body.classList.add('in-battle');
+  // venues (restaurant, bar...) are set below for the current time of day; the old key lookup
+  // doesn't know them and would load the apartment a moment later, over the venue
+  const bgK = b.bgKey || b.enemy.bg || 'battle';
+  clearStage(); if(!getLocationBg(bgK, getDaypartFromClock(state.clockMinutes))) setBackground(bgK); state.screen = 'battle'; document.body.classList.add('in-battle');
   const name = state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name;
   document.getElementById('screenLayer').innerHTML = `
     <div class="battle-layout">
