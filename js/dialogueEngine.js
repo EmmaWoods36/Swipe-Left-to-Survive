@@ -5,6 +5,7 @@ import {RED_FLAGS} from '../data/redFlags.js';
 import {GREEN_FLAGS} from '../data/greenFlags.js';
 import {SCENE_SPRITES} from '../data/sceneSprites.js';
 import {FRIENDS} from '../data/characters.js';
+import {talkPortraitActive, talkPortrait, moodFor, amyPortraitId} from '../data/talkPortraits.js';
 
 let current = null;
 let typingTimer = null;
@@ -104,6 +105,8 @@ export function playScene(lines, {onComplete=null, skippable=true, normalNpc=fal
   stopDialogue();
   current = {lines, index:0, onComplete, skippable, normalNpc, fullLine:'', speakers:[]};
   current.speakers = buildSpeakerRegistry(lines);
+  // Amy's dialogue portrait (only when her portraits are switched on/previewed and she talks in this scene)
+  current.amyIn = lines.some(l => l.character === 'amy' || l.character === 'goddess_amy') && talkPortraitActive(amyPortraitId());
   state.dialogueActive = true;
   layer().classList.remove('hidden');
   renderDialogueBox();
@@ -145,6 +148,7 @@ function renderDialogueBox(){
   layer().innerHTML = `
     <div class="vn-overlay-bg"></div>
     <div id="vnSceneSprite" class="vn-scene-sprite"></div>
+    <div id="vnAmy" class="vn-amy" aria-hidden="true"></div>
     <div class="vn-wrap ${speakers.length > 1 ? 'multi-speaker' : ''}">
       <div id="vnSpeakerTabs" class="vn-tabs-row"><div class="vn-tabs-left">${amyTabsHtml}</div><div class="vn-tabs-right">${otherTabsHtml}</div></div>
       <div id="vnNestedBorders" class="vn-nested-stack">
@@ -269,15 +273,24 @@ function renderLine(){
       if(speakerId && speakerId!=='amy' && speakerId!=='goddess_amy') current.lastSceneCharacter = speakerId;
       const sceneId = current.lastSceneCharacter;
       const turn = current.lines.slice(0,current.index+1).filter(l=>l.character===sceneId).length-1;
-      const spritePath = line.sceneSprite || line.reactions?.[sceneId] || resolveSceneSprite(sceneId,Math.max(0,turn));
+      // expression portrait (when that character's portraits are on): their mood on their own line,
+      // otherwise the mood of the last thing they said
+      const lastOwn = sceneId ? current.lines.slice(0, current.index + 1).filter(l => l.character === sceneId).pop() : null;
+      const portrait = sceneId && talkPortrait(sceneId, moodFor(lastOwn));
+      const spritePath = line.sceneSprite || line.reactions?.[sceneId] || portrait || resolveSceneSprite(sceneId,Math.max(0,turn));
+      const isPortrait = !!portrait && spritePath === portrait;
+      spriteEl.classList.toggle('talk-portrait', isPortrait);
+      if(isPortrait){ spriteEl.classList.remove('framed'); spriteEl.style.removeProperty('--vn-box-h'); const w = document.querySelector('.vn-wrap'); if(w) spriteEl.style.setProperty('--vn-box-h', w.offsetHeight + 'px'); }
+      spriteEl.classList.toggle('speaking', !isPortrait || speakerId === sceneId);
       if(spritePath){
         const img = imageWithFallback(spritePath, speakerName(current.lastSceneCharacter), 'vn-scene-sprite-img');
         spriteEl.append(img);
-        frameBust(img, spriteEl);
+        if(!isPortrait) frameBust(img, spriteEl);   // expression portraits are already torso-up: same frame and scale as Amy's
       }
     }
   }
 
+  renderAmyPortrait(line, speakerId);
   if(line.fx) window.dispatchEvent(new CustomEvent('slts:sceneFx',{detail:line.fx}));
   typingTimer = setInterval(()=>{
     charIndex += 1;
@@ -349,6 +362,23 @@ function measureFigure(img){
   bustCache.set(img.src, m);
   return m;
 }
+// Amy on the left while she's in the scene: her mood from her latest line, dimmed when she isn't talking
+function renderAmyPortrait(line, speakerId){
+  const el = document.getElementById('vnAmy'), lay = layer();
+  if(!el) return;
+  if(!current || !current.amyIn){ el.innerHTML = ''; lay.classList.remove('with-amy'); return; }
+  const mine = current.lines.slice(0, current.index + 1).filter(l => l.character === 'amy' || l.character === 'goddess_amy');
+  const src = talkPortrait(amyPortraitId(), moodFor(mine[mine.length - 1]));
+  lay.classList.add('with-amy');
+  const wrap = document.querySelector('.vn-wrap');
+  if(wrap) el.style.setProperty('--vn-box-h', wrap.offsetHeight + 'px');
+  el.classList.toggle('speaking', speakerId === 'amy' || speakerId === 'goddess_amy');
+  el.classList.toggle('waiting', !mine.length);   // hasn't spoken yet: just a little dimmer
+  let img = el.querySelector('img');
+  if(!img){ img = document.createElement('img'); img.alt = 'Amy'; el.append(img); }
+  if(src && !img.src.endsWith(src)) img.src = src;
+}
+
 function frameBust(img, box){
   const run = () => {
     const wrap = document.querySelector('.vn-wrap');
