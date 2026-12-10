@@ -101,7 +101,7 @@ window.addEventListener('slts:languageChanged', () => {
   else if(state.screen === 'fittingRoom') showFittingRoom();
   else if(state.screen === 'title') showTitle(routes());
   else if(state.screen === 'map') routes().showMap();
-  else if(state.screen === 'loveloop') openLoveLoop();
+  else if(state.screen === 'loveloop') import('./loveloop/loveLoopApp.js').then(m => m.redrawLoveLoop());
   else if(state.screen === 'battle') refreshBattleLanguage();
   else if(['versus','versusSelect','opening','splash','date'].includes(state.screen)) {}   // mid-sequence: they switch at their next screen
   else if(['bar','beach','beachsideCafe','library','office','park','restaurant','spa','apartment','mall'].includes(state.screen) && !redrawCityScreen()){

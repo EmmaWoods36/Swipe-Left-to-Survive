@@ -87,6 +87,13 @@ function preload(){
 }
 let tab = 'discover', root = null, onClose = null;
 
+// Language switch: redraw the same tab (and the date confirmation, if it was open), not Discover
+export function redrawLoveLoop(){
+  const c = openConfirm;
+  openLoveLoop({tab});
+  if(c && pendingMatches().includes(c)) confirmDate(c);
+}
+
 export function openLoveLoop(opts = {}){
   // Day 0: the 2 A.M. Summoner is the prologue, not a LoveLoop match.
   if(isDayZeroSleepLocked()) return import('../battle/battleEngine.js').then(m => m.startBattle('two_am'));
@@ -319,15 +326,17 @@ function showProfileSheet(id){
   sheet.querySelector('#llD').onclick = () => { sheet.remove(); confirmDate(id); };
 }
 
+let openConfirm = null;   // the date-confirmation sheet that's open, so a language switch can bring it back
 function confirmDate(id){
+  openConfirm = id;
   const sheet = document.createElement('div'); sheet.className = 'll-sheet';
   sheet.innerHTML = `<div class="ll-sheet-card"><div class="ll-circle"><img src="${photoOf(id)}" alt=""></div>
     <h3>${tx(`Date with ${esc(nameOf(id))}?`,`${esc(nameOf(id))}とデートする？`)}</h3>
     <p>${tx(`It’s ${formatClockTime()}. Dates take about 2 hours. Make sure your fit is cute and your boundaries are charged.`,`今は${formatClockTime()}。デートは約2時間。コーデはかわいく、境界線はフル充電で。`)}</p>
     <button class="ll-go" id="llGoDate">💘 ${tx('Let’s go','行こう')}</button><button class="ll-ghost" id="llNot">${tx('Not yet','まだ')}</button></div>`;
   body().append(sheet);
-  sheet.querySelector('#llNot').onclick = () => sheet.remove();
-  sheet.querySelector('#llGoDate').onclick = () => goOnDate(id);
+  sheet.querySelector('#llNot').onclick = () => { openConfirm = null; sheet.remove(); };
+  sheet.querySelector('#llGoDate').onclick = () => { openConfirm = null; goOnDate(id); };
 }
 
 function goOnDate(id){

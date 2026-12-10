@@ -37,6 +37,7 @@ export function renderPaperDoll(target,outfit=state.outfit){
   const base=imageWithFallback(Asset.paperDoll.base,'Amy');base.className='paper-doll-layer';
   Object.assign(base.style,{left:'0%',top:`${HEADROOM/HEIGHT*100}%`,width:'100%',height:`${1536/HEIGHT*100}%`});stage.append(base);
   const items=outfitItems(outfit).filter(i=>!((outfit.full||outfit.dress||outfit.swim)&&['tops','bottoms'].includes(i.category)));
+  fitBaseToClothes(stage,base,items);
   items.sort((a,b)=>(a.renderLayer||0)-(b.renderLayer||0));
   for(const item of items){
     if(!item.overlay) continue;
@@ -45,4 +46,41 @@ export function renderPaperDoll(target,outfit=state.outfit){
     // Hair is on top of the scalp; its transparent face opening reveals Amy's face.
     stage.append(img);
   }
+}
+
+// The base doll has pink slides painted on, and her legs are posed wider than the
+// long-pants art. Under long pants or closed shoes, trim the base (in a canvas copy;
+// the PNG is never changed) so no skin edge or slide peeks out around the garment.
+const LONG_PANTS=/jean|pant|legging|trouser/i, CLOSED_SHOES=/boot|sneaker/i;
+const LEG_TOP=760, FEET_CUT=1395;   // body coordinates (base image space)
+function loadImg(src){ return new Promise(res=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; }); }
+export function baseTrimFor(items){
+  const pants=items.find(i=>i.category==='bottoms'&&LONG_PANTS.test(i.name||'')&&GARMENT_BOUNDS[i.id]);
+  const shoes=items.find(i=>i.category==='shoes'&&CLOSED_SHOES.test(i.name||''));
+  return (pants||shoes)?{pants,shoes}:null;
+}
+async function fitBaseToClothes(stage,base,items){
+  const trim=baseTrimFor(items); if(!trim) return;
+  const [b,p]=await Promise.all([loadImg(base.src),trim.pants?loadImg(trim.pants.overlay):null]);
+  if(!b||!stage.isConnected||!base.isConnected) return;
+  const c=document.createElement('canvas'); c.width=1024; c.height=1536;
+  const g=c.getContext('2d'); g.drawImage(b,0,0,1024,1536);
+  const m=document.createElement('canvas'); m.width=1024; m.height=1536;
+  const mg=m.getContext('2d'); mg.fillStyle='#000'; mg.fillRect(0,0,1024,1536);
+  let feetCut=FEET_CUT;
+  if(trim.pants&&p){
+    const pl=garmentPlacement(trim.pants);
+    const x=pl.left*WIDTH/100, y=pl.top*HEIGHT/100-HEADROOM, w=pl.width*WIDTH/100, h=pl.height*HEIGHT/100;
+    const [l,t,r,bt]=GARMENT_BOUNDS[trim.pants.id].bounds, sx=w/GARMENT_BOUNDS[trim.pants.id].size[0], sy=h/GARMENT_BOUNDS[trim.pants.id].size[1];
+    const x0=x+l*sx-14, x1=x+r*sx+14, hem=y+bt*sy;
+    mg.clearRect(x0,LEG_TOP,x1-x0,hem-LEG_TOP);       // legs inside the pants' span...
+    mg.drawImage(p,x,y,w,h);                           // ...only where the pants are
+    feetCut=Math.min(FEET_CUT,hem);                    // closed shoes over the hem: no ankle needed below it
+  }
+  if(trim.shoes) mg.clearRect(320,feetCut,450,1536-feetCut);   // painted-on slides under boots/sneakers
+  g.globalCompositeOperation='destination-in'; g.drawImage(m,0,0);
+  c.className='paper-doll-layer'; c.dataset.trimmed=[trim.pants&&'pants',trim.shoes&&'shoes'].filter(Boolean).join(',');
+  c.setAttribute('aria-label','Amy');
+  Object.assign(c.style,{left:base.style.left,top:base.style.top,width:base.style.width,height:base.style.height});
+  base.replaceWith(c);
 }

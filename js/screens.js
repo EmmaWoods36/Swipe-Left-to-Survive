@@ -83,8 +83,8 @@ export function renderHud(){
   const period = getClockPeriod();
   const clockStr = formatClockTime();
   hud().innerHTML = `
-    <span class="hud-chip">${t('day')} <b>${state.day}</b></span>
-    <span class="hud-chip hud-clock"><b>${clockStr}</b> <span class="hud-period">${period}</span></span>
+    <span class="hud-chip">${state.lang==='ja' ? `<b>${state.day}</b>日目` : `${t('day')} <b>${state.day}</b>`}</span>
+    <span class="hud-chip hud-clock"><b>${clockStr}</b> <span class="hud-period">${state.lang==='ja' ? ({Sunrise:'朝焼け',Day:'昼',Sunset:'夕方',Night:'夜'}[period] || period) : period}</span></span>
     <span class="hud-chip">${t('hp')} <b>${state.amyHp}/${state.amyMaxHp}</b></span>
     <span class="hud-chip">${t('funds')} <b>${state.funds}</b></span>
     ${prepChips().length ? `<span class="hud-chip hud-prep" title="${tx('Set up for the next fight','次の戦闘の準備')}">${tx('Prep','準備')} <b>${prepChips().join('')}</b></span>` : ''}

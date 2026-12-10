@@ -184,6 +184,7 @@ export function formatClockTime() {
   const ampm = h24 >= 12 ? 'PM' : 'AM';
   let h12 = h24 % 12;
   if (h12 === 0) h12 = 12;
+  if (state.lang === 'ja') return `${h24 >= 12 ? '午後' : '午前'}${h12}:${String(m).padStart(2, '0')}`;
   return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
 }
 

@@ -57,6 +57,6 @@ export function renderHealthBar(target, {name, hp, maxHp, bars}){
   }
   if(!target) return; // battle screen already replaced by a story scene
   target.innerHTML = `
-    <div class="hp-label"><span>${name}</span><span>${hp}/${maxHp} • ${bars} ${bars===1?'bar':'bars'}</span></div>
+    <div class="hp-label"><span>${name}</span><span>${hp}/${maxHp} • ${state.lang==='ja' ? `ゲージ${bars}本` : `${bars} ${bars===1?'bar':'bars'}`}</span></div>
     <div class="segmented">${html.join('')}</div>`;
 }

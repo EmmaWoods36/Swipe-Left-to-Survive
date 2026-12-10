@@ -13,7 +13,7 @@ const UI = {
   back:{en:'Back',ja:'戻る'},
   hp:{en:'HP',ja:'HP'},
   funds:{en:'Soft Life Funds',ja:'ソフトライフ資金'},
-  day:{en:'Day',ja:'Day'},
+  day:{en:'Day',ja:'日目'},
   time:{en:'Time',ja:'時間'}
 };
 

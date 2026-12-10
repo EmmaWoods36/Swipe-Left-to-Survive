@@ -139,7 +139,7 @@ export function startBattleRaw(id, {bgKey=null}={}){
   if(hpSync.secondWind) prepLines.unshift(tx(`Second wind: Amy pulled herself up to ${state.amyHp}/${state.amyMaxHp} HP (fights never start below 40%).`,`セカンドウインド：エイミーはHP ${state.amyHp}/${state.amyMaxHp}まで持ち直した（戦闘開始時は最低40%）。`));
   else if(state.amyHp < state.amyMaxHp * .5) prepLines.unshift(tx(`⚠ Amy starts this fight at ${state.amyHp}/${state.amyMaxHp} HP. (Food heals; sleep restores half.)`,`⚠ エイミーはHP ${state.amyHp}/${state.amyMaxHp}でこの戦闘に入る。（食事で回復、睡眠で半分回復）`));
   playVsIntro({
-    playerName:'Amy', enemyName:state.lang==='ja'?enemy.jaName:enemy.name,
+    playerName:tx('Amy','エイミー'), enemyName:state.lang==='ja'?enemy.jaName:enemy.name,
     enemySub:state.lang==='ja'?enemy.jaClassName:enemy.className,
     playerImg:Asset.portraits.amy, playerArt: renderedArt('amy', 'cutin') || undefined,
     enemyImg:enemyPortrait(enemy),
@@ -204,7 +204,7 @@ function renderBattle({green=false}={}){
 function setBattleLog(msg){ const log=document.getElementById('battleLog'); if(log) log.textContent = msg; }
 function updateBattleUi(){
   const b = state.battle; if(!b) return;
-  renderHealthBar(document.getElementById('amyHpCard'), {name:'Amy', hp:state.amyHp, maxHp:state.amyMaxHp, bars:state.amyBars});
+  renderHealthBar(document.getElementById('amyHpCard'), {name:tx('Amy','エイミー'), hp:state.amyHp, maxHp:state.amyMaxHp, bars:state.amyBars});
   renderHealthBar(document.getElementById('enemyHpCard'), {name:state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name, hp:b.enemyHp, maxHp:b.enemyMaxHp, bars:b.enemyBars});
   const card = document.getElementById('amyHpCard');
   if(card){
@@ -340,7 +340,7 @@ function amyAttack(move){
   };
   if(move.type === 'special') stage3d.special('amy', move.name);
   const AMY_MOVE_JA = {'Girl, Stand Up!':'立ち上がれ！'};
-  if(move.type === 'special') playBigMove({who: b.goddess ? 'goddess' : 'amy', side:'player', moveName: state.lang==='ja' ? (AMY_MOVE_JA[move.name]||move.name) : move.name, characterName:'Amy', subtitle: tx('Big Move','必殺技')}, perform);
+  if(move.type === 'special') playBigMove({who: b.goddess ? 'goddess' : 'amy', side:'player', moveName: state.lang==='ja' ? (AMY_MOVE_JA[move.name]||move.name) : move.name, characterName:tx('Amy','エイミー'), subtitle: tx('Big Move','必殺技')}, perform);
   else perform();
 }
 
