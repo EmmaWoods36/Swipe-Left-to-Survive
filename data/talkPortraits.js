@@ -1,41 +1,53 @@
-// Torso-up dialogue portraits with expressions (Shun's portrait pilot, cut from the SLTS V4 sheets).
-// Files: assets/portraits/talk/<id>/<mood>.webp, trimmed and bottom-aligned on one frame per
-// character so switching moods never makes them jump. Malik's set is color-matched to Amy's
-// (+10% contrast, -10% brightness, +8% saturation; his sheet rendered paler) — originals in malik/previous/.
+// Torso-up dialogue portraits: Amy on the left, whoever she's talking to on the right, same frame
+// and scale, standing on the dialogue box.
 //
-// In for REVIEW: the game keeps today's dialogue look until Amber approves. Preview with
-//   ?sprites=portraits      (or ?sprites=all)
-// To switch a character on for everyone, set its status to 'approved'.
+// Sources (all approved art, nothing generated for this):
+//   - Amy, Goddess Amy, Malik, The Pattern: expression sets from Shun's portrait pilot (V4 sheets).
+//     Malik's set is color-matched to Amy's (originals in assets/portraits/talk/malik/previous/).
+//   - Min, Chloe, Jade, Mia, Eli, Sabrina, Val: their original scene sprite sets, sorted by mood
+//     (data/talkPortraitManifest.js, built by tools/build_talk_portraits.py).
+//   - Andrew, Xavier, James, Christy and the villains: their one approved conversation image
+//     (assets/sprites/clean/talk/), cropped torso-up. That's their neutral; other moods are pending art.
 //
-// Mood per line: a line can say {mood:'angry'}; otherwise data/lineMoods.js (every current Amy and
-// Malik line, tagged by hand); otherwise word cues (for new lines); otherwise neutral.
+// Live in the normal game. ?portraits=off shows the old dialogue layout (for comparison).
+// The Pattern and The Algorithm stay hidden behind "?" in dialogue (boss rule in dialogueEngine).
+//
+// Mood per line: {mood:'angry'} on the line wins; otherwise data/lineMoods.js (tagged by hand);
+// otherwise word cues (for new lines); otherwise neutral. A missing mood falls back (angry ->
+// determined -> skeptical -> neutral, uncomfortable -> skeptical -> neutral, others -> neutral).
 import {state} from '../js/state.js';
 import {LINE_MOODS} from './lineMoods.js';
+import {TALK_PORTRAIT_MANIFEST} from './talkPortraitManifest.js';
 
 const MOODS = ['neutral', 'amused', 'skeptical', 'uncomfortable', 'angry', 'determined'];
+const pilot = (id, names = MOODS, alias = {}) => {
+  const dir = `assets/portraits/talk/${id}/`;
+  const moods = {};
+  MOODS.forEach(m => { const f = alias[m] || m; if(names.includes(f)) moods[m] = [dir + f + '.webp']; });
+  return {moods, source: 'portrait pilot (V4)'};
+};
 export const TALK_PORTRAITS = {
-  amy:         {status: 'review', dir: 'assets/portraits/talk/amy/', moods: MOODS},
-  goddess_amy: {status: 'review', dir: 'assets/portraits/talk/goddess_amy/', moods: MOODS},
+  amy: pilot('amy'),
+  goddess_amy: pilot('goddess_amy'),
   // Malik's sheet has "concerned" where the others have "uncomfortable"
-  malik:       {status: 'review', dir: 'assets/portraits/talk/malik/', moods: ['neutral', 'amused', 'skeptical', 'concerned', 'angry', 'determined'], alias: {uncomfortable: 'concerned'}},
-  // The Pattern's six are numbered (their exact reading still needs Amber's eye); 04 bares its teeth.
-  // He has no dialogue lines in the story yet, so these are ready for when he does.
-  pattern:     {status: 'review', dir: 'assets/portraits/talk/pattern/', moods: ['expression_01', 'expression_02', 'expression_03', 'expression_04', 'expression_05', 'expression_06'],
-                alias: {neutral: 'expression_01', angry: 'expression_04', determined: 'expression_06', skeptical: 'expression_03', amused: 'expression_02', uncomfortable: 'expression_05'}}
+  malik: pilot('malik', ['neutral', 'amused', 'skeptical', 'concerned', 'angry', 'determined'], {uncomfortable: 'concerned'}),
+  // The Pattern's six are numbered; the boss rule keeps him hidden in dialogue for now
+  pattern: {...pilot('pattern', ['expression_01', 'expression_02', 'expression_03', 'expression_04', 'expression_05', 'expression_06'],
+    {neutral: 'expression_01', amused: 'expression_02', skeptical: 'expression_03', angry: 'expression_04', uncomfortable: 'expression_05', determined: 'expression_06'}), boss: true},
+  ...Object.fromEntries(Object.entries(TALK_PORTRAIT_MANIFEST).map(([id, e]) => [id, {moods: e.moods, pending: e.pending || [], source: e.source}]))
 };
 
-function previewList(){
-  try{ return (new URLSearchParams(location.search).get('sprites') || '').split(',').map(s => s.trim()); }catch(e){ return []; }
+function flag(){
+  try{ return new URLSearchParams(location.search).get('portraits'); }catch(e){ return null; }
 }
 export function talkPortraitActive(id){
   const e = TALK_PORTRAITS[id];
-  if(!e) return false;
-  if(e.status === 'approved') return true;
-  const p = previewList();
-  return p.includes('portraits') || p.includes('all') || p.includes(id + '_portraits');
+  if(!e || e.boss) return false;
+  return flag() !== 'off';
 }
 
-// Reads a mood from what the line says. Order matters: a firm boundary beats a stray "!".
+// Reads a mood from what the line says (only for lines not in lineMoods.js). A firm boundary
+// beats a stray "!". Caps aren't treated as anger: this script uses them for emphasis.
 const CUES = [
   ['angry',         /\b(absolutely not|how dare|get out|back off|leave me alone|don'?t touch|i said no|stop it)\b|enough!|!!/i],
   ['determined',    /\b(i choose|i am not|i'?m not (yours|doing|going)|never again|i deserve|my boundar|i'?m done|watch me|not anymore|i won'?t|i will|i can do|let'?s go|stand up|choose myself)\b/i],
@@ -43,21 +55,28 @@ const CUES = [
   ['skeptical',     /\b(really\?|sure\.|right\.|hm+|suspicious|red flag|uh[- ]huh|is that so|why would|says who|that'?s a lot|interesting\.)/i],
   ['amused',        /\b(lol|lmao|haha+|hehe|cute|funny|joke|laugh|okay okay|stop,? i'?m|dangerous)\b|😂|😭|!$/i]
 ];
+const textOf = line => line && line.text ? (typeof line.text === 'string' ? line.text : line.text.en || '') : '';
 export function moodFor(line){
   if(line && line.mood) return line.mood;
-  const t = line && line.text ? (typeof line.text === 'string' ? line.text : line.text.en || '') : '';
+  const t = textOf(line);
   const tagged = line && LINE_MOODS[line.character] && LINE_MOODS[line.character][t];
   if(tagged) return tagged;
   for(const [mood, re] of CUES) if(re.test(t)) return mood;
   return 'neutral';
 }
 
-export function talkPortrait(id, mood = 'neutral'){
+const FALLBACK = {angry: ['determined', 'skeptical'], uncomfortable: ['skeptical'], amused: [], skeptical: [], determined: []};
+function hash(s){ let h = 2166136261; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+// seed: the line's text, so the same line always shows the same pose (no flicker on reload)
+export function talkPortrait(id, mood = 'neutral', seed = ''){
   if(!talkPortraitActive(id)) return null;
-  const e = TALK_PORTRAITS[id];
-  let m = (e.alias && e.alias[mood]) || mood;
-  if(!e.moods.includes(m)) m = (e.alias && e.alias.neutral) || 'neutral';
-  return e.dir + m + '.webp';
+  const m = TALK_PORTRAITS[id].moods;
+  const pick = [mood, ...(FALLBACK[mood] || []), 'neutral'].find(k => m[k] && m[k].length);
+  if(!pick) return null;
+  const list = m[pick];
+  return list[hash(seed + '|' + id) % list.length];
 }
+export const moodsMissing = id => MOODS.filter(k => !(TALK_PORTRAITS[id] && TALK_PORTRAITS[id].moods[k]));
 // Goddess Amy speaks as Amy's id in scenes; show the goddess portraits while she's transformed
 export function amyPortraitId(){ return state.battle && state.battle.goddess ? 'goddess_amy' : 'amy'; }
+export const lineText = textOf;

@@ -1098,3 +1098,10 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 /* with expression portraits the avatar tabs are redundant (and would sit on Amy): the box keeps its speaker label */
 #dialogueLayer.with-amy .vn-tabs-row{visibility:hidden}
 #dialogueLayer.with-amy .vn-wrap{z-index:4}
+
+/* a portrait with no Amy in the scene stands in the middle */
+#dialogueLayer:not(.with-amy) .vn-scene-sprite.talk-portrait{right:auto;left:50%;transform:translateX(-50%)}
+
+/* portraits are sized by HEIGHT so every head lands at the same scale, even when an arm is flung out */
+.vn-amy img,.vn-scene-sprite.talk-portrait .vn-scene-sprite-img{height:100%;width:auto;max-width:none;max-height:100%;object-fit:contain}
+.vn-amy,.vn-scene-sprite.talk-portrait{overflow:visible}

@@ -5,7 +5,7 @@ import {RED_FLAGS} from '../data/redFlags.js';
 import {GREEN_FLAGS} from '../data/greenFlags.js';
 import {SCENE_SPRITES} from '../data/sceneSprites.js';
 import {FRIENDS} from '../data/characters.js';
-import {talkPortraitActive, talkPortrait, moodFor, amyPortraitId} from '../data/talkPortraits.js';
+import {talkPortraitActive, talkPortrait, moodFor, amyPortraitId, lineText as portraitSeed} from '../data/talkPortraits.js';
 
 let current = null;
 let typingTimer = null;
@@ -277,7 +277,7 @@ function renderLine(){
       // expression portrait (when that character's portraits are on): their mood on their own line,
       // otherwise the mood of the last thing they said
       const lastOwn = sceneId ? current.lines.slice(0, current.index + 1).filter(l => l.character === sceneId).pop() : null;
-      const portrait = sceneId && talkPortrait(sceneId, moodFor(lastOwn));
+      const portrait = sceneId && talkPortrait(sceneId, moodFor(lastOwn), portraitSeed(lastOwn));
       const spritePath = line.sceneSprite || line.reactions?.[sceneId] || portrait || resolveSceneSprite(sceneId,Math.max(0,turn));
       const isPortrait = !!portrait && spritePath === portrait;
       spriteEl.classList.toggle('talk-portrait', isPortrait);
@@ -377,7 +377,8 @@ function renderAmyPortrait(line, speakerId){
   if(!el) return;
   if(!current || !current.amyIn){ el.innerHTML = ''; lay.classList.remove('with-amy'); return; }
   const mine = current.lines.slice(0, current.index + 1).filter(l => l.character === 'amy' || l.character === 'goddess_amy');
-  const src = talkPortrait(amyPortraitId(), moodFor(mine[mine.length - 1]));
+  const lastAmy = mine[mine.length - 1];
+  const src = talkPortrait(amyPortraitId(), moodFor(lastAmy), portraitSeed(lastAmy));
   lay.classList.add('with-amy');
   el.style.setProperty('--vn-box-top', boxTop() + 'px');
   el.classList.toggle('speaking', speakerId === 'amy' || speakerId === 'goddess_amy');

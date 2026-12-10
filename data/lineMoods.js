@@ -1,4 +1,4 @@
-// Mood for each of Amy's and Malik's story lines (picked by reading the line), so their dialogue
+// Mood for each story line of Amy, Malik and the friends/NPCs who have expression sets (picked by reading the line), so their dialogue
 // portraits show the right face. Keyed by the line's English text. Lines not listed here fall back
 // to the word cues in talkPortraits.js, then to neutral. Malik's "uncomfortable" shows his
 // "concerned" face. A scene line can still override with {mood: '...'}.
@@ -197,5 +197,52 @@ export const LINE_MOODS = {
   "Don’t start.": "skeptical",
   "Finally.": "amused",
   "Nothing, beautiful.": "amused"
+ },
+ "min": {
+  "Oh, Amy. You're here. I made tea. Sit.": "neutral",
+  "I can tell by your shoulders. They're up by your ears again.": "skeptical",
+  "A good experience or a \"I need to process this for three weeks\" experience?": "amused",
+  "Then drink your tea. We'll sit. And when you're ready, you'll tell me everything.": "neutral",
+  "I brought you something.": "amused",
+  "It's about boundaries. I highlighted the good parts. Which is most of it.": "amused",
+  "I don't need appreciation. I need you to stop dating men who think \"no\" is a negotiation.": "determined"
+ },
+ "jade": {
+  "Okay, spill. I saw your last LoveLoop match and I already have notes.": "amused",
+  "Amy, babe, I ALWAYS have notes. The man said \"I don't usually go for girls like you.\" That's not a compliment. That's a hate crime.": "angry",
+  "I track everything, babe. It's called love. Now come on, we're getting drinks and I'm roasting every single one of your matches.": "amused",
+  "Listen. I have a theory.": "skeptical",
+  "I know. Now eat your fries and let's strategize. You're not settling for mediocre. You're not settling for ANYTHING.": "determined",
+  "Because I'm always right. My theory is: LoveLoop is designed to show you the worst men first, so that when a mediocre one shows up, you'll settle.": "skeptical"
+ },
+ "chloe": {
+  "OMG AMY! I haven't seen you in FOREVER! How are you? Are you eating? Are you sleeping? Did you block that guy?": "amused",
+  "Okay, I need to tell you something. I went on a date last night and it was PERFECT.": "amused",
+  "Eat your cookie, Amy. We're raising our standards together.": "determined",
+  "Two days is FOREVER in Amy time! I was worried! I made you cookies!": "uncomfortable",
+  "I made you cookies because I love you AND because your dating life is a disaster. Both things can be true!": "amused",
+  "He opened doors! He asked about my day! He didn't mention his ex ONCE!": "amused",
+  "I know! But after the guys YOU've been dating, the bare minimum feels like a fairy tale!": "skeptical"
+ },
+ "mia": {
+  "Amy! Perfect timing. I just pulled a fresh batch from the oven. Sit, sit!": "amused",
+  "I didn't! But you always look hungry after a bad date, so I keep things ready just in case.": "neutral",
+  "It's both! Now eat. You're too skinny when you're stressed. And you're always stressed.": "determined",
+  "So... I heard about the last one.": "skeptical",
+  "The one who said \"you're so mature for your age.\" Amy, that man was FORTY-SEVEN.": "angry",
+  "You need to stop attracting men who peaked before you were born. Here, have another plate.": "determined",
+  "Then we're fighting the algorithm AND the men. Pass the butter.": "determined"
+ },
+ "eli": {
+  "Hey, Amy. Slow day, huh? You want the usual?": "neutral",
+  "Free coffee and honest opinions. Best deal in the city.": "neutral"
+ },
+ "sabrina": {
+  "Amy! Come in, come in. You look like you need a cocktail and a reality check.": "amused",
+  "No. They come as a pair. That's the deal.": "neutral"
+ },
+ "val": {
+  "Back again? You're becoming a regular.": "amused",
+  "At least your taste in restaurants is improving. That's something.": "skeptical"
  }
 };
