@@ -348,10 +348,14 @@ export function showApartmentMenu({goBattle, showCloset, showPhoto}={}){
   }, 'primary'));
   function doSleep(){
     const hpBefore = Math.round(state.amyHp || 0);
+    // why no date was needed tonight, when it wasn't (post-story is free by design)
+    const freeNight = state.defeated.has('pattern') ? tx('Story complete: no date needed. Sleep whenever you like.', 'ストーリー完了：デート不要。好きな時に寝ていい。')
+      : state.defeated.has('normal_fake') ? tx('LoveLoop is deleted: no date needed.', 'LoveLoopは削除済み：デート不要。')
+      : (state.ll && state.ll.gold) ? tx('LOVELOOP GOLD: no date needed tonight.', 'LOVELOOP GOLD：今夜はデート不要。') : '';
     sleepUntilMorning();
     renderHud();
     const hpNow = Math.round(state.amyHp), hpMax = Math.round(state.amyMaxHp);
-    showMessage(tx('Slept','寝た'), tx(`Amy slept through the night. Day ${state.day}, ${formatClockTime()}.\nHP ${hpBefore} → ${hpNow}/${hpMax}. Stamina restored. Peace +20.`, `エイミーは一晩寝た。Day ${state.day}、${formatClockTime()}。\nHP ${hpBefore} → ${hpNow}/${hpMax}。スタミナ全回復。ピース+20。`),
+    showMessage(tx('Slept','寝た'), tx(`Amy slept through the night. Day ${state.day}, ${formatClockTime()}.\nHP ${hpBefore} → ${hpNow}/${hpMax}. Peace +20.`, `エイミーは一晩寝た。${state.day}日目、${formatClockTime()}。\nHP ${hpBefore} → ${hpNow}/${hpMax}。ピース+20。`) + (freeNight ? '\n' + freeNight : ''),
       [{label:tx('Back to Map','マップへ戻る'), className:'primary', onClick:() => showMap({goBattle, showCloset, showPhoto})}]);
   }
   g.append(button(tx('Back to Map','マップへ戻る'), () => showMap({goBattle, showCloset, showPhoto})));
