@@ -484,10 +484,10 @@ export function playCameraFlash(){
 
 // A real-life interruption that bursts into the fight (used in every fight):
 // a tilted comic sticker slams in, the event's emoji sprays across the field, the screen jolts.
-export function showLifeNotification({icon, app, text, hl = '', tone = 'wild'}, done){
+export function showLifeNotification({icon, app, text, hl = '', tone = 'wild', result = ''}, done){
   const host = fx();
   const b = document.createElement('div'); b.className = `life-burst tone-${tone}`;
-  b.innerHTML = `<div class="lb-star"><span>${icon}</span></div><div class="lb-card"><small>${app}</small><b>${hl || app}</b><p>${text}</p></div>`;
+  b.innerHTML = `<div class="lb-star"><span>${icon}</span></div><div class="lb-card"><small>${app}</small><b>${hl || app}</b><p>${text}</p>${result ? `<p class="lb-result">${result}</p>` : ''}</div>`;
   host.append(b);
   // emoji spray
   const rect = host.getBoundingClientRect();
@@ -504,6 +504,11 @@ export function showLifeNotification({icon, app, text, hl = '', tone = 'wild'}, 
   !motionReduced() && stage && stage.animate([{transform: 'rotate(0)'}, {transform: 'rotate(-1.2deg) translate(-8px,4px)'}, {transform: 'rotate(1deg) translate(8px,-4px)'}, {transform: 'rotate(0)'}], {duration: 420, easing: 'ease-out'});
   try{ AudioManager.playSfx('notification'); setTimeout(() => AudioManager.playSfx('damage'), 120); }catch(e){}
   screenShake();
-  setTimeout(() => b.classList.add('out'), 2000);
-  setTimeout(() => { b.remove(); done && done(); }, 2350);
+  // tap the card to skip; otherwise it holds long enough to read (a bit longer when it has a result line)
+  let finished = false;
+  const hold = result ? 2800 : 2000;
+  const finish = () => { if(finished) return; finished = true; b.classList.add('out'); setTimeout(() => { b.remove(); done && done(); }, 300); };
+  const card = b.querySelector('.lb-card'); card.style.pointerEvents = 'auto'; card.style.cursor = 'pointer'; card.title = 'Tap to skip';
+  card.addEventListener('click', finish);
+  setTimeout(finish, hold);
 }

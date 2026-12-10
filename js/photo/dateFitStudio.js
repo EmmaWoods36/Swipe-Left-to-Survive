@@ -18,7 +18,7 @@ import {partsForOutfit, missing3d} from '../../data/closet3d.js';
 import {renderedArt} from '../../data/renderedSprites.js';
 import {drawnHeightCm, heightCm} from '../../data/characterHeights.js';
 import {LOCATION_BACKGROUNDS} from '../../data/locations.js';
-import {garmentPlacement} from '../closet/paperDoll.js';
+import {garmentPlacement, trimmedBase} from '../closet/paperDoll.js';
 import {outfitItems, initializeWardrobe} from '../closet/outfit.js';
 
 const COMPANION_NAMES = {malik:['Malik','マリク'],min:['Min','ミン'],jade:['Jade','ジェイド'],chloe:['Chloe','クロエ'],mia:['Mia','ミア'],xavier:['Xavier','ザビエル'],james:['James','ジェームズ'],andrew:['Andrew','アンドリュー'],christy:['Christy','クリスティ']};
@@ -320,9 +320,10 @@ async function outfitCanvas(outfit){
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
   const base = await loadImg(Asset.paperDoll.base);
-  if(base) g.drawImage(base, 0, HEADROOM, W, 1536);
   const items = outfitItems(outfit).filter(i => !((outfit.full || outfit.dress || outfit.swim) && ['tops', 'bottoms'].includes(i.category)))
     .sort((a, b) => (a.renderLayer || 0) - (b.renderLayer || 0));
+  // same base trimming as the closet doll (no skin edge beside long pants, no painted slides under boots)
+  if(base) g.drawImage((await trimmedBase(base, items)) || base, 0, HEADROOM, W, 1536);
   for(const item of items){
     if(!item.overlay) continue;
     const img = await loadImg(item.overlay); if(!img) continue;

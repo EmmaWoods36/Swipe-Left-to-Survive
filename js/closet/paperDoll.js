@@ -59,19 +59,21 @@ export function baseTrimFor(items){
   const shoes=items.find(i=>i.category==='shoes'&&CLOSED_SHOES.test(i.name||''));
   return (pants||shoes)?{pants,shoes}:null;
 }
-async function fitBaseToClothes(stage,base,items){
-  const trim=baseTrimFor(items); if(!trim) return;
-  const [b,p]=await Promise.all([loadImg(base.src),trim.pants?loadImg(trim.pants.overlay):null]);
-  if(!b||!stage.isConnected||!base.isConnected) return;
+// Returns a 1024x1536 canvas of the base with the trims applied, or null when nothing needs trimming.
+// Shared by the closet/fitting room doll and the Studio's "Wear my outfit", so every view and the
+// saved photo layer the same way.
+export async function trimmedBase(baseImg,items){
+  const trim=baseTrimFor(items); if(!trim||!baseImg) return null;
+  const p=trim.pants?await loadImg(trim.pants.overlay):null;
   const c=document.createElement('canvas'); c.width=1024; c.height=1536;
-  const g=c.getContext('2d'); g.drawImage(b,0,0,1024,1536);
+  const g=c.getContext('2d'); g.drawImage(baseImg,0,0,1024,1536);
   const m=document.createElement('canvas'); m.width=1024; m.height=1536;
   const mg=m.getContext('2d'); mg.fillStyle='#000'; mg.fillRect(0,0,1024,1536);
   let feetCut=FEET_CUT;
   if(trim.pants&&p){
-    const pl=garmentPlacement(trim.pants);
+    const pl=garmentPlacement(trim.pants), gb=GARMENT_BOUNDS[trim.pants.id];
     const x=pl.left*WIDTH/100, y=pl.top*HEIGHT/100-HEADROOM, w=pl.width*WIDTH/100, h=pl.height*HEIGHT/100;
-    const [l,t,r,bt]=GARMENT_BOUNDS[trim.pants.id].bounds, sx=w/GARMENT_BOUNDS[trim.pants.id].size[0], sy=h/GARMENT_BOUNDS[trim.pants.id].size[1];
+    const [l,t,r,bt]=gb.bounds, sx=w/gb.size[0], sy=h/gb.size[1];
     const x0=x+l*sx-14, x1=x+r*sx+14, hem=y+bt*sy;
     mg.clearRect(x0,LEG_TOP,x1-x0,hem-LEG_TOP);       // legs inside the pants' span...
     mg.drawImage(p,x,y,w,h);                           // ...only where the pants are
@@ -79,8 +81,16 @@ async function fitBaseToClothes(stage,base,items){
   }
   if(trim.shoes) mg.clearRect(320,feetCut,450,1536-feetCut);   // painted-on slides under boots/sneakers
   g.globalCompositeOperation='destination-in'; g.drawImage(m,0,0);
-  c.className='paper-doll-layer'; c.dataset.trimmed=[trim.pants&&'pants',trim.shoes&&'shoes'].filter(Boolean).join(',');
-  c.setAttribute('aria-label','Amy');
+  c.dataset.trimmed=[trim.pants&&'pants',trim.shoes&&'shoes'].filter(Boolean).join(',');
+  return c;
+}
+async function fitBaseToClothes(stage,base,items){
+  if(!baseTrimFor(items)) return;
+  const b=await loadImg(base.src);
+  if(!stage.isConnected||!base.isConnected) return;
+  const c=await trimmedBase(b,items);
+  if(!c||!stage.isConnected||!base.isConnected) return;
+  c.className='paper-doll-layer'; c.setAttribute('aria-label','Amy');
   Object.assign(c.style,{left:base.style.left,top:base.style.top,width:base.style.width,height:base.style.height});
   base.replaceWith(c);
 }

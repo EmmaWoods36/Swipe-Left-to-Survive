@@ -277,7 +277,13 @@ export const LL_NAGS = [
   ['💔 Love doesn’t find you on the couch, {N}. Open LoveLoop.', '💔 恋はソファーでは見つからないよ、{N}。LoveLoopを開いて。']
 ];
 export const LL_DATE_NAGS = [
-  ['💌 {M} is waiting for you. Pick a time for your date!', '💌 {M}が待ってます。デートの時間を決めよう！'],
+  ['💌 {M} is free right now. Tap to meet up.', '💌 {M}が今なら会えるって。タップして会いに行こう。'],
   ['📅 You and {M} matched! Don’t let the spark fade.', '📅 {M}とマッチしました！火花を消さないで。'],
   ['👋 {M} sent you a message.', '👋 {M}からメッセージが届きました。']
+];
+// Once the daily date rule is off (LoveLoop is deleted / story done, or the GOLD cheat), nudges
+// must not contradict that: dates are optional, so the app says so.
+export const LL_OPTIONAL_DATE_NAGS = [
+  ['💌 {M} is free right now if you feel like a date. Totally optional.', '💌 {M}が今なら会えるって。デートは自由、気が向いたらどうぞ。'],
+  ['👋 {M} says hi. No pressure: dates are optional now.', '👋 {M}から「やあ」。プレッシャーなし、デートは自由参加。']
 ];

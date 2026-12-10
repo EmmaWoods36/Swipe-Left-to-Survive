@@ -840,25 +840,38 @@ function showSpaTreatmentMenu({goBattle, showCloset, showPhoto}={}){
     if(e.selfRespect) out.push(tx(`Self-Respect +${e.selfRespect}`,`自尊心 +${e.selfRespect}`));
     return out.join(' · ');
   };
-  const wasted = pkg => {
+  // 'nothing': the treatment would change nothing at all; 'partial': the HP part would be wasted
+  const waste = pkg => {
     const e = pkg.effects, full = state.amyHp >= state.amyMaxHp;
-    if((e.amyHp || e.fullRestore) && full && !e.peace && !e.selfRespect && !e.delusion && !(e.fullRestore && (state.peace||0) < 100))
-      return tx('Amy is already at full HP — this would do nothing.','エイミーはもうHP満タン。効果なし。');
-    if(e.amyHp && full) return tx('Already at full HP — the HP part would be wasted.','HPは満タン。HP回復分はムダになる。');
+    if((e.amyHp || e.fullRestore) && full && !e.peace && !e.selfRespect && !e.delusion && !(e.fullRestore && (state.peace||0) < 100)) return 'nothing';
+    if(e.amyHp && full) return 'partial';
     return '';
   };
+  const short = pkg => Math.max(0, pkg.price - (state.funds||0));
   SPA_PACKAGES.forEach(pkg => {
     const label = tx(pkg.label.en, pkg.label.ja);
-    const note = wasted(pkg);
+    const w = waste(pkg), need = short(pkg);
+    const note = need ? tx(`${need} more SLF needed`,`あと${need} SLF必要`)
+      : w === 'nothing' ? tx('Amy is already at full HP: this would only be for fun.','エイミーはHP満タン。受けても気分転換だけ。')
+      : w === 'partial' ? tx('Already at full HP: the HP part would be wasted.','HPは満タン。HP回復分はムダになる。') : '';
     const b = button(label, () => buy(pkg, label));
-    b.innerHTML = `${label}<small class="btn-sub">${pkg.price} · ${tx('2 hr','2時間')} · ${fx(pkg)}${note ? ` — ${note}` : ''}</small>`;
-    if(note && note.includes('nothing') || note.includes('効果なし')) b.classList.add('dim');
+    b.innerHTML = `${label}<small class="btn-sub">${pkg.price} · ${tx('2 hr','2時間')} · ${fx(pkg)}${note ? ` · <b>${note}</b>` : ''}</small>`;
+    if(need || w === 'nothing') b.classList.add('dim');
+    if(need) b.setAttribute('aria-disabled', 'true');
     g.append(b);
   });
-  function buy(pkg, label){
-      if(state.funds < pkg.price){
-        showMessage(tx('Not Enough Funds','資金不足'), tx('Amy needs more Soft Life Funds for the spa.','スパに行くにはソフトライフファンドが足りない。'),
-          [{label:tx('Back','戻る'), className:'primary', onClick:() => showSpaTreatmentMenu({goBattle, showCloset, showPhoto})}]);
+  function buy(pkg, label, forFun = false){
+      const back = () => showSpaTreatmentMenu({goBattle, showCloset, showPhoto});
+      const need = short(pkg);
+      if(need){
+        showMessage(tx('Not Enough Funds','資金不足'), tx(`${label} costs ${pkg.price}. Amy has ${state.funds}: ${need} more Soft Life Funds needed.`,`${label}は${pkg.price}。手持ちは${state.funds}：あと${need}ソフトライフファンド必要。`),
+          [{label:tx('Back','戻る'), className:'primary', onClick:back}]);
+        return;
+      }
+      // Never charge for nothing without asking: at full HP it's an explicit "just for fun" choice
+      if(waste(pkg) === 'nothing' && !forFun){
+        showMessage(tx('Already at full HP','HPはもう満タン'), tx(`Amy's at ${Math.round(state.amyHp)}/${Math.round(state.amyMaxHp)} HP, so the ${label} won't heal anything. Book it anyway, just for fun? (${pkg.price} Soft Life Funds, 2 hours)`,`エイミーはHP${Math.round(state.amyHp)}/${Math.round(state.amyMaxHp)}。${label}で回復するものはない。それでも気分転換で予約する？（${pkg.price}ソフトライフファンド・2時間）`),
+          [{label:tx('Book it for fun','気分転換で予約'), onClick:() => buy(pkg, label, true)}, {label:tx('Never mind','やめておく'), className:'primary', onClick:back}]);
         return;
       }
       const before = {hp: Math.round(state.amyHp), peace: Math.round(state.peace||0), delusion: Math.round(state.delusion||0), sr: Math.round(state.selfRespect||0)};

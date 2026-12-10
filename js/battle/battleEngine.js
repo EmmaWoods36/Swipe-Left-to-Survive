@@ -1,4 +1,5 @@
 import {state,clamp,autosave} from '../state.js';
+import {callName} from '../../data/callNames.js';
 import {tx} from '../localization.js';
 import {clearStage,setActions,renderHud,showMap,showMessage} from '../screens.js';
 import {setBackground,imageWithFallback,Asset} from '../assets.js';
@@ -201,7 +202,18 @@ function renderBattle({green=false}={}){
   renderHud();
 }
 
-function setBattleLog(msg){ const log=document.getElementById('battleLog'); if(log) log.textContent = msg; }
+// A friend's assist result stays pinned above the next lines (the enemy's reply) for a few seconds,
+// so what Malik actually did isn't overwritten before anyone can read it.
+function setBattleLog(msg){
+  const log=document.getElementById('battleLog'); if(!log) return;
+  const k = state.battle && state.battle.keepLog;
+  if(k && Date.now() < k.until){
+    log.replaceChildren();
+    const kept=document.createElement('div'); kept.className='log-kept'; kept.textContent=k.text;
+    const cur=document.createElement('div'); cur.textContent=msg;
+    log.append(kept, cur);
+  } else { if(state.battle) state.battle.keepLog=null; log.textContent = msg; }
+}
 function updateBattleUi(){
   const b = state.battle; if(!b) return;
   renderHealthBar(document.getElementById('amyHpCard'), {name:tx('Amy','エイミー'), hp:state.amyHp, maxHp:state.amyMaxHp, bars:state.amyBars});
@@ -260,7 +272,8 @@ function setSupportActions(){
   if(low) setBattleLog(tx(`Group Chat Meter is ${Math.round(state.groupChat)}/100. Calling a friend needs 10.`,`グルチャゲージは${Math.round(state.groupChat)}/100。友だちを呼ぶには10必要。`));
   const actions = supportMenu().map(x=>({label:x.label, disabled:low, onClick:()=>{
     const b = state.battle; if(!b) return;
-    setActions([]);
+    // controls stay visible (disabled) so the fight never looks stalled while the friend is on screen
+    setActions([{label:tx(`💬 ${x.name} is on it…`,`💬 ${x.name}が対応中…`), sub:tx('Tap the pop-up to skip','ポップアップをタップでスキップ'), disabled:true, className:'wide'}]);
     useSupport(x.id, b, ok=>{
       if(!state.battle) return;
       if(ok === false) return setSupportActions();      // meter too low: stay on the menu
@@ -485,7 +498,7 @@ function storyLifeEvent(back){
   const b = state.battle; if(!b) return;
   const e = STORY_EVENTS[Math.floor(Math.random()*STORY_EVENTS.length)];
   e.fx(b);
-  const name = state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name;
+  const name = callName(b.enemy, state.lang);   // "Derrick" in the joke, not the all-caps battle title
   const text = tx(...e.t).replace(/\{E\}/g, name).replace(/\{their\}/g, b.enemy.gender === 'female' ? 'her' : b.enemy.gender === 'boss' ? 'its' : 'his');
   setBattleLog(text); updateBattleUi();
   showLifeNotification({icon:e.icon, app:tx(...e.app), text, hl:tx(...e.hl), tone:e.tone}, ()=>{

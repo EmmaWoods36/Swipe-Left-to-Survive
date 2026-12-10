@@ -21,7 +21,7 @@ import {EVAN_DATES, EVAN_REVEAL, EVAN_AFTER, EVAN_DATE_BG, EVAN_DATE_PLACES, REC
 import {setBackground} from '../assets.js';
 import {AudioManager} from '../audioManager.js';
 import {RED_FLAGS, STORY_ORDER, GIRL_RED_FLAGS} from '../../data/redFlags.js';
-import {LOVELOOP_PROFILES, LL_NAGS, LL_DATE_NAGS} from '../../data/loveLoopProfiles.js';
+import {LOVELOOP_PROFILES, LL_NAGS, LL_DATE_NAGS, LL_OPTIONAL_DATE_NAGS} from '../../data/loveLoopProfiles.js';
 import {HEIGHTS_CM} from '../../data/characterHeights.js';
 import {getLocationBg} from '../../data/locations.js';
 
@@ -113,6 +113,11 @@ export function openLoveLoop(opts = {}){
   root.querySelector('#llGear').onclick = showSettings;
   root.querySelectorAll('.ll-tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
   render();
+  if(opts.focus && tab === 'matches' && pendingMatches().includes(opts.focus)){
+    const row = body().querySelector(`.ll-date[data-id="${opts.focus}"]`)?.closest('.ll-row');
+    if(row){ row.classList.add('focus'); row.scrollIntoView({block: 'nearest'}); }
+    confirmDate(opts.focus);
+  }
   // After 7–9 dates of nonsense, Amy is DONE (once a day until she acts on it)
   const s = ll();
   if(evanReady() && !s.evan.met && !state.defeated.has(LAST) && s.debatedDay !== state.day){ s.debatedDay = state.day; setTimeout(showDebate, 450); }
@@ -332,7 +337,8 @@ function confirmDate(id){
   const sheet = document.createElement('div'); sheet.className = 'll-sheet';
   sheet.innerHTML = `<div class="ll-sheet-card"><div class="ll-circle"><img src="${photoOf(id)}" alt=""></div>
     <h3>${tx(`Date with ${esc(nameOf(id))}?`,`${esc(nameOf(id))}とデートする？`)}</h3>
-    <p>${tx(`It’s ${formatClockTime()}. Dates take about 2 hours. Make sure your fit is cute and your boundaries are charged.`,`今は${formatClockTime()}。デートは約2時間。コーデはかわいく、境界線はフル充電で。`)}</p>
+    <p>${tx(`It’s ${formatClockTime()}. The date starts now and takes about 2 hours. Make sure your fit is cute and your boundaries are charged.`,`今は${formatClockTime()}。デートは今すぐ始まって約2時間。コーデはかわいく、境界線はフル充電で。`)}</p>
+    ${dateRuleActive() ? '' : `<p class="ll-optional">${state.defeated.has(LAST) ? tx('Optional: the story doesn’t need any more dates. Only if you want to.','自由参加：ストーリーにもうデートは必要ありません。行きたい時だけ。') : tx('Optional: LOVELOOP GOLD means no date is required today.','自由参加：LOVELOOP GOLD中は今日のデートは必須じゃありません。')}</p>`}
     <button class="ll-go" id="llGoDate">💘 ${tx('Let’s go','行こう')}</button><button class="ll-ghost" id="llNot">${tx('Not yet','まだ')}</button></div>`;
   body().append(sheet);
   sheet.querySelector('#llNot').onclick = () => { openConfirm = null; sheet.remove(); };
@@ -382,26 +388,30 @@ export function maybeNag(force = false){
   if(s.dnd) return;
   const now = Date.now();
   if(!force && now - lastNag < 70000) return;
-  const m = pendingMatches();
-  let text = null;
+  const m = pendingMatches().filter(id => id !== LAST);
+  const required = dateRuleActive();
+  let text = null, who = null;
   if(m.length && (!datedToday() || Math.random() < .5)){
-    const t = LL_DATE_NAGS[Math.floor(Math.random() * LL_DATE_NAGS.length)];
-    text = L(t).replace('{M}', nameOf(m[Math.floor(Math.random() * m.length)]));
-  } else if(likesLeft() > 0 && deck().length){
+    const list = required ? LL_DATE_NAGS : LL_OPTIONAL_DATE_NAGS;
+    who = m[Math.floor(Math.random() * m.length)];
+    text = L(list[Math.floor(Math.random() * list.length)]).replace('{M}', nameOf(who));
+  } else if(required && likesLeft() > 0 && deck().length){
+    // the guilt-trip nudges only while dating is actually required
     text = fill(L(LL_NAGS[Math.floor(Math.random() * LL_NAGS.length)]));
   }
   if(!text) return;
   lastNag = now;
-  showPush(text);
+  showPush(text, who);
 }
 
-export function showPush(text){
+export function showPush(text, matchId = null){
   document.querySelectorAll('.ll-push').forEach(n => n.remove());
   const n = document.createElement('button'); n.type = 'button'; n.className = 'll-push';
   n.innerHTML = `<span class="ll-push-icon">♥</span><span class="ll-push-txt"><small>LOVELOOP · ${tx('now','たった今')}</small>${esc(text)}</span>`;
   document.getElementById('stage').append(n);
   try{ AudioManager.playSfx('notification'); }catch(e){}
-  n.onclick = () => { n.remove(); const back = currentBack(); openLoveLoop({onClose: back, tab: pendingMatches().length ? 'matches' : 'discover'}); };
+  // A notification about a match opens that match's date sheet directly, not the whole list
+  n.onclick = () => { n.remove(); const back = currentBack(); openLoveLoop({onClose: back, tab: pendingMatches().length ? 'matches' : 'discover', focus: matchId}); };
   setTimeout(() => n.classList.add('out'), 5200);
   setTimeout(() => n.remove(), 5600);
 }

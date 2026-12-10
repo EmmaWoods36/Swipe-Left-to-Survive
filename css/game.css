@@ -680,6 +680,8 @@ body.stage3d .fighter-row{visibility:hidden}
 .lb-card small{display:block;font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;opacity:.85}
 .lb-card b{display:block;font-size:clamp(22px,3.8vw,36px);line-height:1;font-weight:1000;font-style:italic;letter-spacing:.02em;-webkit-text-stroke:1.5px rgba(0,0,0,.35);text-shadow:0 3px 0 rgba(0,0,0,.3)}
 .lb-card p{margin:6px 0 0;font-size:clamp(13px,1.7vw,16px);font-weight:700;line-height:1.3}
+.lb-card .lb-result{margin-top:8px;padding:5px 10px;border-radius:10px;background:rgba(0,0,0,.28);font-size:clamp(12px,1.5vw,14px);font-weight:800;letter-spacing:.01em}
+#battleLog .log-kept{margin-bottom:6px;padding:4px 8px;border-radius:10px;background:rgba(74,168,255,.18);border-left:3px solid #4aa8ff;font-weight:800}
 .life-burst.tone-good{--lb1:#4ef08a;--lb2:linear-gradient(135deg,#1bbf72,#14a0c8)}
 .life-burst.tone-bad{--lb1:#ffd23f;--lb2:linear-gradient(135deg,#ff3b4f,#ff7a00)}
 .life-burst.tone-wild{--lb1:#5ad1ff;--lb2:linear-gradient(135deg,#a14dff,#ff3fa8)}
@@ -809,6 +811,8 @@ body.stage3d .fighter-row{visibility:hidden}
 .ll-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:18px;background:#fff;box-shadow:0 3px 12px rgba(80,20,80,.08);margin-bottom:8px}
 .ll-row-txt{flex:1;min-width:0;cursor:pointer}.ll-row-txt b{font-size:16px}
 .ll-row-txt p{margin:2px 0 0;font-size:13px;color:#7d5c80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ll-row.focus{box-shadow:0 0 0 2px #ff5fae,0 3px 12px rgba(80,20,80,.12)}
+.ll-optional{margin:6px 0 0;padding:6px 10px;border-radius:12px;background:#f1ecff;color:#5b3f8f;font-size:13px;font-weight:700}
 .ll-date{border:0;border-radius:999px;padding:9px 13px;background:linear-gradient(135deg,#ff4f9a,#9b4dff);color:#fff;font-weight:900;cursor:pointer;white-space:nowrap}
 .ll-match{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;overflow:hidden;background:radial-gradient(circle at 50% 35%,#ff6fb0,#8b3dff 60%,#2b0f4a);animation:llFade .25s}
 .ll-match h2{font-size:44px;font-style:italic;font-weight:1000;margin:6px 0;text-shadow:0 4px 0 rgba(0,0,0,.2);animation:llPop .6s cubic-bezier(.2,1.6,.4,1)}
@@ -898,7 +902,7 @@ body.stage3d .fighter-row{visibility:hidden}
 .studio-slide{display:flex;align-items:center;gap:8px;color:#fff;font-weight:800;margin:10px 2px}.studio-slide input{flex:1}
 .studio-foot{display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}.studio-foot .btn{flex:1;padding:9px 6px;font-size:13px}
 .studio-ov{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(10,3,16,.72);animation:llFade .2s}
-.studio-pol{width:min(460px,100%);max-height:100%;overflow:auto;text-align:center;animation:llUp .35s cubic-bezier(.2,.9,.3,1.2)}
+.studio-pol{width:min(460px,100%);max-height:100%;overflow-x:hidden;overflow-y:auto;padding:14px 12px;box-sizing:border-box;text-align:center;animation:llUp .35s cubic-bezier(.2,.9,.3,1.2)}
 .studio-pol img{width:100%;border-radius:6px;box-shadow:0 16px 50px rgba(0,0,0,.6);transform:rotate(-1.5deg)}
 .studio-pol-btns{display:flex;gap:8px;justify-content:center;margin-top:12px}.studio-pol-btns .btn{text-decoration:none}
 .studio-gal{width:min(640px,100%);max-height:100%;overflow:auto;background:rgba(30,12,40,.96);border-radius:22px;padding:16px;text-align:center}
