@@ -110,6 +110,7 @@ export function playScene(lines, {onComplete=null, skippable=true, normalNpc=fal
   state.dialogueActive = true;
   layer().classList.remove('hidden');
   renderDialogueBox();
+  layer().classList.toggle('with-amy', !!current.amyIn);   // set before any art is placed, so it all stands on the box
   window.addEventListener('slts:languageChanged', rerenderCurrentLine);
   renderLine();
 }
@@ -280,7 +281,7 @@ function renderLine(){
       const spritePath = line.sceneSprite || line.reactions?.[sceneId] || portrait || resolveSceneSprite(sceneId,Math.max(0,turn));
       const isPortrait = !!portrait && spritePath === portrait;
       spriteEl.classList.toggle('talk-portrait', isPortrait);
-      if(isPortrait){ spriteEl.classList.remove('framed'); spriteEl.style.removeProperty('--vn-box-h'); const w = document.querySelector('.vn-wrap'); if(w) spriteEl.style.setProperty('--vn-box-h', w.offsetHeight + 'px'); }
+      if(isPortrait){ spriteEl.classList.remove('framed'); spriteEl.style.setProperty('--vn-box-top', boxTop() + 'px'); }
       spriteEl.classList.toggle('speaking', !isPortrait || speakerId === sceneId);
       if(spritePath){
         const img = imageWithFallback(spritePath, speakerName(current.lastSceneCharacter), 'vn-scene-sprite-img');
@@ -362,6 +363,14 @@ function measureFigure(img){
   bustCache.set(img.src, m);
   return m;
 }
+// Expression portraits stand ON the dialogue box: distance from the bottom of the screen to the
+// box's top edge (not the whole panel, which also holds the name tabs).
+function boxTop(){
+  const box = document.getElementById('vnNestedBorders') || document.getElementById('vnActiveBox');
+  if(!box) return 190;
+  return Math.round(layer().getBoundingClientRect().bottom - box.getBoundingClientRect().top);
+}
+
 // Amy on the left while she's in the scene: her mood from her latest line, dimmed when she isn't talking
 function renderAmyPortrait(line, speakerId){
   const el = document.getElementById('vnAmy'), lay = layer();
@@ -370,8 +379,7 @@ function renderAmyPortrait(line, speakerId){
   const mine = current.lines.slice(0, current.index + 1).filter(l => l.character === 'amy' || l.character === 'goddess_amy');
   const src = talkPortrait(amyPortraitId(), moodFor(mine[mine.length - 1]));
   lay.classList.add('with-amy');
-  const wrap = document.querySelector('.vn-wrap');
-  if(wrap) el.style.setProperty('--vn-box-h', wrap.offsetHeight + 'px');
+  el.style.setProperty('--vn-box-top', boxTop() + 'px');
   el.classList.toggle('speaking', speakerId === 'amy' || speakerId === 'goddess_amy');
   el.classList.toggle('waiting', !mine.length);   // hasn't spoken yet: just a little dimmer
   let img = el.querySelector('img');
@@ -382,7 +390,9 @@ function renderAmyPortrait(line, speakerId){
 function frameBust(img, box){
   const run = () => {
     const wrap = document.querySelector('.vn-wrap');
-    if(wrap) box.style.setProperty('--vn-box-h', wrap.offsetHeight + 'px');   // sit right on top of the panel
+    // sit right on top of the panel; with portraits (no tab row) that's the box's own top edge
+    if(layer().classList.contains('with-amy')) box.style.setProperty('--vn-box-h', (boxTop() + 4) + 'px');
+    else if(wrap) box.style.setProperty('--vn-box-h', wrap.offsetHeight + 'px');
     box.classList.add('framed');
     if(!img.naturalWidth || !box.clientHeight) return;
     const m = measureFigure(img); if(!m) return;
