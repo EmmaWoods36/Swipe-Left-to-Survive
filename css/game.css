@@ -1080,8 +1080,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 .vn-amy{position:absolute;left:max(2vw,8px);bottom:calc(var(--vn-box-top,190px) - 2px);width:min(420px,34vw);height:min(54vh,520px);display:flex;align-items:flex-end;justify-content:center;pointer-events:none;z-index:3;transition:filter .25s,transform .25s,opacity .25s}
 .vn-amy img{max-width:100%;max-height:100%;object-fit:contain;object-position:bottom center;filter:drop-shadow(0 10px 26px rgba(0,0,0,.5))}
 .vn-amy:empty{display:none}
-#dialogueLayer.with-amy .vn-amy:not(.speaking){filter:brightness(.62) saturate(.85);transform:scale(.97);transform-origin:bottom center}
-#dialogueLayer.with-amy .vn-amy.waiting{opacity:.85}
+#dialogueLayer.with-amy .vn-amy:not(.speaking){transform:scale(.95);transform-origin:bottom center}   /* steps back, same colors: no dimming (it made the two look lit differently) */
 #dialogueLayer.with-amy .vn-scene-sprite.framed{left:auto;right:max(2vw,8px);transform:none;width:min(600px,52vw)}
 #dialogueLayer.with-amy .vn-scene-sprite:not(.framed){left:auto;right:6vw;transform:none}
 #dialogueLayer.has-cg .vn-amy{opacity:0;transition:opacity .4s}
@@ -1093,7 +1092,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 /* someone else's expression portrait (e.g. Malik): mirror of Amy's box on the right, same scale */
 .vn-scene-sprite.talk-portrait{left:auto;right:max(2vw,8px);transform:none;bottom:calc(var(--vn-box-top,190px) - 2px);width:min(440px,36vw);height:min(56vh,540px);display:flex;align-items:flex-end;justify-content:center;transition:filter .25s,transform .25s}
 .vn-scene-sprite.talk-portrait .vn-scene-sprite-img{max-width:100%;max-height:100%;object-fit:contain;object-position:bottom center;position:static;width:auto;height:auto}
-#dialogueLayer.with-amy .vn-scene-sprite.talk-portrait:not(.speaking){filter:brightness(.62) saturate(.85);transform:scale(.97);transform-origin:bottom center}
+#dialogueLayer.with-amy .vn-scene-sprite.talk-portrait:not(.speaking){transform:scale(.95);transform-origin:bottom center}
 @media (max-width:820px){ .vn-scene-sprite.talk-portrait{right:0;width:52vw;height:min(41vh,370px)} }
 
 /* with expression portraits the avatar tabs are redundant (and would sit on Amy): the box keeps its speaker label */

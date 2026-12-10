@@ -1,6 +1,7 @@
 // Torso-up dialogue portraits with expressions (Shun's portrait pilot, cut from the SLTS V4 sheets).
 // Files: assets/portraits/talk/<id>/<mood>.webp, trimmed and bottom-aligned on one frame per
-// character so switching moods never makes them jump.
+// character so switching moods never makes them jump. Malik's set is color-matched to Amy's
+// (+10% contrast, -10% brightness, +8% saturation; his sheet rendered paler) — originals in malik/previous/.
 //
 // In for REVIEW: the game keeps today's dialogue look until Amber approves. Preview with
 //   ?sprites=portraits      (or ?sprites=all)
