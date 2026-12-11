@@ -157,7 +157,9 @@ export function startBattleRaw(id, {bgKey=null}={}){
 export function startGreenFlagBattle(id){
   const gf = GREEN_FLAGS[id]; if(!gf) return;
   markFought(id); if(gf.requires === 'bestieRoutes') markGreenForm(id);   // secret green-flag friends unlock their green-flag form
-  clearStage(); setBackground(gf.bg || 'beach');
+  // their own place, at the current time of day (renderBattle sets it; the old key lookup would
+  // load the apartment for a location-only key like the Beachside Café and could land over it)
+  clearStage(); if(!getLocationBg(gf.bg, getDaypartFromClock(state.clockMinutes))) setBackground(gf.bg || 'beach');
   const bars = gf.bars || 3;
   state.battle = {type:'greenFlag', enemy:gf, enemyBars:bars, enemyMaxHp:hpForBars(bars), enemyHp:hpForBars(bars), turn:'amy', log:setBattleLog};
   renderBattle({green:true});

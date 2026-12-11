@@ -73,7 +73,7 @@ const FIXED = [
     moves: [M('Steady Pace', 'ちょうどいいペース', 'attack', 12), M('Sunday Jog', '日曜ジョグ', 'attack', 17),
       M('Extra Water Bottle', '予備の水', 'heal', 18), M('Dog Park Charm', 'ドッグパークの魅力', 'attack', 19)],
     big: M('A Reservation That Exists', 'ちゃんと存在する予約', 'big', 46)},
-  {id: 'christy', name: 'Christy', ja: 'クリスティ', group: 'green', color: '#3fd47a', home: 'spaBg',
+  {id: 'christy', name: 'Christy', ja: 'クリスティ', group: 'green', color: '#3fd47a', home: 'cafe',   // the Beachside Café is her place (Amber)
     moves: [M('Spa Date Invitation', 'スパデートのお誘い', 'attack', 13), M('Honest Compliment', '正直なほめ言葉', 'attack', 18),
       M('Herbal Tea Calm', 'ハーブティーの落ち着き', 'guard', 0), M('Face Mask Truce', 'パック休戦', 'heal', 18)],
     big: M('Full Spa Day', '丸一日スパ', 'big', 46)}

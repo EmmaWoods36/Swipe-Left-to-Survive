@@ -6,6 +6,7 @@ import {GREEN_FLAGS} from '../data/greenFlags.js';
 import {SCENE_SPRITES} from '../data/sceneSprites.js';
 import {FRIENDS} from '../data/characters.js';
 import {talkPortraitActive, talkPortrait, moodFor, amyPortraitId, lineText as portraitSeed} from '../data/talkPortraits.js';
+import {applyTalkFrame} from '../data/talkFraming.js';
 
 let current = null;
 let typingTimer = null;
@@ -303,6 +304,7 @@ function renderLine(){
       if(spritePath){
         const img = imageWithFallback(spritePath, speakerName(current.lastSceneCharacter), 'vn-scene-sprite-img');
         spriteEl.append(img);
+        if(isPortrait) applyTalkFrame(img, sceneId, spritePath);   // Amy's scale, standing at their real height next to her
         if(!isPortrait) frameBust(img, spriteEl);   // expression portraits are already torso-up: same frame and scale as Amy's
       }
     }
@@ -426,6 +428,7 @@ function renderAmyPortrait(line, speakerId){
   let img = el.querySelector('img');
   if(!img){ img = document.createElement('img'); img.alt = 'Amy'; el.append(img); }
   if(src && !img.src.endsWith(src)) img.src = src;
+  applyTalkFrame(img, amyPortraitId(), src);
 }
 
 function frameBust(img, box){

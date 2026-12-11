@@ -16,6 +16,10 @@ export const HEIGHTS_CM = {
   // friends
   malik: 183, min: 175, jade: 170, chloe: 160, mia: 157,
 
+  // the people who work where Amy goes: no height given yet, so the average for their gender
+  // (the rule above) until Amber says otherwise
+  val: 162, sabrina: 162, eli: 175,
+
   // green flags
   xavier: 185, james: 181, andrew: 178, christy: 165,
 

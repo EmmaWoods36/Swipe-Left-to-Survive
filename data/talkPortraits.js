@@ -18,6 +18,11 @@
 import {state} from '../js/state.js';
 import {LINE_MOODS} from './lineMoods.js';
 import {TALK_PORTRAIT_MANIFEST} from './talkPortraitManifest.js';
+import {NO_FACE} from './talkFaces.js';
+
+// scene images with no face in them (back of the hair, an arm, a torso close-up) can't stand next to
+// Amy at her scale, so they're left out of conversations (tools/measure_talk_faces.py lists them)
+const hasFace = (id, f) => !(NO_FACE[id] || []).some(n => f.endsWith('/' + n + '.webp'));
 
 const MOODS = ['neutral', 'amused', 'skeptical', 'uncomfortable', 'angry', 'determined'];
 const pilot = (id, names = MOODS, alias = {}) => {
@@ -34,7 +39,9 @@ export const TALK_PORTRAITS = {
   // The Pattern's six are numbered; the boss rule keeps him hidden in dialogue for now
   pattern: {...pilot('pattern', ['expression_01', 'expression_02', 'expression_03', 'expression_04', 'expression_05', 'expression_06'],
     {neutral: 'expression_01', amused: 'expression_02', skeptical: 'expression_03', angry: 'expression_04', uncomfortable: 'expression_05', determined: 'expression_06'}), boss: true},
-  ...Object.fromEntries(Object.entries(TALK_PORTRAIT_MANIFEST).map(([id, e]) => [id, {moods: e.moods, pending: e.pending || [], source: e.source}]))
+  ...Object.fromEntries(Object.entries(TALK_PORTRAIT_MANIFEST).map(([id, e]) => [id, {
+    moods: Object.fromEntries(Object.entries(e.moods).map(([m, fs]) => [m, fs.filter(f => hasFace(id, f))]).filter(([, fs]) => fs.length)),
+    pending: e.pending || [], source: e.source}]))
 };
 
 function flag(){

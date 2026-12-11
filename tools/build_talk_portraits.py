@@ -16,7 +16,8 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'assets/portraits/talk')
 MAXH = 900          # web size
-TORSO = 0.60        # three-quarter-body talk art: keep head to hips (~60% of the figure)
+TORSO = 1.0         # keep the whole approved image: the dialogue box covers the legs, and the game needs the
+                    # torso below the waist so a taller person can stand higher than Amy without floating (Amber, Dec 11)
 
 # mood -> scene numbers, picked by looking at each image (expression + body language)
 SETS = {
@@ -50,8 +51,8 @@ SOURCE_OVERRIDE = {
     'millionaire': 'assets/characters/villains/marquis_low_key_millionaire_headshot.png', # talk image had no shades/fur coat
     'broke_dreamer': 'assets/characters/villains/joey_broke_balladeer_headshot.png',   # talk image had no beanie/plaid
 }
-# christy: her approved image is already a bust, so 60% cut her off at the chest and she read tighter than Amy
-TORSO_OVERRIDE = {'christy': 0.9}
+# per-character cut, if the whole image ever needs trimming (none now: framing is done in data/talkFraming.js)
+TORSO_OVERRIDE = {}
 # characters whose cutouts have a light halo (Shun's UAT: Christy's bob, James's shirt edge, Xavier's glasses/hand)
 DEFRINGE = {'christy': 3, 'james': 2, 'xavier': 1, 'val': 1}
 
