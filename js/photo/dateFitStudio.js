@@ -20,13 +20,44 @@ import {drawnHeightCm, heightCm} from '../../data/characterHeights.js';
 import {LOCATION_BACKGROUNDS} from '../../data/locations.js';
 import {garmentPlacement, trimmedBase} from '../closet/paperDoll.js';
 import {outfitItems, initializeWardrobe} from '../closet/outfit.js';
+import {RED_FLAGS} from '../../data/redFlags.js';
+import {hasFought} from '../profile.js';
 
-const COMPANION_NAMES = {malik:['Malik','マリク'],min:['Min','ミン'],jade:['Jade','ジェイド'],chloe:['Chloe','クロエ'],mia:['Mia','ミア'],xavier:['Xavier','ザビエル'],james:['James','ジェームズ'],andrew:['Andrew','アンドリュー'],christy:['Christy','クリスティ']};
+// Anyone can be in the photo, anywhere (Amber, Dec 11 2026): friends, green flags, the people who
+// work where Amy goes, and the red flags. Two rules keep the story intact:
+//   - Andrew only once Amy knows his name (one reveal state, same as everywhere else)
+//   - a red flag only once Amy has met him/her in the story (the roster isn't spoiled up front)
+// The bosses (The Algorithm, The Pattern) aren't photo companions.
+const COMPANION_NAMES = {malik:['Malik','マリク'],min:['Min','ミン'],jade:['Jade','ジェイド'],chloe:['Chloe','クロエ'],mia:['Mia','ミア'],xavier:['Xavier','ザビエル'],james:['James','ジェームズ'],andrew:['Andrew','アンドリュー'],christy:['Christy','クリスティ'],
+  val:['Val','ヴァル'],sabrina:['Sabrina','サブリナ'],eli:['Eli','エリ']};
+const BOSSES = ['algorithm', 'pattern'];
+const RED_IDS = Object.keys(RED_FLAGS).filter(id => !BOSSES.includes(id));
+// "THE 2 A.M. SUMMONER" -> "The 2 A.M. Summoner"
+const titleCase = n => String(n).toLowerCase().split(' ').map(w => w.includes('.') ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 // Andrew's name follows the one reveal state (??? on park visits 1 and 2 -> Andrew at his intro line)
-const companionName = c => c === 'andrew' ? andrewName() : COMPANION_NAMES[c] ? tx(COMPANION_NAMES[c][0], COMPANION_NAMES[c][1]) : c;
-const ALL_COMPANIONS = ['solo', 'malik', 'min', 'jade', 'chloe', 'mia', 'xavier', 'james', 'andrew', 'christy'];
-// Andrew can't be a photo companion until Amy actually knows him
-const companions = () => ALL_COMPANIONS.filter(c => c !== 'andrew' || andrewRevealed());
+const companionName = c => c === 'andrew' ? andrewName()
+  : COMPANION_NAMES[c] ? tx(COMPANION_NAMES[c][0], COMPANION_NAMES[c][1])
+  : RED_FLAGS[c] ? tx(titleCase(RED_FLAGS[c].name), RED_FLAGS[c].jaName || RED_FLAGS[c].name) : c;
+const GROUPS = [
+  ['friends', 'Friends', '友達', ['malik', 'min', 'jade', 'chloe', 'mia']],
+  ['green', 'Green flags', 'グリーンフラッグ', ['xavier', 'james', 'andrew', 'christy']],
+  ['town', 'Around town', '街の人', ['val', 'sabrina', 'eli']],
+  ['red', 'Red flags you’ve met', '出会ったレッドフラッグ', RED_IDS]
+];
+const available = c => c === 'andrew' ? andrewRevealed() : RED_IDS.includes(c) ? hasFought(c) : true;
+const companions = () => ['solo', ...GROUPS.flatMap(g => g[3]).filter(available)];
+// Val, Sabrina and Eli's approved art stops at the thigh/hip: they stand in waist-up photos (a full-body
+// shot would show the cut edge). shows = how much of their drawn height the art covers, worked out from
+// the eye-to-chin size of the same art style (a full figure is ~19.6 eye-to-chins tall, hair included).
+const PARTIAL = {
+  val:     {art: 'assets/sprites/scenes/npcs/val/val_scene_01.png',         shows: 0.59},
+  sabrina: {art: 'assets/sprites/scenes/npcs/sabrina/sabrina_scene_02.png', shows: 0.52},
+  eli:     {art: 'assets/sprites/scenes/npcs/eli/eli_scene_01.png',         shows: 0.48}   // short hair: ~17.5 eye-to-chins tall
+};
+// the 2D art a companion stands in when there's no 3D model
+const companionArt = c => PARTIAL[c] ? PARTIAL[c].art
+  : renderedArt(c, 'idle_front') || (RED_FLAGS[c] ? `assets/sprites/clean/battle/${c}.png` : `assets/sprites/clean/fullbody/${c}.png`);
+const frameFor = () => opts.frame === 'full' && PARTIAL[opts.companion] ? 'waist' : opts.frame;
 const captionFor = (companion, placeKey) => { const pl = PLACES.find(p => p[0] === placeKey); return `${companion === 'solo' || !companion ? 'Amy' : 'Amy + ' + companionName(companion)}${pl ? ' · ' + L(pl[1], pl[2]) : ''}`; };
 const PLACES = [
   ['apartment', 'Apartment', '部屋'], ['beach', 'Beach', 'ビーチ'], ['park', 'Park', '公園'],
@@ -140,7 +171,11 @@ function buildTabs(t){
     o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { opts.time = b.dataset.k; setPlace(); buildTabs('place'); });
     o.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { opts.place = b.dataset.p; setPlace(); buildTabs('place'); });
   }else if(t === 'who'){
-    o.innerHTML = `<div class="chips">${companions().map(c => `<button class="chip ${c === opts.companion ? 'on' : ''}" data-c="${c}">${c === 'solo' ? L('Just Amy','エイミーだけ') : companionName(c)}</button>`).join('')}</div>`;
+    const chip = c => `<button class="chip ${c === opts.companion ? 'on' : ''}" data-c="${c}">${c === 'solo' ? L('Just Amy','エイミーだけ') : companionName(c)}</button>`;
+    o.innerHTML = `<div class="chips">${chip('solo')}</div>` + GROUPS.map(([k, en, ja, ids]) => {
+      const here = ids.filter(available);
+      return here.length ? `<p class="studio-note"><b>${L(en, ja)}</b></p><div class="chips">${here.map(chip).join('')}</div>` : '';
+    }).join('') + (PARTIAL[opts.companion] ? `<p class="studio-note">${L('Their art is waist-up, so this photo is too.','この人の絵は上半身なので、写真も上半身になります。')}</p>` : '');
     o.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { opts.companion = b.dataset.c; setCompanion(); buildTabs('who'); });
   }else if(t === 'amy'){
     const has3d = !!studioModelFor('amy');
@@ -154,7 +189,7 @@ function buildTabs(t){
     o.innerHTML = `<div class="chips">${POSES.map(p => `<button class="chip ${p[0] === opts.pose ? 'on' : ''}" data-q="${p[0]}" ${can ? '' : 'disabled'}>${L(p[1], p[2])}</button>`).join('')}</div>${can ? '' : `<p class="studio-note">${L('Poses work with 3D Amy.','ポーズは3Dエイミーで使えます。')}</p>`}`;
     o.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { opts.pose = b.dataset.q; applyPose(); buildTabs('pose'); });
   }else{
-    o.innerHTML = `<div class="chips">${chips(FRAMES, opts.frame)}</div><label class="studio-slide">↔ <input type="range" min="-110" max="110" value="${Math.round(opts.orbit * 100)}" id="stOrbit"></label><p class="studio-note">${L('Tip: drag the picture to turn the camera.','ヒント：画面をドラッグするとカメラが回る。')}</p>`;
+    o.innerHTML = `<div class="chips">${chips(FRAMES, frameFor())}</div>${PARTIAL[opts.companion] ? `<p class="studio-note">${L('Waist-up with this person (their art stops at the hip).','この人とは上半身まで（絵が腰までのため）。')}</p>` : ''}<label class="studio-slide">↔ <input type="range" min="-110" max="110" value="${Math.round(opts.orbit * 100)}" id="stOrbit"></label><p class="studio-note">${L('Tip: drag the picture to turn the camera.','ヒント：画面をドラッグするとカメラが回る。')}</p>`;
     o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { opts.frame = b.dataset.k; buildTabs('cam'); });
     o.querySelector('#stOrbit').oninput = e => opts.orbit = e.target.value / 100;
   }
@@ -193,14 +228,17 @@ function lightFor(time){
   S.scene.traverse(o => { if(o.userData && o.userData.billboard) o.material.color.setHex(L0.tint); });
 }
 
-function billboard(url, heightM, cb){
+// shows < 1: the art covers only the top part of the figure (cut at the hip/thigh); it's sized for the
+// whole person and lifted so the cut sits where that part of the body is
+function billboard(url, heightM, cb, shows = 1){
   S.texLoader.load(url, t => {
     if(!S) return;
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const fig = measureFigure(t.image);
-    const H = heightM * UNITS / (fig.bottom - fig.top);
+    const H = heightM * shows * UNITS / (fig.bottom - fig.top);
     const W = H * t.image.width / t.image.height;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, H / 2 - (1 - fig.bottom) * H, 0), new THREE.MeshBasicMaterial({map: t, transparent: true, alphaTest: 0.02, color: S.lightTint ?? 0xffffff}));
+    const lift = (1 - shows) * heightM * UNITS;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, H / 2 - (1 - fig.bottom) * H + lift, 0), new THREE.MeshBasicMaterial({map: t, transparent: true, alphaTest: 0.02, color: S.lightTint ?? 0xffffff}));
     m.userData.billboard = true;   // gets the day/sunset/night tint, like the lit 3D figures
     cb(m, heightM * UNITS);
   });
@@ -291,11 +329,13 @@ function setCompanion(){
       swapSlot('comp', {model: m, obj: m.group, h: m.heightUnits}); m.pose('victory', 1);
     }).catch(() => {});
   }else{
-    billboard(renderedArt(c, 'idle_front') || `assets/sprites/clean/fullbody/${c}.png`, drawnHeightCm(c) / 100, (m, h) => {
+    const shows = PARTIAL[c]?.shows || 1;
+    billboard(companionArt(c), drawnHeightCm(c) / 100, (m, h) => {
       if(!S || opts.companion !== want){ m.geometry.dispose(); m.material.dispose(); return; }
       m.position.x = placeOf('comp');
-      swapSlot('comp', {obj: m, h});
-    });
+      swapSlot('comp', {obj: m, h, cutY: shows < 1 ? h * (1 - shows) : 0});
+      if(tab === 'cam' || tab === 'who') buildTabs(tab);
+    }, shows);
   }
   updateTag();
 }
@@ -315,9 +355,13 @@ function frameCamera(dt){
   const vTan = Math.tan(S.camera.fov * Math.PI / 360);
   const aspect = S.camera.aspect;
   const fitW = (w) => w / 2 / (vTan * aspect);
-  if(opts.frame === 'close'){ ty = H * 0.82; dist = Math.max(H * 0.3 / vTan, fitW(duo ? 1.5 : 0.8)); }
-  else if(opts.frame === 'waist'){ ty = H * 0.66; dist = Math.max(H * 0.55 / 2 / vTan * 1.15, fitW(duo ? 2.0 : 1.1)); }
+  const frame = frameFor();
+  if(frame === 'close'){ ty = H * 0.82; dist = Math.max(H * 0.3 / vTan, fitW(duo ? 1.5 : 0.8)); }
+  else if(frame === 'waist'){ ty = H * 0.66; dist = Math.max(H * 0.55 / 2 / vTan * 1.15, fitW(duo ? 2.0 : 1.1)); }
   else{ ty = H * 0.5; dist = Math.max(H * 1.12 / 2 / vTan, fitW(duo ? 2.4 : 1.4)); }
+  // a companion whose art stops at the hip: keep the cut edge below the bottom of the picture
+  const cut = S.comp && S.comp.cutY;
+  if(cut) ty = Math.max(ty, cut + dist * vTan + H * 0.03);
   const k = Math.min(1, dt * 6);
   S.look.lerp(new THREE.Vector3(cx, ty, 0), k);
   S.camPos.lerp(new THREE.Vector3(cx + Math.sin(opts.orbit) * dist, ty + 0.05, Math.cos(opts.orbit) * dist), k);
@@ -431,7 +475,7 @@ function classicPhoto(companion){
   stage.innerHTML = `<div class="polaroid"><div class="polaroid-frame" id="polaroidFrame" style="height:340px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:linear-gradient(180deg,#ffe3f1,#ffc2dd)"></div><p style="margin:10px 0 0"><b>Amy${companion === 'solo' ? '' : ' + ' + companionName(companion)}</b></p></div>`;
   const frame = document.getElementById('polaroidFrame');
   const people = [['assets/sprites/clean/fullbody/amy.png', 'Amy']];
-  if(companion !== 'solo') people.push([`assets/sprites/clean/fullbody/${companion}.png`, companionName(companion)]);
+  if(companion !== 'solo') people.push([companionArt(companion), companionName(companion)]);
   people.forEach(([src, alt]) => { const img = imageWithFallback([src], alt); img.style.cssText = 'height:100%;width:auto;max-width:48%;object-fit:contain;object-position:bottom'; frame.append(img); });
   state.gallery.push({companion, date: Date.now()});
 }
