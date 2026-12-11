@@ -1,5 +1,6 @@
 import {eat, quietTime, prepChips, foodTag} from './prep.js';
-import {canAskOut, askOut} from './scenes/dateAsk.js';
+import {secretRoutesArmed} from './profile.js';
+import {canAskOut, askOut, bestieBeatFor} from './scenes/dateAsk.js';
 import {state,hasSaveData,deleteSave,resetCampaign,autosave,advanceGameMinutes,TIME_COSTS,sleepUntilMorning,isDayZeroSleepLocked,getClockPeriod,formatClockTime,getClockHour,getDaypartFromClock,startPassiveClock,stopPassiveClock} from './state.js';
 import {motionReduced, setMotionReduced} from './settings.js';
 import {t,tx,toggleLanguage} from './localization.js';
@@ -137,7 +138,7 @@ export function showTitle({startGame, showMap, showCloset, showPhoto, continueGa
   // With a save, starting over is its own explicit choice (with a confirmation), never a
   // half-reset that keeps the old run's HP, money and matches.
   if(hasSaveData()) g.append(button(tx('New Game','はじめから'), () => confirmNewGame(startGame)));
-  else g.append(button(t('start'), startGame, 'primary'));
+  else g.append(button(t('start'), () => { markReplay(); startGame(); }, 'primary'));
   g.append(button(t('map'), showMap));
   g.append(button(t('closet'), showCloset));
   g.append(button(t('dateFit'), showPhoto));
@@ -150,11 +151,21 @@ export function showTitle({startGame, showMap, showCloset, showPhoto, continueGa
   renderHud();
 }
 
+// A secret route's own story beat (unlocked replay, after The Pattern): its own button, never the hangout
+function addBestieBeat(g, place, back){
+  const beat = bestieBeatFor(place);
+  if(beat) g.append(button(tx(beat.label[0], beat.label[1]), () => askOut(beat.id, back), 'bestie-beat'));
+}
+
+// A New Game after the secret code (with all four canon romances done) is the replay where the
+// secret routes can open. Nothing else from the old campaign comes along (resetCampaign).
+function markReplay(){ if(secretRoutesArmed()) state.secretReplay = true; }
+
 function confirmNewGame(startGame){
   showMessage(tx('Start a new game?','はじめからにする？'),
     tx('This erases your current campaign: day, HP, money, stats, matches, story progress and the clothes you bought.\nKept: your photo gallery, Versus/Arcade unlocks and achievements.',
        '現在のキャンペーンを消去します：日付、HP、お金、ステータス、マッチ、ストーリーの進行、買った服。\n残るもの：写真ギャラリー、バーサス／アーケードの解放、実績。'),
-    [{label:tx('Yes, start over','はい、はじめから'), className:'danger', onClick:() => { resetCampaign(); deleteSave(); startGame(); }},
+    [{label:tx('Yes, start over','はい、はじめから'), className:'danger', onClick:() => { resetCampaign(); markReplay(); deleteSave(); startGame(); }},
      {label:tx('Keep my game','やめておく'), className:'primary', onClick:() => showTitle(titleRoutes)}]);
 }
 
@@ -450,6 +461,7 @@ function showLibraryMenu({goBattle, showCloset, showPhoto}={}){
   // Talk to [location person]
   g.append(button(socializeLabel('library'), () => visitSafeArea('library', () => showLibraryMenu({goBattle, showCloset, showPhoto}), {characterId:'xavier'})));
   g.append(button(tx('Talk to Friends','友達と話す'), () => visitSafeArea('library', () => showLibraryMenu({goBattle, showCloset, showPhoto}), {friendsOnly:true})));
+  addBestieBeat(g, 'library', () => showLibraryMenu({goBattle, showCloset, showPhoto}));
   g.append(button(tx('Return to Map','マップへ戻る'), () => showMap({goBattle, showCloset, showPhoto})));
   renderHud();
 }
@@ -572,6 +584,7 @@ function showParkMenu({goBattle, showCloset, showPhoto}={}){
   }));
   // Talk to Friends (Min, Mia)
   g.append(button(tx('Talk to Friends','友達と話す'), () => visitSafeArea('park', () => showParkMenu({goBattle, showCloset, showPhoto}), {friendsOnly:true})));
+  addBestieBeat(g, 'park', () => showParkMenu({goBattle, showCloset, showPhoto}));
   // Andrew / Cute Stranger encounter
   const stage = state.andrewEncounterStage || 0;
   const andrewLabel = state.andrewNameKnown ? tx('Talk to Andrew','アンドリューと話す')
@@ -634,6 +647,7 @@ function showBeachMenu({goBattle, showCloset, showPhoto}={}){
   }, 'primary'));
   // Talk to [location person]
   g.append(button(socializeLabel('beach'), () => visitSafeArea('beach', () => showBeachMenu({goBattle, showCloset, showPhoto}))));
+  addBestieBeat(g, 'beach', () => showBeachMenu({goBattle, showCloset, showPhoto}));
   // Beachside Cafe — nested sublocation
   const cafeOpen = isLocationOpen('beachsideCafe', state.clockMinutes);
   g.append(button(tx('Visit Beachside Cafe','海辺のカフェに行く'), () => {

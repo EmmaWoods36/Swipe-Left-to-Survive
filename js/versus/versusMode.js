@@ -106,13 +106,16 @@ function renderSelect(){
     ['red', L('Red Flags', 'レッドフラッグ')],
     ['boss', L('Bosses', 'ボス')]
   ];
-  const unlocked = VERSUS_ROSTER.filter(isUnlocked).length;
+  // Secret-route forms (Malik, Min, Mia as green flags) aren't shown at all until unlocked, so the
+  // select screen never hints that the secret exists (no locked tile, no count)
+  const shown = VERSUS_ROSTER.filter(f => f.group !== 'greenForm' || isUnlocked(f));
+  const unlocked = shown.filter(isUnlocked).length;
   const step = !sel.p1 ? L('Choose your fighter', 'キャラクターを選択') : !sel.p2 ? L('Choose a CPU opponent — or Find Match to fight a real person', 'CPUの相手を選ぶ — またはオンライン対戦で本物の相手と') : L('Ready?', '準備はいい？');
   screenLayer().innerHTML = `<div class="vs-select">
     <header class="vs-head">
       <h2>VERSUS</h2>
       <p class="vs-step">${step}</p>
-      <p class="vs-count">${unlocked}/${VERSUS_ROSTER.length} ${L('unlocked', '解放済み')}</p>
+      <p class="vs-count">${unlocked}/${shown.length} ${L('unlocked', '解放済み')}</p>
     </header>
     <div class="vs-groups"></div>
     <footer class="vs-foot">
@@ -121,7 +124,7 @@ function renderSelect(){
     </footer></div>`;
   const wrap = screenLayer().querySelector('.vs-groups');
   for(const [gs, label] of groups){
-    const list = VERSUS_ROSTER.filter(f => gs.split(' ').includes(f.group));
+    const list = shown.filter(f => gs.split(' ').includes(f.group));
     const sec = document.createElement('section');
     sec.innerHTML = `<h3>${label}</h3><div class="vs-grid"></div>`;
     list.forEach(f => sec.querySelector('.vs-grid').append(card(f)));

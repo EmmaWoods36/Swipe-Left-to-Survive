@@ -13,6 +13,10 @@ import numpy as np, cv2
 from PIL import Image
 
 src, group, cid = sys.argv[1:4]
+# optional 4th argument: how far (px) from the outside a white pocket may sit and still count as
+# background. 7 by default; Val's ponytail has white showing between strands further in (Shun's
+# UAT, Dec 11: "white remnants around her hair against the darker Restaurant backdrop"), so 45.
+REACH = int(sys.argv[4]) if len(sys.argv) > 4 else 7
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out = os.path.join(ROOT, f'assets/sprites/scenes/{group}/{cid}/v2')
 os.makedirs(out, exist_ok=True)
@@ -26,7 +30,7 @@ for f in sorted(glob.glob(os.path.join(src, '**', '*.[pP][nN][gG]'), recursive=T
 for n, f in enumerate(files, 1):
     rgb = np.array(Image.open(f).convert('RGB'))
     mx, mn = rgb.max(2).astype(int), rgb.min(2).astype(int)
-    cand = ((mx - mn < 22) & (mn > 190)).astype(np.uint8)
+    cand = ((mx - mn < (30 if REACH > 7 else 22)) & (mn > (182 if REACH > 7 else 190))).astype(np.uint8)
     k, lab = cv2.connectedComponents(cand, connectivity=8)
     seeds = set(np.unique(np.concatenate([lab[0], lab[:, 0], lab[:, -1]]))) - {0}
     bg = np.isin(lab, list(seeds))
@@ -34,7 +38,7 @@ for n, f in enumerate(files, 1):
     # or between an arm and the body) are background too; eye whites and teeth never touch it
     stats = np.bincount(lab.ravel())
     for _ in range(3):
-        near = cv2.dilate(bg.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)
+        near = cv2.dilate(bg.astype(np.uint8), np.ones((REACH, REACH), np.uint8)).astype(bool)
         touch = set(np.unique(lab[near & ~bg & (lab > 0)])) - seeds
         add = [i for i in touch if stats[i] < 20000]
         if not add: break

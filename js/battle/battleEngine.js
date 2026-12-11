@@ -1,4 +1,5 @@
 import {state,clamp,autosave} from '../state.js';
+import {markRomance} from '../profile.js';
 import {callName} from '../../data/callNames.js';
 import {tx} from '../localization.js';
 import {clearStage,setActions,renderHud,showMap,showMessage} from '../screens.js';
@@ -614,6 +615,7 @@ function setGreenActions(){
   }
   function greenEnd(accepted){
     state.battle=null;
+    if(accepted) markRomance(b.enemy.id);   // a canon romance is complete when Amy accepts their date (profile, survives a replay)
     autosave();
     // Bestie Routes get their own ending instead of the generic green-flag message
     const bestie = BESTIE_ENDINGS[b.enemy.id];

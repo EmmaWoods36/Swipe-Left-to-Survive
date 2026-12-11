@@ -3,7 +3,7 @@
 // - After The Pattern, green flags (Andrew, Xavier, James, Christy) can ask Amy out in
 //   conversation. Only if she says yes does their date start, with the friendly green-flag
 //   "battle". Saying no changes nothing.
-// - Bestie routes (Malik, Min, Mia; unlocked with BESTIE ROUTES, after The Pattern) are a
+// - Secret routes (Malik, Min, Mia; four canon romances + code + replay, then The Pattern) are a
 //   separate, clearly romantic opt-in. Saying no keeps the friendship exactly as it was.
 // Each person asks at most once a day, so hangouts don't turn into a sales pitch.
 import {state, autosave} from '../state.js';
@@ -60,12 +60,29 @@ const ASKS = {
 };
 
 // Can this person ask Amy out right now?
-export function canAskOut(id){
+// Canon green flags: in an ordinary visit, after The Pattern. Secret routes (Malik, Min, Mia):
+// never from a casual hangout ("Talk to Friends" stays a hangout); only from their own route beat
+// (bestieBeatFor), which exists only in an unlocked replay. See secretRoutesOpen in unlocks.js.
+export function canAskOut(id, {beat = false} = {}){
   const gf = GREEN_FLAGS[id], a = ASKS[id];
   if(!gf || !a || !state.unlocked?.postPattern || !isGreenFlagUnlocked(gf)) return false;
+  if(gf.requires === 'bestieRoutes' && !beat) return false;
   if(id === 'andrew' && !state.andrewNameKnown) return false;
   if(['james', 'xavier', 'christy'].includes(id) && !state[`${id}NameKnown`]) return false;
   return (state.askedOutDay || {})[id] !== state.day;
+}
+
+// Secret-route story beats: one place each, shown as its own button (never the hangout button)
+const BEAT_AT = {malik: 'beach', min: 'library', mia: 'park'};
+const BEAT_LABEL = {
+  malik: ['💌 Malik asked you to meet him here', '💌 マリクがここで会いたいって'],
+  min: ['💌 Min saved you a seat', '💌 ミンが席を取っておいてくれた'],
+  mia: ['💌 Mia is waiting by the fountain', '💌 ミアが噴水のそばで待ってる']
+};
+// {id, label:[en,ja]} for the secret-route beat at this place, or null
+export function bestieBeatFor(place){
+  const id = Object.keys(BEAT_AT).find(k => BEAT_AT[k] === place);
+  return id && canAskOut(id, {beat: true}) ? {id, label: BEAT_LABEL[id]} : null;
 }
 
 // Plays the ask as a conversation. Yes starts their date (the friendly green-flag battle);

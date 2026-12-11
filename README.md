@@ -61,8 +61,8 @@ The Pattern sprites are wired into the final boss fight.
 ## v1.9 Cheat Route Patch
 - Adds earned cheat progression with persistent localStorage progress.
 - Adds title/menu options for **Enter Cheat Code** and **Unlocked Cheats**.
-- First playthrough has no active cheats; BESTIE ROUTES unlocks after James, Xavier, Andrew, and Choose Yourself endings.
-- BESTIE ROUTES enables cheat-only Malik and Min endgame date battles: Malik at the Beach, Min at the Aquarium.
+- First playthrough has no active cheats. The secret code only takes after all four canon romances (Andrew, Xavier, James, Christy: Amy accepts their date), and the secret routes open only in a replay started with New Game after that, once The Pattern is beaten.
+- In that replay, Malik (Beach), Min (Library) and Mia (Park) each get their own story-beat button; Talk to Friends never confesses.
 - GIRL ROUTE unlocks after Malik + Min are completed and enables Mia at the Beachside Cafe.
 - Adds placeholder background keys/locations for Aquarium and Beachside Cafe.
 

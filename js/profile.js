@@ -14,6 +14,8 @@ function load(){
   cache.greenForms = Array.isArray(cache.greenForms) ? cache.greenForms : [];
   cache.beaten = Array.isArray(cache.beaten) ? cache.beaten : [];
   cache.achievements = Array.isArray(cache.achievements) ? cache.achievements : [];
+  cache.romances = Array.isArray(cache.romances) ? cache.romances : [];
+  cache.secretArmed = !!cache.secretArmed;
   // a save from before profiles existed still counts
   try{
     const d = state.defeated ? [...state.defeated] : [];
@@ -37,3 +39,18 @@ export function hasGreenForm(id){ return load().greenForms.includes(id); }
 // achievements: returns true the first time, so the toast only shows once
 export function markAchievement(id){ const p = load(); if(!id || p.achievements.includes(id)) return false; p.achievements.push(id); save(); return true; }
 export function hasAchievement(id){ return load().achievements.includes(id); }
+
+// === Secret routes (Malik, Min, Mia): the gate (Amber / Shun, Dec 11 2026) ===
+// 1) complete all four canon romances: Andrew, Xavier, James and Christy (Amy accepts their date
+//    after their green-flag encounter); 2) enter the secret code; 3) replay the game (New Game).
+// The four completions and the armed code outlive a replay; day, date and conversation state don't.
+// Beating The Pattern, meeting everyone or going on four LoveLoop dates is never a substitute.
+export const CANON_ROMANCES = ['andrew', 'xavier', 'james', 'christy'];
+export function markRomance(id){ const p = load(); if(CANON_ROMANCES.includes(id) && !p.romances.includes(id)){ p.romances.push(id); save(); } }
+export function romancesDone(){ return CANON_ROMANCES.filter(id => load().romances.includes(id)); }
+export function allRomancesDone(){ return romancesDone().length === CANON_ROMANCES.length; }
+// the code only takes once all four are done; returns whether it took
+export function armSecretRoutes(){ if(!allRomancesDone()) return false; const p = load(); p.secretArmed = true; save(); return true; }
+export function secretRoutesArmed(){ return load().secretArmed && allRomancesDone(); }
+// QA only: forget profile-level progress (used by the test scripts, never by the game)
+export function _resetProfileForQA(){ cache = {}; save(); cache = null; }
