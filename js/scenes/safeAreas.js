@@ -1,7 +1,7 @@
 import {state} from '../state.js';
 import {tx} from '../localization.js';
-import {SAFE_AREAS,pickFriendConversation,pickNpcConversation} from '../../data/conversationBank.js';
-import {pickKnownNpcConversation} from '../../data/knownNpcConversations.js';
+import {SAFE_AREAS,FRIEND_CONVERSATIONS,NPC_CONVERSATIONS,GREEN_FLAG_NPC_CONVERSATIONS} from '../../data/conversationBank.js';
+import {KNOWN_NPC_CONVERSATIONS} from '../../data/knownNpcConversations.js';
 import {playScene} from '../dialogueEngine.js';
 import {showMessage,clearStage,renderHud} from '../screens.js';
 import {AudioManager} from '../audioManager.js';
@@ -11,10 +11,11 @@ import {hangOut} from '../prep.js';
 
 // A named action must always target that person. Random selection is confined
 // to the area's friend pool and never changes a named NPC action's identity.
-export function visitSafeArea(areaId,onReturn,{characterId=null,friendsOnly=false}={}){
+export function visitSafeArea(areaId,onReturn,{characterId=null,friendsOnly=false,place=null}={}){
   const area=SAFE_AREAS[areaId];
   if(!area){onReturn?.();return;}
-  const locationKey=areaId==='cafe'?'beachsideCafe':areaId;
+  // place: where Amy actually is (Val works the Restaurant and the Food Court; the backdrop follows Amy)
+  const locationKey=place||(areaId==='cafe'?'beachsideCafe':areaId);
   const allowed=[...(area.friends||[]),area.npc,area.greenFlagNpc].filter(Boolean);
   let id=characterId;
   if(id && !allowed.includes(id)){onReturn?.();return;}
@@ -22,8 +23,7 @@ export function visitSafeArea(areaId,onReturn,{characterId=null,friendsOnly=fals
   if(!id && area.friends?.length) id=area.friends[Math.floor(Math.random()*area.friends.length)];
   const encounterKey=`${id}EncounterStage`;
   const nextEncounter=(state[encounterKey]||0)+1;
-  const lines=pickKnownNpcConversation(id,nextEncounter) ||
-    (area.friends?.includes(id)?pickFriendConversation(id):pickNpcConversation(id));
+  const lines=pickVisitConversation(id,nextEncounter,!!area.friends?.includes(id));
   clearStage();
   state.screen=locationKey;
   const bg=getLocationBg(locationKey,getDaypartFromClock(state.clockMinutes));
@@ -50,5 +50,27 @@ export function visitSafeArea(areaId,onReturn,{characterId=null,friendsOnly=fals
     wrapUp();
   }});
   renderHud();
+}
+// Casual visits draw from every exchange that fits the person and how well Amy knows them, and never play the
+// same exchange twice in a row when another one qualifies (Shun's UAT). Known regulars (James, Xavier, Christy):
+// the first exchange is how they meet and plays once; after that, the "back again" exchanges, plus warmer ones
+// that only make sense later (James saving her seat "three times, actually") from the third visit.
+// Two older lines are left out on purpose: Xavier's "you're the girl from the library?" (it would play IN the
+// library) and Christy's "I tried the tea you recommended" (she recommended the tea to Amy, not the other way).
+const LATER = {james: 3};
+export function pickVisitConversation(id, encounter, isFriend){
+  let pool;
+  const known = KNOWN_NPC_CONVERSATIONS[id];
+  if(known?.length){
+    if(encounter <= 1) return known[0];
+    pool = known.slice(1);
+    if(LATER[id] && encounter >= LATER[id]) pool = pool.concat(GREEN_FLAG_NPC_CONVERSATIONS[id] || []);
+  } else pool = (isFriend ? FRIEND_CONVERSATIONS[id] : NPC_CONVERSATIONS[id]) || [];
+  if(!pool.length) return null;
+  const keyOf = c => (c[0]?.text?.en || '') + '|' + c.length;
+  const last = (state.lastConversation || {})[id];
+  const fresh = pool.filter(c => keyOf(c) !== last), pick = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length || pool.length))];
+  (state.lastConversation ||= {})[id] = keyOf(pick);
+  return pick;
 }
 export function getSafeAreaLocations(){return Object.entries(SAFE_AREAS).map(([id,area])=>({id,name:area.name,bg:area.bg}));}

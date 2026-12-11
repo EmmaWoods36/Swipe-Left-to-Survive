@@ -919,7 +919,7 @@ export function showRestaurantMenu({foodCourt=false,onReturn=()=>showMap()}={}){
     })));
     menu.append(button(tx('Back','戻る'),back));renderHud();
   },'primary'));
-  g.append(button(tx('Talk to Val','ヴァルと話す'),()=>visitSafeArea('restaurant',back,{characterId:'val'})));
+  g.append(button(tx('Talk to Val','ヴァルと話す'),()=>visitSafeArea('restaurant',back,{characterId:'val',place:foodCourt?'foodCourt':'restaurant'})));
   g.append(button(tx('Talk to Friends','友達と話す'),()=>visitSafeArea('restaurant',back,{friendsOnly:true})));
   g.append(button(foodCourt?tx('Back to Mall','モールへ戻る'):tx('Return to Map','マップへ戻る'),onReturn));renderHud();
 }

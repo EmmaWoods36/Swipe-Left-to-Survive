@@ -105,6 +105,9 @@ export function playScene(lines, {onComplete=null, skippable=true, normalNpc=fal
   stopDialogue();
   current = {lines, index:0, onComplete, skippable, normalNpc, fullLine:'', speakers:[]};
   current.speakers = buildSpeakerRegistry(lines);
+  // the other person is on screen from the first line when the scene opens on Amy's line
+  // (only then, so narrated entrances still reveal the character when they speak)
+  if(lines[0]?.character === 'amy') current.lastSceneCharacter = (lines.find(l => l.character && l.character !== 'amy' && l.character !== 'goddess_amy') || {}).character;
   // Amy's dialogue portrait (only when her portraits are switched on/previewed and she talks in this scene)
   current.amyIn = lines.some(l => l.character === 'amy' || l.character === 'goddess_amy') && talkPortraitActive(amyPortraitId());
   state.dialogueActive = true;
@@ -112,7 +115,15 @@ export function playScene(lines, {onComplete=null, skippable=true, normalNpc=fal
   renderDialogueBox();
   layer().classList.toggle('with-amy', !!current.amyIn);   // set before any art is placed, so it all stands on the box
   window.addEventListener('slts:languageChanged', rerenderCurrentLine);
-  renderLine();
+  // Preload every speaking portrait in the scene before the first line types, so nobody's line starts before their
+  // face is on screen (Shun's UAT: Christy and James appeared after their first line). Capped at 1.5 s.
+  const me = current, urls = new Set();
+  for(const l of lines){
+    const id = (l.character === 'amy' || l.character === 'goddess_amy') ? (current.amyIn ? amyPortraitId() : null) : l.character;
+    const u = id && talkPortrait(id, moodFor(l), portraitSeed(l)); if(u) urls.add(u);
+  }
+  const loads = [...urls].map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = u; if(im.decode) im.decode().then(res, res); }));
+  Promise.race([Promise.all(loads), new Promise(r => setTimeout(r, 1500))]).then(() => { if(current === me){ me.ready = true; renderLine(); } });
 }
 
 function renderDialogueBox(){
@@ -350,7 +361,7 @@ function renderChoices(line){
 }
 
 export function advanceOrReveal(){
-  if(!current) return;
+  if(!current || !current.ready) return;   // still preloading the first portraits
   if(typingTimer){
     clearInterval(typingTimer);
     typingTimer = null;

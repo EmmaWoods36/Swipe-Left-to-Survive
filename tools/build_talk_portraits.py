@@ -9,6 +9,8 @@
 # Amy, Goddess Amy, Malik and The Pattern already have expression sets (Shun's portrait pilot) and
 # are kept as they are.
 import os, json, glob
+import numpy as np, cv2
+from scipy import ndimage
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -40,7 +42,6 @@ SINGLES = ['andrew', 'xavier', 'james', 'christy',
            'millionaire', 'body_bag', 'dark_humor', 'old_young', 'lucien_reservation_mirage', 'roman_industry_mystery',
            'nico_boundary_pusher', 'blake_disruptor', 'julian_softboi_savior', 'ivy_mercer', 'simone_brooks', 'camila_reyes']
 # per-character torso share when the default cuts in a bad place
-TORSO_OVERRIDE = {}
 # Where the clean/talk image is a different person from the approved character (art audit,
 # Dec 11 2026), the approved headshot is the conversation art instead. These are already
 # torso-up, so nothing is cut. The wrong talk images stay where they are, unused.
@@ -49,6 +50,89 @@ SOURCE_OVERRIDE = {
     'millionaire': 'assets/characters/villains/marquis_low_key_millionaire_headshot.png', # talk image had no shades/fur coat
     'broke_dreamer': 'assets/characters/villains/joey_broke_balladeer_headshot.png',   # talk image had no beanie/plaid
 }
+# christy: her approved image is already a bust, so 60% cut her off at the chest and she read tighter than Amy
+TORSO_OVERRIDE = {'christy': 0.9}
+# characters whose cutouts have a light halo (Shun's UAT: Christy's bob, James's shirt edge, Xavier's glasses/hand)
+DEFRINGE = {'christy': 3, 'james': 2, 'xavier': 1, 'val': 1}
+
+def clean(im, cid):
+    """Fix cutout faults in the built copy (sources stay untouched):
+    - baked-in checkerboard (a fake-transparency pattern painted into the art, e.g. Val between arm and waist)
+    - specks: tiny opaque islands off the body, and pinholes inside it
+    - light fringe/halo on the outline (only for DEFRINGE characters)"""
+    a = np.array(im).astype(np.int16); rgb, al = a[..., :3], a[..., 3]
+    mx, mn = rgb.max(2), rgb.min(2)
+    # checkerboard: very light neutral pixels in two near-identical tones laid out in regular squares
+    # (Val's is ~246/252 - too subtle for a colour test alone, so the square pattern is what identifies it)
+    neutral = (mx - mn < 12) & (mn > 228) & (al > 200)
+    lab, n = ndimage.label(neutral, structure=np.ones((3, 3)))
+    g = rgb[..., 1]
+    for i in range(1, n + 1):
+        m = lab == i; area = int(m.sum())
+        if area < 150: continue
+        ys, xs = np.nonzero(m); sub = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        hi = ndimage.median_filter((g[ys.min():ys.max() + 1, xs.min():xs.max() + 1] >= np.median(g[m])).astype(np.uint8), size=5) > 0
+        runs = []
+        for r in range(0, sub.shape[0], 3):
+            row, h, L, prev, rr = sub[r], hi[r], 0, None, []
+            for c in range(sub.shape[1]):
+                if not row[c]:
+                    if prev is not None and L: rr.append(L)
+                    prev, L = None, 0; continue
+                if h[c] == prev: L += 1
+                else:
+                    if prev is not None and L: rr.append(L)
+                    prev, L = h[c], 1
+            runs += rr[1:-1]          # runs cut by the region's own edge don't count
+        if len(runs) >= 20:
+            runs = np.array(runs); med = np.median(runs)
+            if med >= 8 and (np.abs(runs - med) <= max(2, med * .2)).mean() >= .55:
+                al[ndimage.binary_dilation(m, iterations=2) & (mx - mn < 30) & (mn > 200)] = 0
+    # specks off the body
+    solid = al > 20; lab, n = ndimage.label(solid, structure=np.ones((3, 3)))
+    if n > 1:
+        sizes = ndimage.sum(solid, lab, range(1, n + 1)); keep = sizes.max()
+        for i, sz in enumerate(sizes, 1):
+            if sz < min(600, keep * .002): al[lab == i] = 0
+    # pinholes inside the body: small transparent pockets that don't reach the canvas edge
+    holes = al < 128; lab, n = ndimage.label(holes)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])))
+    fill = np.zeros_like(holes)
+    for i in range(1, n + 1):
+        if i in edge: continue
+        m = lab == i
+        if m.sum() < 12: fill |= m   # specks only - bigger pockets can be real gaps (fingers, arm and waist)
+    if fill.any():
+        bgr = np.ascontiguousarray(rgb[..., ::-1].astype(np.uint8))
+        rgb = cv2.inpaint(bgr, fill.astype(np.uint8) * 255, 3, cv2.INPAINT_TELEA)[..., ::-1].astype(np.int16)
+        al[fill] = 255
+    # edge repair (DEFRINGE characters): close pinholes along the outline and repaint dark leftover-background
+    # specks in the outline band from their neighbours (James's shirt edge, Xavier's hand and glasses)
+    if DEFRINGE.get(cid):
+        solid = al > 128; closed = ndimage.binary_closing(solid, structure=np.ones((3, 3)), iterations=3)
+        band = closed & ~ndimage.binary_erosion(closed, iterations=6)
+        L = rgb.mean(2).astype(np.uint8); med = cv2.medianBlur(L, 5).astype(np.int16)
+        speck = band & solid & (L < med * .55) & (med > 120)
+        fix = (closed & ~solid) | speck
+        if fix.any():
+            bgr = np.ascontiguousarray(rgb[..., ::-1].astype(np.uint8))
+            rgb = cv2.inpaint(bgr, fix.astype(np.uint8) * 255, 3, cv2.INPAINT_TELEA)[..., ::-1].astype(np.int16)
+            al[closed & ~solid] = 255
+        # see-through flecks inside the outline band: if the neighbourhood is solid, so is the pixel
+        amed = cv2.medianBlur(np.clip(al, 0, 255).astype(np.uint8), 5).astype(np.int16)
+        firm = band & (amed > 200) & (al < 230)
+        if firm.any():
+            bgr = np.ascontiguousarray(rgb[..., ::-1].astype(np.uint8))
+            rgb = cv2.inpaint(bgr, (firm & (al < 120)).astype(np.uint8) * 255, 3, cv2.INPAINT_TELEA)[..., ::-1].astype(np.int16)
+            al[firm] = 255
+    # light fringe: peel outline pixels that are pale and grey
+    for _ in range(DEFRINGE.get(cid, 0)):
+        inside = al > 20; border = inside & ~ndimage.binary_erosion(inside)
+        pale = (rgb.min(2) > 165) & (rgb.max(2) - rgb.min(2) < 45)
+        al[border & pale] = 0
+        al[border & ~pale] = (al[border & ~pale] * .75).astype(np.int16)
+    out = np.dstack([rgb, al]).clip(0, 255).astype(np.uint8)
+    return Image.fromarray(out, 'RGBA')
 
 def trim(im):
     a = im.split()[3].point(lambda v: 255 if v > 10 else 0)
@@ -83,7 +167,7 @@ for cid, (group, moods) in SETS.items():
     for mood, nums in moods.items():
         for n in nums:
             f = os.path.join(src, f'{cid}_scene_{n:02d}.png')
-            items.append((f'{mood}_{n:02d}', trim(Image.open(f).convert('RGBA'))))
+            items.append((f'{mood}_{n:02d}', trim(clean(Image.open(f).convert('RGBA'), cid))))
     files = write_set(cid, items)
     for mood, nums in moods.items():
         mood_files[mood] = [files[f'{mood}_{n:02d}'] for n in nums]
@@ -93,7 +177,7 @@ for cid in SINGLES:
     if ONLY and cid not in ONLY: continue
     rel = SOURCE_OVERRIDE.get(cid, f'assets/sprites/clean/talk/{cid}.png')
     f = os.path.join(ROOT, rel)
-    im = trim(Image.open(f).convert('RGBA'))
+    im = trim(clean(Image.open(f).convert('RGBA'), cid))
     keep = 1.0 if cid in SOURCE_OVERRIDE else TORSO_OVERRIDE.get(cid, TORSO)
     im = im.crop((0, 0, im.width, round(im.height * keep)))
     im = trim(im)   # arms/props below the cut no longer widen it
