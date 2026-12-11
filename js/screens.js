@@ -688,7 +688,6 @@ function showBeachsideCafeMenu({goBattle, showCloset, showPhoto}={}){
   g.append(button(tx('Talk to Friends','友達と話す'), () => visitSafeArea('cafe', () => showBeachsideCafeMenu({goBattle, showCloset, showPhoto}), {friendsOnly:true})));
   g.append(button(socializeLabel('beachsideCafe'), () => visitSafeArea('beachsideCafe', () => showBeachsideCafeMenu({goBattle, showCloset, showPhoto}))));
   // Eli, the barista (his conversation and portraits existed but nothing led to him)
-  g.append(button(tx('Talk to Eli','エリと話す'), () => visitSafeArea('beachsideCafe', () => showBeachsideCafeMenu({goBattle, showCloset, showPhoto}), {characterId:'eli'})));
   // Return to parent location (Beach), NOT directly to map
   g.append(button(tx('Back to Beach','海辺へ戻る'), () => showBeachMenu({goBattle, showCloset, showPhoto})));
   renderHud();
@@ -786,7 +785,6 @@ export function showMallMenu({goBattle, showCloset, showPhoto, showBoutique}={})
     showSpaMenu({goBattle, showCloset, showPhoto});
   }));
   // Sabrina, who runs the boutique floor
-  g.append(button(tx('Talk to Sabrina','サブリナと話す'), () => visitSafeArea('mall', () => showMallMenu({goBattle, showCloset, showPhoto, showBoutique}), {characterId:'sabrina'})));
   // Food Court
   g.append(button(tx('Food Court','フードコート'), () => showRestaurantMenu({foodCourt:true,onReturn:() => showMallMenu({goBattle, showCloset, showPhoto,showBoutique})})));
   // Return to Map
@@ -813,6 +811,8 @@ function showSpaMenu({goBattle, showCloset, showPhoto}={}){
   const g = document.getElementById('spaActions');
   // Book Treatment → opens treatment submenu
   g.append(button(tx('Book Treatment','トリートメントを予約'), () => showSpaTreatmentMenu({goBattle, showCloset, showPhoto}), 'primary'));
+  // Eli works the spa (his approved art is the spa uniform)
+  g.append(button(tx('Talk to Eli','エリと話す'), () => visitSafeArea('spa', () => showSpaMenu({goBattle, showCloset, showPhoto}), {characterId:'eli'})));
   // Back to Mall
   g.append(button(tx('Back to Mall','モールへ戻る'), () => showMallMenu({goBattle, showCloset, showPhoto})));
   renderHud();
@@ -919,7 +919,7 @@ export function showRestaurantMenu({foodCourt=false,onReturn=()=>showMap()}={}){
     })));
     menu.append(button(tx('Back','戻る'),back));renderHud();
   },'primary'));
-  g.append(button(tx('Talk to Val','ヴァルと話す'),()=>visitSafeArea('restaurant',back,{characterId:'val',place:foodCourt?'foodCourt':'restaurant'})));
+  if(!foodCourt) g.append(button(tx('Talk to Val','ヴァルと話す'),()=>visitSafeArea('restaurant',back,{characterId:'val'})));   // Val works the Restaurant only
   g.append(button(tx('Talk to Friends','友達と話す'),()=>visitSafeArea('restaurant',back,{friendsOnly:true})));
   g.append(button(foodCourt?tx('Back to Mall','モールへ戻る'):tx('Return to Map','マップへ戻る'),onReturn));renderHud();
 }

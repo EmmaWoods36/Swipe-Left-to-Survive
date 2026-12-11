@@ -40,6 +40,12 @@ function openWardrobe(mode){
       <footer id="wardrobeActions" class="wardrobe-actions"></footer>
     </section></div>`;
   renderCategories(); renderItems(); renderDoll(); renderActions();
+  // Sabrina works Heart & Hem: talk to her here, in her shop (the shop text stays as her greeting)
+  if(shop){
+    const talk = document.createElement('button'); talk.className = 'btn talk-sabrina'; talk.textContent = tx('Talk to Sabrina','サブリナと話す');
+    talk.onclick = () => import('../scenes/safeAreas.js').then(m => m.visitSafeArea('boutique', () => showBoutique(), {characterId: 'sabrina'}));
+    document.querySelector('.wardrobe-heading')?.append(talk);
+  }
 }
 function renderDoll(){ renderPaperDoll(document.getElementById('paperDollStage'),state.screen==='fittingRoom'?preview:state.outfit); }
 function status(message){ document.getElementById('wardrobeStatus').textContent=message; }
