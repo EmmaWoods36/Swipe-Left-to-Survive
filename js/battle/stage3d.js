@@ -164,6 +164,15 @@ const FLOOR_LINE = [
   [/closet/, .60], [/boutique|fitting/, .60], [/parking/, .60], [/dream|pattern|cloud/, .55], [/apartment/, .57]
 ];
 const floorLineFor = url => (FLOOR_LINE.find(([re]) => re.test(url || '')) || [0, .57])[1];
+// Some paintings have furniture right where a fighter stands (Amy's own apartment has the coffee
+// table under her feet). Slide those paintings sideways, as a fraction of the visible width
+// (negative shows more of the left side, so the scenery moves right).
+const PAN = [[/apartment_night|bg_apartment_night/, -0.16]];
+const panFor = url => (PAN.find(([re]) => re.test(url || '')) || [0, 0])[1];
+// ...and crop the bottom off (show at most this much of the painting's height) so foreground
+// furniture at the bottom edge isn't under the fighters' feet
+const CROP = [[/apartment_night|bg_apartment_night/, 0.8]];
+const cropFor = url => (CROP.find(([re]) => re.test(url || '')) || [0, 1])[1];
 
 const SET_VERT = `varying vec3 vW;
 void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
@@ -187,7 +196,7 @@ function makeSet(map, url, heavy){
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); floor.rotation.x = -Math.PI / 2;
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
   const proj = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 100);
-  const line = floorLineFor(url);
+  const line = floorLineFor(url), pan = panFor(url), crop = cropFor(url);
   const _p = new THREE.Vector3(), _d = new THREE.Vector3();
   // Called whenever the camera's resting pose changes (resize, portrait/landscape)
   function aim(camera, base, look){
@@ -204,9 +213,10 @@ function makeSet(map, url, heavy){
     const qFeet = _p.y * 0.5 + 0.5, vLine = 1 - line, TOP = 0.985;     // TOP: a hair of overscan for camera sway
     let a = (TOP - vLine) / Math.max(0.05, 1 - (qFeet + 0.11));
     a = Math.min(a, 0.96 / k, 1 / Math.max(0.2, 1 - qFeet + 0.03));
-    a = Math.max(0.55, a);
+    a = Math.max(0.55, Math.min(a, crop));
     const sx = a * k;
-    mat.uniforms.uvMap.value.set(sx, 0.5 - 0.5 * sx, a, TOP - a);
+    const ox = Math.max(0, Math.min(1 - sx, 0.5 - 0.5 * sx + pan * sx));   // never past the painting's edge
+    mat.uniforms.uvMap.value.set(sx, ox, a, TOP - a);
     // where the painting's floor line lands on screen, then on the ground: the wall stands there
     const qy = (vLine - (TOP - a)) / a;
     _p.set(0, qy * 2 - 1, 0.5).unproject(proj); _d.copy(_p).sub(proj.position).normalize();

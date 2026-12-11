@@ -9,7 +9,7 @@ import {state} from '../state.js';
 // Named keys (apartmentNight for Jay's 1:47 AM text, carNight for Reggie's 11 PM parking lot) are
 // authored on purpose and stay as they are. The fight that follows uses the same venue.
 function venueBg(id){
-  const key = (RED_FLAGS[id] && RED_FLAGS[id].bg) || 'apartment';
+  const key = (RED_FLAGS[id] && RED_FLAGS[id].bg) || 'villainApartment';   // Amy's own apartment is only for the prologue (2 A.M.) and the bosses
   if(LOCATION_BACKGROUNDS[key]){
     const src = getLocationBg(key, getDaypartFromClock(state.clockMinutes));
     const el = document.getElementById('sceneBg');
