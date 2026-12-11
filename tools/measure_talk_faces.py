@@ -19,24 +19,33 @@ TALK = os.path.join(ROOT, 'assets/portraits/talk')
 # id: (reference file, eye line y, chin y, face centre x)  -- hand-measured, pixels of the reference file
 REF = {
     'amy':     ('neutral.webp',    276, 364, 267),
-    'malik':   ('neutral.webp',    203, 324, None),
+    'malik':   ('neutral_04.webp', 152, 248, 230),   # Dec 11 set
     'james':   ('neutral.webp',    126, 207, None),
     'xavier':  ('neutral.webp',    140, 213, None),
     'christy': ('neutral.webp',    139, 211, None),
     'andrew':  ('neutral.webp',    125, 219, None),
-    'val':     ('neutral_01.webp', 220, 296, 431),
-    'sabrina': ('neutral_02.webp', 229, 316, 372),
-    'eli':     ('neutral_01.webp', 181, 282, 331),
-    'min':     ('neutral_31.webp', 157, 237, 322),
+    'val':     ('neutral_01.webp', 218, 299, 400),   # Dec 11 set
+    'sabrina': ('neutral_02.webp', 212, 300, 370),   # Dec 11 set
+    'eli':     ('neutral_01.webp', 172, 270, 330),   # Dec 11 set
+    'min':     ('neutral_06.webp', 258, 350, 255),   # Dec 11 set
     'chloe':   ('neutral_03.webp', 315, 405, 302),
     'jade':    ('neutral_03.webp', 221, 305, 355),
     'mia':     ('neutral_02.webp', 287, 368, 311),
 }
 NO_FACE = {
     'chloe': ['amused_01', 'amused_14', 'neutral_04', 'uncomfortable_26'],
-    'min': ['skeptical_44'],
     'jade': ['uncomfortable_25'],
 }
+
+# Sets that the portrait build brings to one head size (Dec 11 v2 sets): the face sits the same
+# distance below the top of the hair in every pose, which is steadier than template matching
+# when the head turns or tilts.
+BY_HAIRLINE = {'malik', 'min', 'sabrina', 'eli', 'val'}
+
+def hair_top(path):
+    a = np.array(Image.open(path).convert('RGBA'))[..., 3] > 40
+    rows = np.where(a.any(1))[0]
+    return int(rows[0]) if len(rows) else 0
 
 def gray(path):
     a = np.array(Image.open(path).convert('RGBA')).astype(np.float32)
@@ -62,7 +71,11 @@ for cid, (ref, eye, chin, cx) in REF.items():
         H = Image.open(f).height
         if os.path.basename(f) == ref:
             files[name] = [round(eye / H, 4), round(chin / H, 4)]; continue
-        G = gray(f); best = (-1, 1, (0, 0))
+        if cid in BY_HAIRLINE:
+            top0 = hair_top(os.path.join(d, ref)); Hr = Image.open(os.path.join(d, ref)).height
+            k = H / Hr; e2 = hair_top(f) + (eye - top0) * k
+            files[name] = [round(e2 / H, 4), round((e2 + ec * k) / H, 4)]; continue
+        G = gray(f)[:int(H * .6)]; best = (-1, 1, (0, 0))   # faces are in the top part of every portrait
         for s in np.arange(0.6, 1.55, 0.025):
             Ts = cv2.resize(T, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
             if Ts.shape[0] >= G.shape[0] or Ts.shape[1] >= G.shape[1]: continue
