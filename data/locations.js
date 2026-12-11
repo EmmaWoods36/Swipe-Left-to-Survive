@@ -106,6 +106,10 @@ export const LOCATION_BACKGROUNDS = {
     night: 'assets/backgrounds/bg_food_court_night.png',
     closed: 'assets/backgrounds/bg_food_court_closed.png'
   },
+  // Heart & Hem (Sabrina's boutique): her conversation needs a backdrop of its own
+  boutique: {
+    default: 'assets/backgrounds/heart_and_hem_boutique.png'
+  },
   mall: {
     day: 'assets/backgrounds/bg_mall_day.png'
   },

@@ -34,8 +34,7 @@ const pilot = (id, names = MOODS, alias = {}) => {
 export const TALK_PORTRAITS = {
   amy: pilot('amy'),
   goddess_amy: pilot('goddess_amy'),
-  // Malik's sheet has "concerned" where the others have "uncomfortable"
-  malik: pilot('malik', ['neutral', 'amused', 'skeptical', 'concerned', 'angry', 'determined'], {uncomfortable: 'concerned'}),
+  // Malik: his Dec 11 conversation set (in the manifest) replaced the pilot sheet
   // The Pattern's six are numbered; the boss rule keeps him hidden in dialogue for now
   pattern: {...pilot('pattern', ['expression_01', 'expression_02', 'expression_03', 'expression_04', 'expression_05', 'expression_06'],
     {neutral: 'expression_01', amused: 'expression_02', skeptical: 'expression_03', angry: 'expression_04', uncomfortable: 'expression_05', determined: 'expression_06'}), boss: true},

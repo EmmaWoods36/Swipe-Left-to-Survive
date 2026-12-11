@@ -3,6 +3,7 @@
 // Hype builds as you hit and get hit; a full Hype meter unlocks your BIG MOVE
 // (with its cutscene). "Life Happens" drops random real-life interruptions on both sides.
 import {state} from '../state.js';
+import {supportPoses} from '../../data/supportPoses.js';
 import {tx} from '../localization.js';
 import {clearStage, setActions, renderHud, button} from '../screens.js';
 import {setBackground, Asset} from '../assets.js';
@@ -240,7 +241,8 @@ function callSupport(i){
   playSupportCutin({name: sup.name, art: sup.art, strip: eyeStrip(sup.id, 'vs'), side: i === 0 ? 'player' : 'enemy',
     title: sup.wingman ? L('Wingman', 'ウィングマン') : L('Support Summon', 'サポート召喚')}, () => {
     if(!V) return;
-    stage3d.summon(sup.art, sup.wingman ? '#ff4d7a' : '#4aa8ff', 5.4, {side});
+    const poses = !sup.wingman && supportPoses(sup.id);
+    stage3d.summon(poses ? poses[0] : sup.art, sup.wingman ? '#ff4d7a' : '#4aa8ff', 5.4, {side, id: sup.id, strikeUrl: poses && poses[1]});
     setTimeout(() => {
       if(!V) return;
       stage3d.summonStrike();

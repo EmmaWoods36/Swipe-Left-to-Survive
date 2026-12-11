@@ -2,32 +2,33 @@
 // moods: which portrait files show for each mood; pending: moods with no art yet (neutral shows).
 export const TALK_PORTRAIT_MANIFEST = {
  "min": {
-  "source": "assets/sprites/scenes/friends/min/",
+  "source": "assets/sprites/scenes/friends/min/v2/",
   "moods": {
    "neutral": [
-    "assets/portraits/talk/min/neutral_31.webp",
-    "assets/portraits/talk/min/neutral_33.webp",
-    "assets/portraits/talk/min/neutral_34.webp",
-    "assets/portraits/talk/min/neutral_36.webp",
-    "assets/portraits/talk/min/neutral_39.webp"
+    "assets/portraits/talk/min/neutral_05.webp",
+    "assets/portraits/talk/min/neutral_06.webp",
+    "assets/portraits/talk/min/neutral_07.webp",
+    "assets/portraits/talk/min/neutral_08.webp",
+    "assets/portraits/talk/min/neutral_09.webp",
+    "assets/portraits/talk/min/neutral_14.webp",
+    "assets/portraits/talk/min/neutral_15.webp",
+    "assets/portraits/talk/min/neutral_16.webp"
    ],
    "amused": [
-    "assets/portraits/talk/min/amused_35.webp",
-    "assets/portraits/talk/min/amused_43.webp",
-    "assets/portraits/talk/min/amused_45.webp"
+    "assets/portraits/talk/min/amused_03.webp",
+    "assets/portraits/talk/min/amused_12.webp",
+    "assets/portraits/talk/min/amused_13.webp"
    ],
    "skeptical": [
-    "assets/portraits/talk/min/skeptical_32.webp",
-    "assets/portraits/talk/min/skeptical_37.webp",
-    "assets/portraits/talk/min/skeptical_42.webp",
-    "assets/portraits/talk/min/skeptical_44.webp"
+    "assets/portraits/talk/min/skeptical_04.webp",
+    "assets/portraits/talk/min/skeptical_11.webp"
    ],
    "uncomfortable": [
-    "assets/portraits/talk/min/uncomfortable_40.webp",
-    "assets/portraits/talk/min/uncomfortable_41.webp"
+    "assets/portraits/talk/min/uncomfortable_02.webp",
+    "assets/portraits/talk/min/uncomfortable_10.webp"
    ],
    "determined": [
-    "assets/portraits/talk/min/determined_38.webp"
+    "assets/portraits/talk/min/determined_01.webp"
    ]
   }
  },
@@ -163,17 +164,15 @@ export const TALK_PORTRAIT_MANIFEST = {
   }
  },
  "eli": {
-  "source": "assets/sprites/scenes/npcs/eli/",
+  "source": "assets/sprites/scenes/npcs/eli/v2/",
   "moods": {
    "neutral": [
     "assets/portraits/talk/eli/neutral_01.webp",
     "assets/portraits/talk/eli/neutral_03.webp",
-    "assets/portraits/talk/eli/neutral_04.webp",
-    "assets/portraits/talk/eli/neutral_05.webp",
-    "assets/portraits/talk/eli/neutral_06.webp",
-    "assets/portraits/talk/eli/neutral_07.webp",
-    "assets/portraits/talk/eli/neutral_08.webp",
-    "assets/portraits/talk/eli/neutral_09.webp"
+    "assets/portraits/talk/eli/neutral_04.webp"
+   ],
+   "amused": [
+    "assets/portraits/talk/eli/amused_05.webp"
    ],
    "uncomfortable": [
     "assets/portraits/talk/eli/uncomfortable_02.webp"
@@ -181,43 +180,43 @@ export const TALK_PORTRAIT_MANIFEST = {
   }
  },
  "sabrina": {
-  "source": "assets/sprites/scenes/npcs/sabrina/",
+  "source": "assets/sprites/scenes/npcs/sabrina/v2/",
   "moods": {
    "neutral": [
     "assets/portraits/talk/sabrina/neutral_02.webp",
     "assets/portraits/talk/sabrina/neutral_03.webp",
     "assets/portraits/talk/sabrina/neutral_04.webp",
-    "assets/portraits/talk/sabrina/neutral_06.webp",
-    "assets/portraits/talk/sabrina/neutral_09.webp",
-    "assets/portraits/talk/sabrina/neutral_10.webp"
+    "assets/portraits/talk/sabrina/neutral_05.webp"
    ],
    "amused": [
     "assets/portraits/talk/sabrina/amused_01.webp",
-    "assets/portraits/talk/sabrina/amused_05.webp",
-    "assets/portraits/talk/sabrina/amused_07.webp",
-    "assets/portraits/talk/sabrina/amused_08.webp",
-    "assets/portraits/talk/sabrina/amused_11.webp"
+    "assets/portraits/talk/sabrina/amused_08.webp"
+   ],
+   "skeptical": [
+    "assets/portraits/talk/sabrina/skeptical_06.webp"
+   ],
+   "uncomfortable": [
+    "assets/portraits/talk/sabrina/uncomfortable_07.webp"
    ]
   }
  },
  "val": {
-  "source": "assets/sprites/scenes/npcs/val/",
+  "source": "assets/sprites/scenes/npcs/val/v2/",
   "moods": {
    "neutral": [
     "assets/portraits/talk/val/neutral_01.webp",
-    "assets/portraits/talk/val/neutral_02.webp",
-    "assets/portraits/talk/val/neutral_03.webp",
     "assets/portraits/talk/val/neutral_05.webp",
-    "assets/portraits/talk/val/neutral_06.webp",
-    "assets/portraits/talk/val/neutral_07.webp",
-    "assets/portraits/talk/val/neutral_08.webp",
-    "assets/portraits/talk/val/neutral_10.webp"
+    "assets/portraits/talk/val/neutral_07.webp"
+   ],
+   "amused": [
+    "assets/portraits/talk/val/amused_02.webp",
+    "assets/portraits/talk/val/amused_06.webp"
    ],
    "skeptical": [
     "assets/portraits/talk/val/skeptical_04.webp"
    ],
-   "amused": [
-    "assets/portraits/talk/val/amused_09.webp"
+   "uncomfortable": [
+    "assets/portraits/talk/val/uncomfortable_03.webp"
    ]
   }
  },
@@ -580,5 +579,32 @@ export const TALK_PORTRAIT_MANIFEST = {
    "angry",
    "determined"
   ]
+ },
+ "malik": {
+  "source": "assets/sprites/scenes/friends/malik/v2/",
+  "moods": {
+   "neutral": [
+    "assets/portraits/talk/malik/neutral_04.webp",
+    "assets/portraits/talk/malik/neutral_05.webp"
+   ],
+   "amused": [
+    "assets/portraits/talk/malik/amused_01.webp",
+    "assets/portraits/talk/malik/amused_03.webp"
+   ],
+   "skeptical": [
+    "assets/portraits/talk/malik/skeptical_07.webp",
+    "assets/portraits/talk/malik/skeptical_08.webp"
+   ],
+   "uncomfortable": [
+    "assets/portraits/talk/malik/uncomfortable_02.webp",
+    "assets/portraits/talk/malik/uncomfortable_06.webp"
+   ],
+   "angry": [
+    "assets/portraits/talk/malik/angry_09.webp"
+   ],
+   "determined": [
+    "assets/portraits/talk/malik/determined_10.webp"
+   ]
+  }
  }
 };

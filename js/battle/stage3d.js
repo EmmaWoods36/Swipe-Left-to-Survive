@@ -493,14 +493,14 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   function closeUp(side, seconds = 1.4){ cam.cu = {side, until: clock.elapsedTime + seconds}; }
   const extras = [];   // summoned friends: {mesh, life, dur}
   // Summoned friend with a blue power-up aura (swirling flame particles + glowing outline)
-  function summon(url, color='#4aa8ff', dur=4.6, {glitch=false, side='amy'}={}){
+  function summon(url, color='#4aa8ff', dur=4.6, {glitch=false, side='amy', id=null, strikeUrl=null}={}){
     for(const e of extras) e.dur = Math.min(e.dur, e.life + 0.4);   // one friend on screen at a time
     const t = tex(url);
     const mat = new THREE.MeshBasicMaterial({map: t, transparent: true, premultipliedAlpha: true, opacity: 0, depthWrite: false, fog: false});
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), mat);
     const glowMat = new THREE.MeshBasicMaterial({map: t, color: new THREE.Color(color), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending});
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), glowMat);
-    const friendId = (url.match(/\/([a-z_]+)\.png$/) || [])[1];
+    const friendId = id || (url.match(/\/([a-z_]+)\.png$/) || [])[1];
     let H = FIGURE_H, W = H * 0.6, feet = 0;
     const place = ()=>{ const img = t.image; if(!img || !img.width) return false;
       const fig = measureFigure(img);
@@ -534,13 +534,15 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         width: 0.05 + Math.random() * 0.05, tint: i % 3});
     }
     scene.add(swirls); const pts = swirls;
-    extras.push({side, glitch, feet: ()=>feet, ensurePlaced: ()=>{ if(!placed) placed = place(); return placed; }, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1});
+    extras.push({side, glitch, strikeUrl, feet: ()=>feet, ensurePlaced: ()=>{ if(!placed) placed = place(); return placed; }, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1});
     cam.focusTarget = (side === 'enemy' ? ENEMY_X : AMY_X) * 0.45; cam.zoomTarget = 1.0;
     setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, 1700);
   }
   function summonStrike(){
     const e = extras[extras.length - 1]; if(!e) return;
     e.strike = 0;
+    // support poses: the friend switches to their second casting pose as they strike
+    if(e.strikeUrl){ const t2 = tex(e.strikeUrl); e.m.material.map = t2; e.glow.material.map = t2; e.m.material.needsUpdate = e.glow.material.needsUpdate = true; }
     const target = e.side === 'enemy' ? amy : enemy;
     setTimeout(()=>{ target.flash = 1.2; target.knock = 1.2; cam.shake = 0.2; burst(target.baseX, e.side === 'enemy' ? 0xff6080 : 0x7cc4ff); }, 220);
   }

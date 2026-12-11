@@ -1,4 +1,5 @@
 import {state,clamp} from '../state.js';
+import {supportPoses} from '../../data/supportPoses.js';
 import {SCENE_SPRITES} from '../../data/sceneSprites.js';
 import {eyeStrip} from '../../data/eyeStrips.js';
 import {renderedArt} from '../../data/renderedSprites.js';
@@ -30,7 +31,8 @@ const friendCutin = id => {
 function summonSequence(id, friend, move, line, hit, {glitch=false, onFail=null}={}){
   const name = state.lang==='ja' ? friend.jaName : friend.name;
   playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id, 'vs'), title: glitch ? tx('Connecting… ⚠','接続中… ⚠') : tx('Support Summon','サポート召喚'), glitch}, ()=>{
-    stage3d.summon(friendArt(id), glitch ? '#b04dff' : '#4aa8ff', onFail ? 2.2 : 6.2, {glitch});
+    const poses = supportPoses(id);   // Amber's support-summon poses; else the battle sprite
+    stage3d.summon(poses ? poses[0] : friendArt(id), glitch ? '#b04dff' : '#4aa8ff', onFail ? 2.2 : 6.2, {glitch, id, strikeUrl: poses && poses[1]});
     if(onFail) return setTimeout(onFail, 1500);
     setTimeout(()=>{
       playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id, 'special'), title: move, line, glitch}, ()=>{

@@ -6,7 +6,7 @@
 #   assets/sprites/clean/talk/<id>.png         one approved conversation image per villain/green flag
 # Writes assets/portraits/talk/<id>/<name>.webp (trimmed, bottom-aligned on one canvas per character,
 # so changing expression never makes anyone jump) and data/talkPortraitManifest.js.
-# Amy, Goddess Amy, Malik and The Pattern already have expression sets (Shun's portrait pilot) and
+# Amy, Goddess Amy and The Pattern already have expression sets (Shun's portrait pilot) and
 # are kept as they are.
 import os, json, glob
 import numpy as np, cv2
@@ -21,9 +21,14 @@ TORSO = 1.0         # keep the whole approved image: the dialogue box covers the
 
 # mood -> scene numbers, picked by looking at each image (expression + body language)
 SETS = {
+  # v2 = the Dec 11 conversation sets from Amber (assets/sprites/scenes/<group>/<id>/v2/, cut out
+  # by tools/cut_scene_art.py). The older scene numbers stay in the folder, unused.
   'min': ('friends', {
-    'neutral': [31, 33, 34, 36, 39], 'amused': [35, 43, 45], 'skeptical': [32, 37, 42, 44],
-    'uncomfortable': [40, 41], 'determined': [38]}),
+    'neutral': [5, 6, 7, 8, 9, 14, 15, 16], 'amused': [3, 12, 13], 'skeptical': [4, 11],
+    'uncomfortable': [2, 10], 'determined': [1]}, 'v2'),
+  'malik': ('friends', {
+    'neutral': [4, 5], 'amused': [1, 3], 'skeptical': [7, 8], 'uncomfortable': [2, 6],
+    'angry': [9], 'determined': [10]}, 'v2'),
   'chloe': ('friends', {
     'neutral': [3, 4, 5, 8, 24], 'amused': [1, 2, 7, 13, 14, 15, 20, 22, 23, 25], 'skeptical': [6, 12, 16],
     'uncomfortable': [11, 19, 26], 'angry': [9, 18], 'determined': [10, 17, 21]}),
@@ -33,9 +38,9 @@ SETS = {
   'mia': ('friends', {
     'neutral': [2, 4, 6, 15, 20, 21, 25, 26, 30], 'amused': [7, 16, 17, 19, 22, 23, 27], 'skeptical': [1, 11, 24, 29],
     'uncomfortable': [3, 5, 8, 12, 13, 14, 18, 28], 'determined': [9, 10]}),
-  'eli': ('npcs', {'neutral': [1, 3, 4, 5, 6, 7, 8, 9], 'uncomfortable': [2]}),
-  'sabrina': ('npcs', {'neutral': [2, 3, 4, 6, 9, 10], 'amused': [1, 5, 7, 8, 11]}),
-  'val': ('npcs', {'neutral': [1, 2, 3, 5, 6, 7, 8, 10], 'skeptical': [4], 'amused': [9]}),
+  'eli': ('npcs', {'neutral': [1, 3, 4], 'amused': [5], 'uncomfortable': [2]}, 'v2'),
+  'sabrina': ('npcs', {'neutral': [2, 3, 4, 5], 'amused': [1, 8], 'skeptical': [6], 'uncomfortable': [7]}, 'v2'),
+  'val': ('npcs', {'neutral': [1, 5, 7], 'amused': [2, 6], 'skeptical': [4], 'uncomfortable': [3]}, 'v2'),
 }
 # one approved image each: shown as their neutral; other moods pending (need art)
 SINGLES = ['andrew', 'xavier', 'james', 'christy',
@@ -54,7 +59,7 @@ SOURCE_OVERRIDE = {
 # per-character cut, if the whole image ever needs trimming (none now: framing is done in data/talkFraming.js)
 TORSO_OVERRIDE = {}
 # characters whose cutouts have a light halo (Shun's UAT: Christy's bob, James's shirt edge, Xavier's glasses/hand)
-DEFRINGE = {'christy': 3, 'james': 2, 'xavier': 1, 'val': 1}
+DEFRINGE = {'christy': 3, 'james': 2, 'xavier': 1}
 
 def clean(im, cid):
     """Fix cutout faults in the built copy (sources stay untouched):
@@ -139,6 +144,23 @@ def trim(im):
     a = im.split()[3].point(lambda v: 255 if v > 10 else 0)
     return im.crop(a.getbbox())
 
+def head_width(im):
+    # width of the head: the alpha span ~6-10% of the way down from the top of the hair
+    a = np.array(im.split()[3]) > 40; H = a.shape[0]
+    ws = [np.ptp(np.nonzero(a[r])[0]) for r in range(int(H * .06), int(H * .10)) if a[r].any()]
+    return float(np.median(ws)) if ws else None
+
+def same_scale(items):
+    # the art in one set comes on different canvases (Sabrina's: two sizes), which drew her
+    # smaller in some poses; scale each so the head is the set's usual size
+    ws = [head_width(i) for _, i in items]; ref = float(np.median([w for w in ws if w]))
+    out = []
+    for (name, im), w in zip(items, ws):
+        k = ref / w if w else 1
+        if abs(k - 1) > .06: im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        out.append((name, im))
+    return out
+
 def write_set(cid, items):
     """items: list of (name, RGBA image already cropped). Bottom-align on one canvas, save webp."""
     W = max(i.width for _, i in items); H = max(i.height for _, i in items)
@@ -161,18 +183,20 @@ manifest = {}
 if ONLY:
     _old = open(os.path.join(ROOT, 'data/talkPortraitManifest.js')).read()
     manifest = json.loads(_old[_old.index('{'):_old.rindex('}') + 1])
-for cid, (group, moods) in SETS.items():
+for cid, (group, moods, *ver) in SETS.items():
     if ONLY and cid not in ONLY: continue
-    src = os.path.join(ROOT, f'assets/sprites/scenes/{group}/{cid}')
+    v2 = ver and ver[0] == 'v2'
+    src = os.path.join(ROOT, f'assets/sprites/scenes/{group}/{cid}' + ('/v2' if v2 else ''))
     items, mood_files = [], {}
     for mood, nums in moods.items():
         for n in nums:
-            f = os.path.join(src, f'{cid}_scene_{n:02d}.png')
+            f = os.path.join(src, f'{cid}_v2_{n:02d}.png' if v2 else f'{cid}_scene_{n:02d}.png')
             items.append((f'{mood}_{n:02d}', trim(clean(Image.open(f).convert('RGBA'), cid))))
+    if v2: items = same_scale(items)
     files = write_set(cid, items)
     for mood, nums in moods.items():
         mood_files[mood] = [files[f'{mood}_{n:02d}'] for n in nums]
-    manifest[cid] = {'source': f'assets/sprites/scenes/{group}/{cid}/', 'moods': mood_files}
+    manifest[cid] = {'source': os.path.relpath(src, ROOT) + '/', 'moods': mood_files}
 
 for cid in SINGLES:
     if ONLY and cid not in ONLY: continue
