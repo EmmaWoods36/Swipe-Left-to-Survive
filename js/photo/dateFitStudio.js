@@ -147,8 +147,8 @@ function buildTabs(t){
     o.innerHTML = `<div class="chips">
       <button class="chip ${opts.amy3d && has3d ? 'on' : ''}" data-a="3d" ${has3d ? '' : 'disabled'}>🧊 ${L('3D Amy','3Dエイミー')}</button>
       <button class="chip ${!opts.amy3d || !has3d ? 'on' : ''}" data-a="fit">👗 ${L('Wear my outfit','今のコーデで')}</button></div>
-      <p class="studio-note">${amy3dNote()}</p>`;
-    o.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { opts.amy3d = b.dataset.a === '3d'; setAmy(); buildTabs('amy'); });
+      <p class="studio-note">${hairNote ? `<b>${hairNote}</b> ` : ''}${amy3dNote()}</p>`;
+    o.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { opts.amy3d = b.dataset.a === '3d'; hairNote = ''; setAmy(); buildTabs('amy'); });
   }else if(t === 'pose'){
     const can = S && S.amy && S.amy.model;
     o.innerHTML = `<div class="chips">${POSES.map(p => `<button class="chip ${p[0] === opts.pose ? 'on' : ''}" data-q="${p[0]}" ${can ? '' : 'disabled'}>${L(p[1], p[2])}</button>`).join('')}</div>${can ? '' : `<p class="studio-note">${L('Poses work with 3D Amy.','ポーズは3Dエイミーで使えます。')}</p>`}`;
@@ -222,24 +222,45 @@ function swapSlot(slot, obj){
   }
 }
 
+let hairNote = '';
+// While 3D pieces load: the camera button waits and the tag says what's happening
+function dressing(on){
+  if(!S) return;
+  S.dressing = on;
+  const b = document.getElementById('studioSnap');
+  if(b){ b.disabled = on; b.setAttribute('aria-label', on ? L('Dressing Amy…', 'エイミーを着替え中…') : L('Take photo', '写真を撮る')); b.classList.toggle('waiting', on); }
+  const v = document.getElementById('studioView'); if(v){ v.classList.toggle('dressing', on); const t = document.getElementById('studioTag'); if(t) t.dataset.x = L(' · dressing…', ' · 着替え中…'); }
+}
 function setAmy(){
   if(!S) return;
   const token = S.token = {};
   const entry = studioModelFor('amy');
   if(opts.amy3d && entry){
+    dressing(true);
     createModelFighter(entry, {heightUnits: drawnHeightCm('amy') / 100 * UNITS, bodyUnits: heightCm('amy') / 100 * UNITS, side: 'amy'}).then(m => {
       if(!S || S.token !== token){ m.dispose(); return; }
       m.yawGroup.rotation.y = opts.companion === 'solo' ? 0.15 : 0.45;
       m.group.position.x = placeOf('amy');
-      swapSlot('amy', {model: m, obj: m.group, h: m.heightUnits});
-      applyPose();
-      // closet pieces that exist in 3D (her hair at minimum: the base is bald)
-      if(entry.parts){
-        initializeWardrobe(state);
-        for(const {slot, part} of partsForOutfit(state.outfit))
-          loadGLB(part.glb).then(g => { if(S && S.amy && S.amy.model === m){ m.equipPart(slot, g, part); } }).catch(err => console.warn('closet part failed', part.glb, err));
-      }
-    }).catch(() => { opts.amy3d = false; setAmy(); });
+      // Closet pieces that exist in 3D (her hair at minimum: the base is bald) go on BEFORE she
+      // is shown, so she never appears or gets photographed bald; the camera waits meanwhile.
+      // If her hair can't load at all, the Studio switches to the 2D look and says why.
+      const show = () => { if(!S || S.token !== token) return; swapSlot('amy', {model: m, obj: m.group, h: m.heightUnits}); applyPose(); dressing(false); };
+      if(!entry.parts) return show();
+      initializeWardrobe(state);
+      const parts = partsForOutfit(state.outfit);
+      Promise.allSettled(parts.map(({slot, part}) => loadGLB(part.glb).then(g => m.equipPart(slot, g, part))
+        .catch(err => { console.warn('closet part failed', part.glb, err); throw err || new Error('failed'); })))
+        .then(res => {
+          if(!S || S.token !== token){ m.dispose(); return; }
+          const hairFailed = res.some((r, i) => r.status === 'rejected' && parts[i].slot === 'hair');
+          if(hairFailed){
+            m.dispose();
+            hairNote = L('3D hair didn’t load, so this shows your 2D look instead.', '3Dの髪が読み込めなかったので、2Dのコーデで表示しています。');
+            opts.amy3d = false; dressing(false); if(tab === 'amy') buildTabs('amy'); setAmy(); return;
+          }
+          show();
+        });
+    }).catch(() => { dressing(false); opts.amy3d = false; setAmy(); });
     return;
   }
   // her actual outfit, composited from the paper-doll layers
@@ -335,7 +356,7 @@ async function outfitCanvas(outfit){
 
 // ---------- photos ----------
 function snap(){
-  if(!S) return;
+  if(!S || S.dressing) return;   // never photograph her half-dressed (e.g. 3D hair still loading)
   playCameraFlash();
   S.renderer.render(S.scene, S.camera);
   const src = S.renderer.domElement;

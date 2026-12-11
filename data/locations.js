@@ -118,6 +118,10 @@ export const LOCATION_BACKGROUNDS = {
     night: 'assets/backgrounds/bg_closet_night.png'
   },
   villainApartment: {
+    // Interim daytime: a windowless crop of the night art (lamps on, no dark skyline), so a
+    // noon date at Adrian's or Terrence's doesn't look like night. Replace with real day art.
+    day: 'assets/backgrounds/villain_apartment_day.png',
+    afternoon: 'assets/backgrounds/villain_apartment.png',
     default: 'assets/backgrounds/villain_apartment.png'
   },
   car: {

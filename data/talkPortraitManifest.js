@@ -387,7 +387,7 @@ export const TALK_PORTRAIT_MANIFEST = {
   ]
  },
  "broke_dreamer": {
-  "source": "assets/sprites/clean/talk/broke_dreamer.png",
+  "source": "assets/characters/villains/joey_broke_balladeer_headshot.png",
   "moods": {
    "neutral": [
     "assets/portraits/talk/broke_dreamer/neutral.webp"
@@ -402,7 +402,7 @@ export const TALK_PORTRAIT_MANIFEST = {
   ]
  },
  "millionaire": {
-  "source": "assets/sprites/clean/talk/millionaire.png",
+  "source": "assets/characters/villains/marquis_low_key_millionaire_headshot.png",
   "moods": {
    "neutral": [
     "assets/portraits/talk/millionaire/neutral.webp"
@@ -447,7 +447,7 @@ export const TALK_PORTRAIT_MANIFEST = {
   ]
  },
  "old_young": {
-  "source": "assets/sprites/clean/talk/old_young.png",
+  "source": "assets/characters/villains/victor_old_young_girl_headshot.png",
   "moods": {
    "neutral": [
     "assets/portraits/talk/old_young/neutral.webp"

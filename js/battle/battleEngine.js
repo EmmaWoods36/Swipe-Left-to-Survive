@@ -273,7 +273,7 @@ function setSupportActions(){
   const actions = supportMenu().map(x=>({label:x.label, disabled:low, onClick:()=>{
     const b = state.battle; if(!b) return;
     // controls stay visible (disabled) so the fight never looks stalled while the friend is on screen
-    setActions([{label:tx(`💬 ${x.name} is on it…`,`💬 ${x.name}が対応中…`), sub:tx('Tap the pop-up to skip','ポップアップをタップでスキップ'), disabled:true, className:'wide'}]);
+    setActions([{label:tx(`💬 ${x.name} is on it…`,`💬 ${x.name}が対応中…`), disabled:true, className:'wide'}]);
     useSupport(x.id, b, ok=>{
       if(!state.battle) return;
       if(ok === false) return setSupportActions();      // meter too low: stay on the menu

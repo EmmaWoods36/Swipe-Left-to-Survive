@@ -1109,3 +1109,9 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 /* portraits are sized by HEIGHT so every head lands at the same scale, even when an arm is flung out */
 .vn-amy img,.vn-scene-sprite.talk-portrait .vn-scene-sprite-img{height:100%;width:auto;max-width:none;max-height:100%;object-fit:contain}
 .vn-amy,.vn-scene-sprite.talk-portrait{overflow:visible}
+.vn-choice{border-radius:999px;padding:9px 15px}
+.vn-actions.has-choices{left:14px;justify-content:flex-end;flex-wrap:wrap}
+.studio-snap.waiting{opacity:.55;cursor:progress;filter:grayscale(.4)}
+.studio-view.dressing .studio-tag::after{content:attr(data-x);opacity:.8}
+.lb-card .lb-skip{display:block;margin:10px 0 0 auto;padding:6px 14px;border-radius:999px;border:2px solid rgba(255,255,255,.85);background:rgba(0,0,0,.35);color:#fff;font-weight:900;font-size:13px;letter-spacing:.03em;cursor:pointer}
+.lb-card .lb-skip:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}

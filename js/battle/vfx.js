@@ -484,6 +484,9 @@ export function playCameraFlash(){
 
 // A real-life interruption that bursts into the fight (used in every fight):
 // a tilted comic sticker slams in, the event's emoji sprays across the field, the screen jolts.
+function skipLabel(long){
+  return long ? tx('Skip and continue', 'スキップして続ける') : tx('Skip ▸', 'スキップ ▸');
+}
 export function showLifeNotification({icon, app, text, hl = '', tone = 'wild', result = ''}, done){
   const host = fx();
   const b = document.createElement('div'); b.className = `life-burst tone-${tone}`;
@@ -504,11 +507,18 @@ export function showLifeNotification({icon, app, text, hl = '', tone = 'wild', r
   !motionReduced() && stage && stage.animate([{transform: 'rotate(0)'}, {transform: 'rotate(-1.2deg) translate(-8px,4px)'}, {transform: 'rotate(1deg) translate(8px,-4px)'}, {transform: 'rotate(0)'}], {duration: 420, easing: 'ease-out'});
   try{ AudioManager.playSfx('notification'); setTimeout(() => AudioManager.playSfx('damage'), 120); }catch(e){}
   screenShake();
-  // tap the card to skip; otherwise it holds long enough to read (a bit longer when it has a result line)
+  // A real Skip button on the card (keyboard-focusable); tapping anywhere on the card works too.
+  // Otherwise it holds long enough to read (a bit longer when it has a result line).
   let finished = false;
   const hold = result ? 2800 : 2000;
   const finish = () => { if(finished) return; finished = true; b.classList.add('out'); setTimeout(() => { b.remove(); done && done(); }, 300); };
-  const card = b.querySelector('.lb-card'); card.style.pointerEvents = 'auto'; card.style.cursor = 'pointer'; card.title = 'Tap to skip';
+  const card = b.querySelector('.lb-card'); card.style.pointerEvents = 'auto'; card.style.cursor = 'pointer';
+  const skip = document.createElement('button');
+  skip.type = 'button'; skip.className = 'lb-skip'; skip.textContent = skipLabel();
+  skip.setAttribute('aria-label', skipLabel(true));
+  card.append(skip);
   card.addEventListener('click', finish);
+  skip.addEventListener('keydown', e => { if(e.key === 'Escape') finish(); });
+  try{ skip.focus({preventScroll: true}); }catch(e){}
   setTimeout(finish, hold);
 }

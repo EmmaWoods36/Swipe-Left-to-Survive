@@ -300,14 +300,22 @@ export const SAFE_AREAS = {
     name: {en:'Beachside Cafe',ja:'海辺のカフェ'},
     bg: 'cafe',
     friends: ['mia', 'chloe'],
-    npc: null,
+    npc: 'eli',
     greenFlagNpc: 'christy'
   },
   beachsideCafe: {
     name: {en:'Beachside Cafe',ja:'海辺のカフェ'},
     bg: 'cafe',
     friends: ['mia', 'chloe'],
-    npc: null,
+    npc: 'eli',
     greenFlagNpc: 'christy'
+  },
+  // Sabrina works the Heart & Hem Boutique at the mall
+  mall: {
+    name: {en:'Mall',ja:'モール'},
+    bg: 'mall',
+    friends: [],
+    npc: 'sabrina',
+    greenFlagNpc: null
   }
 };

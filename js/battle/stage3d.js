@@ -159,6 +159,7 @@ function fitCard(f, url){
 // Where each painting's floor meets its back wall, as a fraction of the picture's height
 // (measured at the center). Outdoors the ground runs to the horizon.
 const FLOOR_LINE = [
+  [/villain_apartment_day/, .50],
   [/beach(?!side)/, .41], [/park/, .52], [/office/, .49], [/library/, .60], [/mall|luxury/, .62], [/spa/, .52],
   [/food_court/, .52], [/restaurant/, .55], [/bar/, .55], [/beachside_cafe/, .57], [/bedroom|glitch/, .56],
   [/closet/, .60], [/boutique|fitting/, .60], [/parking/, .60], [/dream|pattern|cloud/, .55], [/apartment/, .57]

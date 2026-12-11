@@ -6,8 +6,7 @@ import {playScene} from '../dialogueEngine.js';
 import {showMessage,clearStage,renderHud} from '../screens.js';
 import {AudioManager} from '../audioManager.js';
 import {getDaypartFromClock,getLocationBg} from '../../data/locations.js';
-import {GREEN_FLAGS} from '../../data/greenFlags.js';
-import {isGreenFlagUnlocked} from '../routes/unlocks.js';
+import {canAskOut,askOut} from './dateAsk.js';
 import {hangOut} from '../prep.js';
 
 // A named action must always target that person. Random selection is confined
@@ -37,22 +36,18 @@ export function visitSafeArea(areaId,onReturn,{characterId=null,friendsOnly=fals
   playScene(lines,{normalNpc:true,skippable:true,onComplete:()=>{
     state[encounterKey]=nextEncounter;
     if(['james','xavier','christy'].includes(id)) state[`${id}NameKnown`]=true;
-    // After Amy wins (beats The Pattern), green flags ask her to hang out:
-    // a friendly not-really-a-fight, then she can say yes to a date. Not a relationship.
-    const gf=GREEN_FLAGS[id];
-    if(gf && state.unlocked?.postPattern && isGreenFlagUnlocked(gf)){
-      const nm=state.lang==='ja'?(gf.jaName||gf.name):gf.name;
-      return showMessage(tx(`${gf.name} wants to hang out`,`${nm}が一緒に過ごしたいって`),
-        tx(`${gf.name} challenges Amy to a friendly “battle.” Nobody is getting hurt. It’s mostly an excuse to ask her out.`,`${nm}がエイミーに友好的な「バトル」を挑む。誰も傷つかない。ほぼデートに誘う口実。`),[
-        {label:tx('Let’s do it','やろう'),className:'primary',onClick:()=>import('../battle/battleEngine.js').then(m=>m.startGreenFlagBattle(id))},
-        {label:tx('Maybe another time','また今度'),onClick:onReturn}]);
-    }
-    // Friends: Group Chat + one thing set up for the next fight (once a day)
-    if(area.friends?.includes(id)){
-      const line=hangOut(id);
-      if(line){ renderHud(); return showMessage(tx('Friend time','友達との時間'),line,[{label:tx('Back','戻る'),className:'primary',onClick:onReturn}]); }
-    }
-    onReturn?.();
+    // A hangout ends as a hangout. Friends: Group Chat + one thing set up for the next fight (once a day)
+    const wrapUp=()=>{
+      if(area.friends?.includes(id)){
+        const line=hangOut(id);
+        if(line){ renderHud(); return showMessage(tx('Friend time','友達との時間'),line,[{label:tx('Back','戻る'),className:'primary',onClick:onReturn}]); }
+      }
+      onReturn?.();
+    };
+    // After The Pattern: green flags (and unlocked bestie routes) may ask Amy out, in conversation.
+    // Only a yes starts anything; no keeps everything as it was. See js/scenes/dateAsk.js.
+    if(canAskOut(id)) return askOut(id,wrapUp);
+    wrapUp();
   }});
   renderHud();
 }

@@ -167,7 +167,12 @@ function renderDialogueBox(){
       </div>
     </div>`;
   document.getElementById('vnContinue').onclick = advanceOrReveal;
-  document.getElementById('vnSkip').onclick = () => finishScene(true);
+  document.getElementById('vnSkip').onclick = () => {
+    // skipping never skips a decision: jump to the next line that asks for a choice
+    const ask = current ? current.lines.findIndex((l, i) => i > current.index && l.choices?.length) : -1;
+    if(ask >= 0){ if(typingTimer){ clearInterval(typingTimer); typingTimer = null; } current.index = ask; renderLine(); return; }
+    finishScene(true);
+  };
   document.getElementById('vnSkip').style.display = current.skippable ? '' : 'none';
   layer().onclick = e => {
     if(e.target.closest('button')) return;
@@ -224,6 +229,7 @@ function renderLine(){
   current.fullLine = lineText(line);
   document.getElementById('vnSpeaker').textContent = lineSpeaker(line);
   document.getElementById('vnText').textContent = '';
+  renderChoices(line);
 
   const speakerId = line.character || '';
   const color = speakerColor(speakerId);
@@ -319,6 +325,28 @@ function rerenderCurrentLine(){
   document.querySelectorAll('.vn-tab').forEach(tab=>{tab.querySelector('.vn-tab-name').textContent=speakerName(tab.dataset.speaker);});
   const skip = document.getElementById('vnSkip'); if(skip) skip.textContent = t('skip');
   const cont = document.getElementById('vnContinue'); if(cont) cont.textContent = t('continue');
+  document.querySelectorAll('.vn-choice').forEach(b => { const c = (line.choices || []).find(x => x.id === b.dataset.choice); if(c) b.textContent = state.lang === 'ja' ? (c.ja || c.en) : c.en; });
+}
+
+// A line can end in a choice: line.choices = [{id, en, ja}]. The scene ends with that choice
+// passed to onComplete({choice}). Clicking the box only finishes the typing; it never picks.
+function renderChoices(line){
+  const actions = document.querySelector('#vnActiveBox .vn-actions'); if(!actions) return;
+  actions.querySelectorAll('.vn-choice').forEach(b => b.remove());
+  const has = Array.isArray(line.choices) && line.choices.length;
+  actions.classList.toggle('has-choices', !!has);
+  const cont = document.getElementById('vnContinue'), skip = document.getElementById('vnSkip');
+  if(cont) cont.style.display = has ? 'none' : '';
+  if(skip) skip.style.display = has || !current.skippable ? 'none' : '';
+  if(!has) return;
+  line.choices.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'btn vn-choice' + (i === 0 ? ' primary' : '');
+    b.textContent = state.lang === 'ja' ? (c.ja || c.en) : c.en;
+    b.dataset.choice = c.id;
+    b.onclick = e => { e.stopPropagation(); const cb = current && current.onComplete; stopDialogue(); if(cb) cb({skipped:false, choice:c.id}); };
+    actions.append(b);
+  });
 }
 
 export function advanceOrReveal(){
@@ -329,6 +357,7 @@ export function advanceOrReveal(){
     document.getElementById('vnText').textContent = current.fullLine;
     return;
   }
+  if(current.lines[current.index]?.choices?.length) return;   // wait for a choice
   current.index += 1;
   renderLine();
 }

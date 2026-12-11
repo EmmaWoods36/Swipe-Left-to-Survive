@@ -1,4 +1,5 @@
 import {eat, quietTime, prepChips, foodTag} from './prep.js';
+import {canAskOut, askOut} from './scenes/dateAsk.js';
 import {state,hasSaveData,deleteSave,resetCampaign,autosave,advanceGameMinutes,TIME_COSTS,sleepUntilMorning,isDayZeroSleepLocked,getClockPeriod,formatClockTime,getClockHour,getDaypartFromClock,startPassiveClock,stopPassiveClock} from './state.js';
 import {motionReduced, setMotionReduced} from './settings.js';
 import {t,tx,toggleLanguage} from './localization.js';
@@ -595,14 +596,9 @@ function visitAndrewEncounter(onReturn){
       state.andrewEncounterStage = nextStage;
       if(parkVisit) parkVisit.completed = true;
       autosave();
-      // Andrew is a green flag: once Amy knows him and has beaten The Pattern, he asks her out
-      // (the same invitation the other green flags give; this path used to skip it)
-      if(state.andrewNameKnown && state.unlocked?.postPattern){
-        return showMessage(tx('Andrew wants to hang out','アンドリューが一緒に過ごしたいって'),
-          tx('Andrew challenges Amy to a friendly “battle.” Nobody is getting hurt. It’s mostly an excuse to ask her out.','アンドリューがエイミーに友好的な「バトル」を挑む。誰も傷つかない。ほぼデートに誘う口実。'),
-          [{label:tx('Let’s do it','やろう'), className:'primary', onClick:()=>import('./battle/battleEngine.js').then(m=>m.startGreenFlagBattle('andrew'))},
-           {label:tx('Maybe another time','また今度'), onClick:onReturn}]);
-      }
+      // Andrew is a green flag: once Amy knows him and has beaten The Pattern, he may ask her
+      // out in conversation. Only her yes starts their date (js/scenes/dateAsk.js).
+      if(canAskOut('andrew')) return askOut('andrew', onReturn);
       onReturn?.();
     }});
   } else {
@@ -691,6 +687,8 @@ function showBeachsideCafeMenu({goBattle, showCloset, showPhoto}={}){
   // Talk to [location person] (context-sensitive: Mia/Chloe, Sabrina, Christy)
   g.append(button(tx('Talk to Friends','友達と話す'), () => visitSafeArea('cafe', () => showBeachsideCafeMenu({goBattle, showCloset, showPhoto}), {friendsOnly:true})));
   g.append(button(socializeLabel('beachsideCafe'), () => visitSafeArea('beachsideCafe', () => showBeachsideCafeMenu({goBattle, showCloset, showPhoto}))));
+  // Eli, the barista (his conversation and portraits existed but nothing led to him)
+  g.append(button(tx('Talk to Eli','エリと話す'), () => visitSafeArea('beachsideCafe', () => showBeachsideCafeMenu({goBattle, showCloset, showPhoto}), {characterId:'eli'})));
   // Return to parent location (Beach), NOT directly to map
   g.append(button(tx('Back to Beach','海辺へ戻る'), () => showBeachMenu({goBattle, showCloset, showPhoto})));
   renderHud();
@@ -787,6 +785,8 @@ export function showMallMenu({goBattle, showCloset, showPhoto, showBoutique}={})
     }
     showSpaMenu({goBattle, showCloset, showPhoto});
   }));
+  // Sabrina, who runs the boutique floor
+  g.append(button(tx('Talk to Sabrina','サブリナと話す'), () => visitSafeArea('mall', () => showMallMenu({goBattle, showCloset, showPhoto, showBoutique}), {characterId:'sabrina'})));
   // Food Court
   g.append(button(tx('Food Court','フードコート'), () => showRestaurantMenu({foodCourt:true,onReturn:() => showMallMenu({goBattle, showCloset, showPhoto,showBoutique})})));
   // Return to Map
