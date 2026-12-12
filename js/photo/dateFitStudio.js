@@ -14,7 +14,7 @@ import {playCameraFlash} from '../battle/vfx.js';
 import {measureFigure} from '../battle/stage3d.js';
 import {createModelFighter, loadGLB} from '../battle/models3d.js';
 import {studioModelFor} from '../../data/characterModels.js';
-import {partsForOutfit, missing3d} from '../../data/closet3d.js';
+import {partsForOutfit, missing3d, dressedEntry} from '../../data/closet3d.js';
 import {renderedArt} from '../../data/renderedSprites.js';
 import {drawnHeightCm, heightCm} from '../../data/characterHeights.js';
 import {LOCATION_BACKGROUNDS} from '../../data/locations.js';
@@ -272,7 +272,8 @@ function dressing(on){
 function setAmy(){
   if(!S) return;
   const token = S.token = {};
-  const entry = studioModelFor('amy');
+  initializeWardrobe(state);
+  const entry = dressedEntry(studioModelFor('amy'), state.outfit);   // regular Amy, or the dress-up base + pieces
   if(opts.amy3d && entry){
     dressing(true);
     createModelFighter(entry, {heightUnits: drawnHeightCm('amy') / 100 * UNITS, bodyUnits: heightCm('amy') / 100 * UNITS, side: 'amy'}).then(m => {
@@ -285,7 +286,7 @@ function setAmy(){
       const show = () => { if(!S || S.token !== token) return; swapSlot('amy', {model: m, obj: m.group, h: m.heightUnits}); applyPose(); dressing(false); };
       if(!entry.parts) return show();
       initializeWardrobe(state);
-      const parts = partsForOutfit(state.outfit);
+      const parts = partsForOutfit(state.outfit, {hairBaked: !!entry.hairBaked});
       Promise.allSettled(parts.map(({slot, part}) => loadGLB(part.glb).then(g => m.equipPart(slot, g, part))
         .catch(err => { console.warn('closet part failed', part.glb, err); throw err || new Error('failed'); })))
         .then(res => {

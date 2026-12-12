@@ -8,7 +8,7 @@ let S = null; // active stage
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
 import {QUALITY, createModelFighter, actionFromArt} from './models3d.js';
 import {modelFor} from '../../data/characterModels.js';
-import {partsForOutfit} from '../../data/closet3d.js';
+import {partsForOutfit, dressedEntry} from '../../data/closet3d.js';
 import {loadGLB} from './models3d.js';
 import {playMoveVisual, attachAmbient} from './vfx3d.js';
 import {moveVisualFor, ambientFor} from '../../data/moveVisuals.js';
@@ -283,7 +283,9 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   // stays on screen until the model has loaded, and comes back if it fails.
   const stageToken = {};
   function attachModel(f, id, palette){
-    const entry = modelFor(id); if(!entry) return;
+    let entry = modelFor(id); if(!entry) return;
+    // Amy: regular Amy in her everyday outfit, or the dress-up base when she wears other 3D closet pieces
+    if(f.side === 'amy') entry = dressedEntry(entry, amyOutfit);
     f.modelEntry = entry;
     const bodyCm = heightCm(id) || entry.proposedHeightCm || null;
     createModelFighter(entry, {heightUnits: f.heightM * UNITS, bodyUnits: bodyCm ? bodyCm / 100 * UNITS : null, side: f.side}).then(m => {
@@ -293,7 +295,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       addModelLights();
       const amb = ambientFor(id); if(amb) attachAmbient(fxCtx, f, amb);   // halos / chain rings stay separate from the body
       // 3D Amy wears the closet pieces that have 3D versions (the rest: her base outfit; her afro if her hair isn't built yet)
-      if(entry.parts && f.side === 'amy') for(const {slot, part} of partsForOutfit(amyOutfit))
+      if(entry.parts && f.side === 'amy') for(const {slot, part} of partsForOutfit(amyOutfit, {hairBaked: !!entry.hairBaked}))
         loadGLB(part.glb).then(g => { if(f.model === m) m.equipPart(slot, g, part); }).catch(err => console.warn('closet part failed', part.glb, err));
     }).catch(err => console.warn('3D model failed, keeping 2D art for', id, err));
   }
@@ -421,7 +423,9 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         f.model.group.rotation.z = f.heavy ? Math.sin(t * 0.45) * 0.02 : 0;
         f.model.update(dt);
         f.glow.material.opacity = 0.16 + Math.sin(t * 2.4 + (f.side === 'amy' ? 0 : 1)) * 0.05;   // faint: on a real floor a bright disc reads as a stage spotlight
-        f.light.intensity = 5 + f.flash * 30;
+        // the fighter's colored light is for the unlit 2D card's floor glow; at full strength it washes a lit
+        // 3D model out (3D Amy read pale lavender), so a model only gets a touch of it, plus the hit flash
+        f.light.intensity = 1.2 + f.flash * 14;
         continue;
       }
       if(f.feet !== undefined){ f.card.position.y = f.feet * K; f.rim.position.y = f.feet * K; }

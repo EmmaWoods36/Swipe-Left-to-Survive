@@ -133,6 +133,28 @@ Amy's dress-up base) builds:
 - Mocap is the next step up: these rigs use Mixamo names, so Mixamo clips (Amber has an account) can replace the
   hand-keyed ones.
 
+## Amy (Dec 12 staging handoff) and mechanics test rigs
+
+Source files and Shun's README: `assets/3d/characters/amy/source/dec12/` (Goddess: `goddess_amy/source/`).
+All built with `tools/build_cast_model.py` (ids `amy`, `amy_dressup`, `goddess_amy`); Amy's family gets the cast
+moves plus her own straight **Punch**, a **real Kick** (Kick of Discernment, Amber's call) and a held **Transform**
+("main character") pose; clip map `AMY_CLIPS`. Her afro and Goddess's crown sit above the skull, so their skull
+marker is scaled up from Tripo's HeadTop_End (96.4% of scalp height on her bald base) instead of the hair top.
+
+- `amy/model.glb` = 01 Regular Amy (cardigan, pink top, jeans, pink boots baked in). Battle + Studio default.
+- `amy/amy_dressup_v2.glb` = 02 dress-up base (her face, afro, earrings, pink starter coverage). Closet pieces fit
+  this one. `dressedEntry()` in `data/closet3d.js` switches Amy to it when she wears any 3D piece that isn't part of
+  her everyday look (`canonical`); then the pieces go on (her afro is baked in: `hairBaked`).
+- `amy/parts/amy_cardigan_v1.glb` = 05, Shun's separated cardigan, via `tools/build_amy_piece.py` (already skinned
+  to 02's skeleton; same import/export so the bone frames match). It is closet item `amy_outerwear_001` (her
+  canonical cardigan, now owned from the start).
+- `goddess_amy/model.glb` = 04. Her long sleeve drapes keep their arm weights (`LONG_SLEEVES`).
+- 03 (older bald doll) not integrated; `amy_base_v1` stays as it was.
+- Status `review`: preview with `?model=amy:amy,goddess_amy:goddess_amy`. Battle lighting: a 3D fighter now gets a
+  weak version of its colored floor light (at full strength it washed 3D Amy out to pale lavender).
+- Mechanics test batch 1 (Andrew, Christy, James, Mia, Min, Xavier): built the same way, `review` +
+  `mechanicsTest: true`. Not appearance approvals (Amber/Shun: known face, hair and surface defects).
+
 ## Not done yet
 
 - 3D closet *screen* (waits for Amy's base body + separate clothing parts).

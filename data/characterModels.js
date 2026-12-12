@@ -25,6 +25,7 @@
 //   yaw        extra turn (radians) if the model doesn't face +Z
 //   headBone   bone name for close-ups if it isn't called *Head*
 //   parts      true if this model accepts modular closet parts (Amy)
+//   mechanicsTest  true for test rigs sent for mechanics only (Amber: not appearance approvals); never approve as is
 //   props      true if the model carries its own hand prop (nodes named Prop_*, parented to the left hand)
 
 // The clip names tools/build_amy_base.py keys on every Tripo/Mixamo build (Amy and the cast alike).
@@ -32,6 +33,9 @@ const CLIPS = {idle: 'Idle', punch: 'Punch', kick: 'Kick', cast: 'Special', sign
 // The cast's own move set (tools/build_cast_model.py): nobody kicks or boxes. They blast from an open palm,
 // throw things, wave people off and pose. 'kick' plays the Dismiss ("talk to the hand"), never a kick.
 const CAST_CLIPS = {idle: 'Idle', punch: 'Blast', kick: 'Dismiss', cast: 'Cast', throw: 'Throw', signature: 'Flourish', ultimate: 'Flourish', transform: 'Flourish', guard: 'Guard', hit_reaction: 'Hit', victory: 'Victory', defeat: 'Defeat'};
+// Amy (and Goddess Amy): the same set, plus her own straight Punch, a REAL Kick (Kick of Discernment stays a
+// kick, Amber's call) and the held "main character" Transform pose.
+const AMY_CLIPS = {...CAST_CLIPS, punch: 'Punch', kick: 'Kick', transform: 'Transform'};
 
 // Dec 12: Amber's approved eight (rebuilt the same day with tools/build_cast_model.py: their own moves, a
 // prop in the left hand, arms down when standing) (Jade, Chloe, Adrian Vale, Simone Brooks, Camila Reyes, Ivy Mercer, The Pattern,
@@ -41,17 +45,21 @@ export const CHARACTER_MODELS = {
   // Generated from docs/handoff/3d/roster_manifest.json (36 entries). Heights come from
   // data/characterHeights.js; Eli, Sabrina and Val have proposed (not canon) heights only.
   // pilot: the first models to test before the whole cast (Amy, Goddess Amy, The Pattern, Malik).
-  amy: {name: "Amy", group: 'hero', status: 'pending', glb: 'assets/3d/characters/amy/model.glb', reference: 'assets/3d/references/amy/front.png', pilot: true, parts: true},
-  goddess_amy: {name: "Goddess Amy", group: 'transformation', status: 'pending', glb: 'assets/3d/characters/goddess_amy/model.glb', reference: 'assets/3d/references/goddess_amy/front.png', pilot: true},
+  // Dec 12: Amber's staging handoff (assets/3d/characters/amy/source/dec12/README.txt). Regular Amy has her
+  // everyday outfit (cardigan, pink top, jeans, pink boots) baked in, so she wears no closet parts; once the
+  // closet has her in anything else in 3D, fights and the Studio switch to the dress-up base + those pieces
+  // (dressUp). 'review' = preview with ?model=amy:amy (and goddess_amy:goddess_amy) until Amber approves.
+  amy: {name: "Amy", group: 'hero', status: 'review', glb: 'assets/3d/characters/amy/model.glb', reference: 'assets/3d/references/amy/front.png', pilot: true, clips: AMY_CLIPS, dressUp: 'amy_dressup_v2'},
+  goddess_amy: {name: "Goddess Amy", group: 'transformation', status: 'review', glb: 'assets/3d/characters/goddess_amy/model.glb', reference: 'assets/3d/references/goddess_amy/front.png', pilot: true, clips: AMY_CLIPS},
   malik: {name: "Malik", group: 'friends', status: 'pending', glb: 'assets/3d/characters/malik/model.glb', reference: 'assets/3d/references/malik/front.png', pilot: true},
-  min: {name: "Min", group: 'friends', status: 'pending', glb: 'assets/3d/characters/min/model.glb'},
+  min: {name: "Min", group: 'friends', status: 'review', glb: 'assets/3d/characters/min/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   jade: {name: "Jade", group: 'friends', status: 'review', glb: 'assets/3d/characters/jade/model.glb', clips: CAST_CLIPS, props: true},
   chloe: {name: "Chloe", group: 'friends', status: 'review', glb: 'assets/3d/characters/chloe/model.glb', clips: CAST_CLIPS, props: true},
-  mia: {name: "Mia", group: 'friends', status: 'pending', glb: 'assets/3d/characters/mia/model.glb'},
-  xavier: {name: "Xavier", group: 'green_flags', status: 'pending', glb: 'assets/3d/characters/xavier/model.glb'},
-  james: {name: "James", group: 'green_flags', status: 'pending', glb: 'assets/3d/characters/james/model.glb'},
-  andrew: {name: "Andrew", group: 'green_flags', status: 'pending', glb: 'assets/3d/characters/andrew/model.glb'},
-  christy: {name: "Christy", group: 'green_flags', status: 'pending', glb: 'assets/3d/characters/christy/model.glb'},
+  mia: {name: "Mia", group: 'friends', status: 'review', glb: 'assets/3d/characters/mia/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
+  xavier: {name: "Xavier", group: 'green_flags', status: 'review', glb: 'assets/3d/characters/xavier/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
+  james: {name: "James", group: 'green_flags', status: 'review', glb: 'assets/3d/characters/james/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
+  andrew: {name: "Andrew", group: 'green_flags', status: 'review', glb: 'assets/3d/characters/andrew/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
+  christy: {name: "Christy", group: 'green_flags', status: 'review', glb: 'assets/3d/characters/christy/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   two_am: {name: "Jay / The 2 A.M. Summoner", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/two_am/model.glb'},
   preference: {name: "Connor / The Preference Paladin", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/preference/model.glb'},
   house_date: {name: "Terrence / House Date Economist", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/house_date/model.glb'},
@@ -98,6 +106,15 @@ export const DEV_MODELS = {
   // Amber's Tripo dress-up base (Dec 2026): Mixamo skeleton, base outfit painted on (pink tube top +
   // shorts), bald so hair is a closet piece. Built by tools/build_amy_base.py from
   // assets/3d/characters/amy/source/amy_base_tripo.fbx (originals kept).
+  // Dec 12 dress-up base: regular Amy's own face, afro and earrings with pink starter coverage; the closet's
+  // 3D pieces are fitted against this one (source/dec12/02_Amy_Dress_Up_Base.glb). Her afro is part of it.
+  amy_dressup_v2: {
+    glb: 'assets/3d/characters/amy/amy_dressup_v2.glb', clips: AMY_CLIPS, parts: true, hairBaked: true
+  },
+  // regular Amy for the Studio until she's approved for battle (same file as CHARACTER_MODELS.amy)
+  amy_regular_v1: {
+    glb: 'assets/3d/characters/amy/model.glb', clips: AMY_CLIPS, dressUp: 'amy_dressup_v2'
+  },
   amy_base_v1: {
     glb: 'assets/3d/characters/amy/amy_base_v1.glb',
     clips: {idle: 'Idle', punch: 'Punch', kick: 'Kick', cast: 'Special', signature: 'Special', ultimate: 'Special', guard: 'Guard', hit_reaction: 'Hit', victory: 'Victory', defeat: 'Defeat', transform: 'Transform'},
@@ -117,6 +134,8 @@ export const MODEL_FILES = {
   Ethan_Parker: 'coworker',
   Jade: 'jade', Chloe: 'chloe', Adrian_Vale: 'love_bomber', Simone_Brooks: 'simone_brooks', Camila_Reyes: 'camila_reyes',
   Ivy_Mercer: 'ivy_mercer', The_Pattern: 'pattern', The_Algorithm: 'algorithm',
+  // Dec 12 mechanics-test batch 1 (not appearance approvals: known face/hair/surface defects)
+  Andrew: 'andrew', Christy: 'christy', James: 'james', Mia: 'mia', Min: 'min', Xavier: 'xavier',
 };
 
 function overrides(){
@@ -128,7 +147,7 @@ function overrides(){
 }
 
 // Photo studio: may use a draft that isn't approved for battle yet (Amber's call: 3D Amy in photos)
-export const STUDIO_DRAFTS = {amy: 'amy_base_v1'};   // was amy_draft_v1 (kept above)
+export const STUDIO_DRAFTS = {amy: 'amy_regular_v1'};   // Dec 12 (was amy_base_v1, kept above)
 export function studioModelFor(id){
   const m = modelFor(id); if(m) return m;
   const d = STUDIO_DRAFTS[id];

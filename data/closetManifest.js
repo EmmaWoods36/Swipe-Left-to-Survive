@@ -1308,7 +1308,7 @@ export const CLOSET_ITEMS = [
     "thumb": "assets/dressup/10_outerwear/001_purple_cardigan_with_pink_heart_patches.png",
     "overlay": "assets/dressup/10_outerwear/001_purple_cardigan_with_pink_heart_patches.png",
     "renderLayer": 31,
-    "ownedByDefault": false,
+    "ownedByDefault": true,
     "shopVisible": true
   },
   {

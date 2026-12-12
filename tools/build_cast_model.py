@@ -41,10 +41,18 @@ CAST = {
     'ivy_mercer':    ('Ivy',       'relaxed', 'notebook'),
     'algorithm':     ('Algorithm', 'boss',    'phone_glow'),
     'pattern':       ('Pattern',   'boss',    None),   # its chains and heart glow stay game-side effects
+    # Amy herself (Dec 12): regular Amy (her everyday outfit baked in), the dress-up base the closet
+    # pieces fit on, and Goddess Amy. She gets the same move set plus her own Punch, a REAL Kick
+    # (Kick of Discernment stays a kick, Amber's call) and a Transform pose.
+    'amy':           ('Amy',       'relaxed', None),
+    'amy_dressup':   ('Amy',       'relaxed', None),
+    'goddess_amy':   ('Goddess',   'relaxed', None),
 }
+AMY_FAMILY = {'amy', 'amy_dressup', 'goddess_amy'}
 NAME, STYLE, PROP = CAST.get(CID, (CID.title(), 'relaxed', None))
+HKEY = {'amy_dressup': 'amy'}.get(CID, CID)
 heights = dict(re.findall(r"(\w+):\s*(\d+)", open(os.path.join(ROOT, 'data/characterHeights.js')).read().split('};')[0]))
-HEIGHT_CM = int(heights.get(CID, 170))
+HEIGHT_CM = int(heights.get(HKEY, 170))
 TEX = 2048
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -76,18 +84,22 @@ for v in mesh.data.vertices:
 print('unweighted vertices fixed:', fixed)
 
 # Long coats, skirt trains and hair sometimes carry a little arm weight from the auto-rig, so raising an
-# arm drags a strip of fabric up with it (Ivy's train did that). Any vertex more than ~7 cm from the arm
-# itself loses its arm weights; what's left is renormalized (or goes to the nearest bone that isn't the arm).
+# arm drags a strip of fabric up with it (Ivy's train did that). A vertex more than ~7 cm from the arm loses
+# its arm weights; what's left is renormalized (or goes to the nearest bone that isn't the arm). Characters in
+# LONG_SLEEVES (drapes that hang well off the arm) only lose it where the vertex is nearer the rest of the body.
+LONG_SLEEVES = {'goddess_amy', 'camila_reyes'}
 def _strip_far_arm_weights():
     import mathutils.geometry as G
     bones = arm_obj.data.bones; mw = arm_obj.matrix_world; mi = mesh.matrix_world.inverted()
     Hm = max((mesh.matrix_world @ v.co).z for v in mesh.data.vertices) - min((mesh.matrix_world @ v.co).z for v in mesh.data.vertices)
-    tol = 0.07 * Hm / (int(dict(re.findall(r"(\w+):\s*(\d+)", open(os.path.join(ROOT, 'data/characterHeights.js')).read().split('};')[0])).get(CID, 170)) / 100)
+    tol = 0.07 * Hm / (int(dict(re.findall(r"(\w+):\s*(\d+)", open(os.path.join(ROOT, 'data/characterHeights.js')).read().split('};')[0])).get(HKEY, 170)) / 100)
     total = 0
     for side in ('Left', 'Right'):
         names = [n for n in (f'mixamorig:{side}Arm', f'mixamorig:{side}ForeArm', f'mixamorig:{side}Hand') if n in bones]
         names += [b_.name for b_ in bones if b_.name.startswith(f'mixamorig:{side}Hand') and b_.name not in names]
         segs = [(mw @ bones[n].head_local, mw @ bones[n].tail_local) for n in names]
+        # the rest of the body: legs, hips, spine, neck, head (not either arm)
+        body = [(mw @ b_.head_local, mw @ b_.tail_local) for b_ in bones if b_.name.startswith('mixamorig:') and not any(k in b_.name for k in ('Shoulder', 'Arm', 'Hand')) and 'End' not in b_.name]
         tip = max((bones[n] for n in names if 'Middle' in n), key=lambda b_: len(b_.name), default=None)
         gidx = {mesh.vertex_groups[n].index for n in names if n in mesh.vertex_groups}
         if not gidx: continue
@@ -95,8 +107,14 @@ def _strip_far_arm_weights():
             arm_w = [g for g in v.groups if g.group in gidx and g.weight > 0]
             if not arm_w: continue
             co = mesh.matrix_world @ v.co
-            d = min((co - G.intersect_point_line(co, a, b_)[0]).length if 0 <= G.intersect_point_line(co, a, b_)[1] <= 1 else min((co - a).length, (co - b_).length) for a, b_ in segs)
+            dist = lambda ss: min((co - G.intersect_point_line(co, a, b_)[0]).length if 0 <= G.intersect_point_line(co, a, b_)[1] <= 1 else min((co - a).length, (co - b_).length) for a, b_ in ss)
+            d = dist(segs)
+            # keep it if it's near the arm, or nearer the arm than anything else (long sleeves and drapes hang off
+            # the arm and must follow it; a skirt train or hair that happens to carry arm weight must not)
             if d <= tol: continue
+            # Goddess Amy's long sleeve drapes hang off her arms and must keep following them: for her, only
+            # strip what is nearer the rest of the body than the arm (skirt, hair). Everyone else: strict.
+            if CID in LONG_SLEEVES and d <= dist(body): continue
             for g in arm_w: mesh.vertex_groups[g.group].remove([v.index])
             rest_ = [g for g in v.groups if g.weight > 0]
             tw = sum(g.weight for g in rest_)
@@ -125,6 +143,11 @@ bpy.ops.object.mode_set(mode='EDIT')
 b = arm_obj.data.edit_bones['mixamorig:HeadTop_End']
 inv = arm_obj.matrix_world.inverted(); head = arm_obj.matrix_world @ b.head
 top = max(v.z for v in WV)
+if CID in AMY_FAMILY:
+    # Amy's afro (and Goddess Amy's crown) sit above her skull, and her canon height is soles to skull.
+    # On her bald Tripo base, HeadTop_End is at 96.4% of the scalp height, so scale up from it instead.
+    z0 = min(v.z for v in WV)
+    top = z0 + (head.z - z0) / 0.964
 b.head = inv @ Vector((head.x, head.y, top)); b.tail = inv @ Vector((head.x, head.y, top + 0.03))
 bpy.ops.object.mode_set(mode='OBJECT')
 
@@ -514,6 +537,27 @@ slump = P(R_SOFT, L_KEEP, knees, reach('Right', 0.06, 0.3, -0.85, BACK, thumb_to
           Spine1=rot('Spine1', (X, 22)), Spine2=rot('Spine2', (X, 14)), Head=rot('Head', (X, 28)))
 action('Defeat', [(1, BASE, BASEOFF), (6, hit, (0, 0.02 * h, -0.03 * h)), (18, slump, (0, 0.03 * h, -0.215 * h)),
                   (44, P(slump, Head=rot('Head', (X, 32))), (0, 0.03 * h, -0.22 * h))])
+if CID in AMY_FAMILY:
+    # Punch (Phone Punch): fist drawn back by the ribs, then a straight punch, no boxing guard
+    FIST_R = hand('Right', 1.0, 0.9)
+    load = P(BASE, FIST_R, reach('Right', 0.06, -0.16, -0.42, BACK, hand_dir=Vector((0, -0.6, -0.2))), TWIST(18), Head=rot('Head', (Z, -4)))
+    punch = P(BASE, FIST_R, reach('Right', -0.06, 0.96, 0.03, DOWN, hand_dir=Vector((0, -1, 0.05)), thumb_to=UP), TWIST(-26), STEP,
+              Spine=rot('Spine', (X, 6)), Head=rot('Head', (Z, 8)))
+    action('Punch', [(1, BASE, BASEOFF), (6, load, add(BASEOFF, (0, 0.01 * h, -0.005 * h))), (10, punch, (0, -0.035 * h, -0.012 * h)),
+                     (17, punch, (0, -0.033 * h, -0.012 * h)), (28, BASE, BASEOFF)])
+    # Kick (Kick of Discernment): knee chambers, foot snaps out, arms balance her
+    arms_bal = P(reach('Left', 0.35, 0.1, -0.35, outv('Left', 1, 0, -1), thumb_to=FRONT), reach('Right', 0.3, -0.15, -0.4, outv('Right', 1, 0, -1), thumb_to=FRONT))
+    chamber = P(BASE, R_SOFT, arms_bal, RightUpLeg=rot('RightUpLeg', (X, -72)), RightLeg=rot('RightLeg', (X, 98)), Spine1=rot('Spine1', (Z, -8), (X, -4)),
+                LeftLeg=rot('LeftLeg', (X, 8)))
+    kick = P(BASE, R_SOFT, arms_bal, RightUpLeg=rot('RightUpLeg', (X, -86)), RightLeg=rot('RightLeg', (X, 4)), RightFoot=rot('RightFoot', (X, 25)),
+             Spine1=rot('Spine1', (Z, -8), (X, -14)), LeftLeg=rot('LeftLeg', (X, 10)))
+    action('Kick', [(1, BASE, BASEOFF), (8, chamber, (0, 0, 0.01 * h)), (13, kick, (0, 0.02 * h, 0.0)), (18, kick, (0, 0.02 * h, 0.0)), (30, BASE, BASEOFF)])
+    # Transform: the "main character" pose, arms open wide, chin up, held
+    mainc = P(BASE, R_OPEN, L_OPEN, reach('Right', 0.62, 0.22, 0.12, DOWN, hand_dir=Vector((-0.6, -0.3, 0.7)), thumb_to=FRONT),
+              reach('Left', 0.62, 0.22, 0.12, DOWN, hand_dir=Vector((0.6, -0.3, 0.7)), thumb_to=FRONT),
+              Head=rot('Head', (X, -16)), Spine2=rot('Spine2', (X, -6)), LeftUpLeg=rot('LeftUpLeg', (Y, -5)), RightUpLeg=rot('RightUpLeg', (Y, 5)))
+    action('Transform', [(1, BASE, BASEOFF), (20, mainc, (0, 0, 0.02 * h)), (45, P(mainc, Head=rot('Head', (X, -18))), (0, 0, 0.0))])
+
 bpy.ops.object.mode_set(mode='OBJECT')
 
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS',

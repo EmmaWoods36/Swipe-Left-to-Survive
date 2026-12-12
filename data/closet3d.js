@@ -13,9 +13,15 @@
 // Example (when the files exist):
 //   'top_pink_heart_crop': {glb: 'assets/3d/characters/amy/parts/top_pink_heart_crop.glb', hides: ['Amy_Top']},
 //   'acc_gold_hoops':      {glb: 'assets/3d/characters/amy/parts/acc_gold_hoops.glb', bone: 'Head'},
+//   canonical  true for pieces of Amy's own everyday outfit: regular Amy already wears them, so wearing only
+//              canonical pieces keeps regular Amy; anything else switches her to the dress-up base + pieces
+import {DEV_MODELS} from './characterModels.js';
+
 export const CLOSET_PARTS = {
-  // her default hair; tools/make_closet_part.py afro
+  // her default hair; tools/make_closet_part.py afro (worn by the older bald base; the Dec 12 base has its own)
   amy_hair_001: {glb: 'assets/3d/characters/amy/parts/amy_hair_001_afro.glb'},
+  // Dec 12: her cardigan, separated and rebuilt by Shun (source/dec12/05_...); tools/build_amy_piece.py
+  amy_outerwear_001: {glb: 'assets/3d/characters/amy/parts/amy_cardigan_v1.glb', canonical: true},
 };
 // The dress-up base is bald, so if her current hairstyle has no 3D piece yet she keeps this one.
 export const BASE_HAIR = 'amy_hair_001';
@@ -30,8 +36,25 @@ export function wardrobeVisible(item){ return SHOW_2D_ONLY_CLOTHES || hasPiece3d
 
 export const CLOSET_SLOTS = ['hair', 'top', 'bottom', 'dress', 'full', 'swim', 'outerwear', 'shoes', 'accessories'];
 
+// Whether the outfit has a 3D piece that ISN'T part of Amy's everyday look (then she needs the dress-up base)
+export function wearsNonCanonical3d(outfit){
+  for(const slot of CLOSET_SLOTS){
+    const v = outfit && outfit[slot];
+    for(const item of (Array.isArray(v) ? v : (v ? [v] : [])))
+      if(item && item.id !== BASE_HAIR && hasPiece3d(item.id) && !CLOSET_PARTS[item.id].canonical) return true;
+  }
+  return false;
+}
+// The model to show for Amy in this outfit: regular Amy (everyday outfit baked in) unless she's wearing
+// something else from the 3D closet, then the dress-up base that the pieces go on
+export function dressedEntry(entry, outfit){
+  if(!entry || !entry.dressUp || !DEV_MODELS[entry.dressUp] || !wearsNonCanonical3d(outfit)) return entry;
+  return {...entry, ...DEV_MODELS[entry.dressUp], dressUp: null};
+}
+
 // The parts to put on for an outfit (only items that already have a 3D piece)
-export function partsForOutfit(outfit, {keepHair = true} = {}){
+export function partsForOutfit(outfit, {keepHair = true, hairBaked = false} = {}){
+  if(hairBaked) keepHair = false;
   const out = [];
   if(!outfit) outfit = {};
   for(const slot of CLOSET_SLOTS){
@@ -39,6 +62,7 @@ export function partsForOutfit(outfit, {keepHair = true} = {}){
     const items = Array.isArray(v) ? v : (v ? [v] : []);
     items.forEach((item, i) => {
       const part = item && CLOSET_PARTS[item.id];
+      if(hairBaked && item.id === BASE_HAIR) return;   // the base already has her afro
       if(part && part.glb) out.push({slot: slot === 'accessories' ? `acc:${item.category || i}` : slot, item, part});
     });
   }
