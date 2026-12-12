@@ -220,7 +220,7 @@ export function playGoddessRise({onShatter} = {}, done){
   let last = t0;
   const frame = now => {
     if(ended) return;
-    const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+    const t = Math.max(0, (now - t0) / 1000), dt = Math.min(.05, (now - last) / 1000); last = now;
     const W = canvas.width / dpr, H = canvas.height / dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if(!calm){
@@ -236,7 +236,7 @@ export function playGoddessRise({onShatter} = {}, done){
       }
       // the rune circle and the gold light climbing her, from the shatter to the white-out
       if(shattered && !revealed){
-        const k = Math.min(1, (t - SHATTER) / .6);
+        const k = Math.max(0, Math.min(1, (t - SHATTER) / .6));
         // the camera closes in on her here, so her feet can drop below the frame: keep the circle in view
         const fy = Math.min(feet.y, H * .74);
         // the light column: soft on every side, brightest at her

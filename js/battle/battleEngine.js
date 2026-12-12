@@ -309,7 +309,9 @@ function amyPose(key, ms=900){
   const img = document.querySelector('#amyFighter img'); if(!img) return;
   const goddess = state.battle && state.battle.goddess;
   const goddessPoses = goddess && hasRenderedPoses('goddess_amy');
-  if(goddess && !goddessPoses && key !== 'victory' && key !== 'defeat') return; // Goddess Amy keeps her form (no pose set)
+  // Goddess Amy keeps her form (no pose set). Only defeat has Goddess art; her win used to swap in regular
+  // Amy's victory pose, jeans and all (UAT Dec 12, The Pattern's last hit)
+  if(goddess && !goddessPoses && key !== 'defeat') return;
   const url = goddessPoses ? renderedPoseFor('goddess_amy', key)
     : goddess && key === 'defeat' ? GODDESS_DEFEAT_ART : (renderedPoseFor('amy', key) || AMY_POSES[key]); if(!url) return;
   img.src = url;
