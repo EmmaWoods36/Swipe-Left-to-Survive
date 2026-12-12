@@ -61,6 +61,8 @@ const amyTex = new THREE.TextureLoader().load('../assets/sprites/clean/fullbody/
 const amyCard = new THREE.Mesh(new THREE.PlaneGeometry(1,1).translate(0,.5,0), new THREE.MeshBasicMaterial({map: amyTex, transparent: true}));
 amyCard.position.set(-1.1, 0, 0); scene.add(amyCard);
 let fighter = null, orbit = 0, dragging = false, lx = 0;
+// test hook for automated QA shots (tools only; the game never loads this page)
+window.__check = {get fighter(){ return fighter; }, set orbit(v){ orbit = v; }};
 renderer.domElement.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; });
 addEventListener('pointerup', () => dragging = false);
 addEventListener('pointermove', e => { if(dragging){ orbit += (e.clientX - lx) * 0.01; lx = e.clientX; } });

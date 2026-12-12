@@ -29,8 +29,8 @@ if src.lower().endswith(('.glb', '.gltf')): bpy.ops.import_scene.gltf(filepath=s
 else: bpy.ops.import_scene.fbx(filepath=src)
 arm_obj = next(o for o in bpy.context.scene.objects if o.type == 'ARMATURE')
 mesh = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
-arm_obj.name = 'Amy_Rig'
-mesh.name = 'Amy_Body'; mesh.data.name = 'Amy_Body'
+arm_obj.name = f'{NAME}_Rig'
+mesh.name = f'{NAME}_Body'; mesh.data.name = f'{NAME}_Body'
 for p in mesh.data.polygons: p.use_smooth = True
 mat = mesh.data.materials[0]; mat.name = f'{NAME}_Skin'
 
@@ -38,6 +38,14 @@ mat = mesh.data.materials[0]; mat.name = f'{NAME}_Skin'
 # collapse toward the origin when she moves (a thin line shooting off her head in Defeat).
 # Give each the weights of its nearest weighted neighbor.
 from mathutils import kdtree
+# Blender's glTF exporter parks vertices that had no weight on an extra 'neutral_bone' joint, which
+# never moves, so they'd stay behind while the body animates. Treat them as unweighted (the bone
+# itself is kept, so the joint list still matches the delivered file).
+NEUTRAL = mesh.vertex_groups.get('neutral_bone')
+if NEUTRAL:
+    parked = [v.index for v in mesh.data.vertices if any(g.group == NEUTRAL.index for g in v.groups)]
+    NEUTRAL.remove(parked)
+    print('neutral_bone vertices:', len(parked))
 weighted = [v for v in mesh.data.vertices if any(g.weight > 0.001 for g in v.groups)]
 kd = kdtree.KDTree(len(weighted))
 for i, v in enumerate(weighted): kd.insert(v.co, i)
@@ -53,8 +61,9 @@ print('unweighted vertices fixed:', fixed)
 # web-sized textures (JPEG keeps the GLB small; the 4K sources stay in the repo)
 for img in bpy.data.images:
     if img.size[0] == 0: _ = img.pixels[0]   # force-load so the size is known
-    if img.size[0] > TEX:
-        img.scale(TEX, TEX)
+    if max(img.size) > TEX:
+        k = TEX / max(img.size)
+        img.scale(max(1, round(img.size[0] * k)), max(1, round(img.size[1] * k)))
     img.file_format = 'JPEG'
 
 H = max((mesh.matrix_world @ v.co).z for v in mesh.data.vertices) - min((mesh.matrix_world @ v.co).z for v in mesh.data.vertices)

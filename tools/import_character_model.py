@@ -19,7 +19,8 @@ REG = os.path.join(ROOT, 'data/characterModels.js')
 
 def registry():
     src = open(REG, encoding='utf-8').read()
-    files = dict(re.findall(r"^\s*(\w+):\s*'(\w+)',\s*$", src[src.index('export const MODEL_FILES'):].split('};')[0], re.M))
+    block = src[src.index('export const MODEL_FILES'):].split('};')[0]
+    files = dict(re.findall(r"(\w+):\s*'(\w+)'", re.sub(r'//[^\n]*', '', block)))
     glbs = dict(re.findall(r"^\s*(\w+):\s*\{[^\n]*?glb:\s*'([^']+)'", src, re.M))
     return files, glbs
 
@@ -47,7 +48,7 @@ def main():
         shutil.copy2(out, os.path.join(prev, os.path.basename(out)))
         print(f'  (the previous build is kept in {os.path.relpath(prev, ROOT)}/)')
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    name = stem.split('_')[0] if stem in files else cid
+    name = (stem[4:] if stem.startswith('The_') else stem).split('_')[0] if stem in files else cid
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools/build_amy_base.py'), kept, out, name], capture_output=True, text=True)
     if r.returncode or not os.path.exists(out):
         print(r.stdout[-1500:], r.stderr[-2500:])

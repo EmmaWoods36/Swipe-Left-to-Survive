@@ -94,6 +94,24 @@ docs/handoff/3d/                             the handoff, roster CSV and manifes
   `assets/3d/characters/coworker/Ethan_Parker.glb`. Preview: `index.html?model=coworker:coworker`.
   Checked with a stand-in export (removed again): recognised as the Coworker, built in ~4 s, loaded into his office fight.
 
+## Amber's approved eight (Dec 12, test build)
+
+Jade, Chloe, Adrian Vale (`love_bomber`), Simone Brooks, Camila Reyes, Ivy Mercer, The Pattern, The Algorithm came in as
+reviewed GLBs (Tripo rig with Mixamo names, 65 bones, ~17-20k triangles, one material, textures embedded, no clips),
+19-49 MB each. Checksums matched the handoff's `export_verification.json`.
+
+- Built with `tools/build_amy_base.py` into `assets/3d/characters/<id>/model.glb` (1.9-3.1 MB each): textures resized to
+  2048 px JPEG (no repaint, no colour/skin/eye/lighting/height changes), the game's clip set keyed, 4 bone influences
+  per vertex (Camila's file had up to 8; three.js only reads 4), vertices parked on the exporter's `neutral_bone`
+  (Jade 6, Simone 8, Camila 4, Pattern 3) given their nearest neighbour's weights so they move with the body. The
+  `neutral_bone` joint itself is kept.
+- Status `review`: still 2D in normal play. Preview in a real fight with `?model=<id>:<id>`; approve per character.
+- QA done: identity against each portrait, rest pose, idle, punch, kick, special, hit, defeat, victory (model check,
+  three-quarter view) and a Versus fight vs Amy at gameplay distance for all eight; no errors.
+- The 19-49 MB originals are not in the repo (250 MB in all); Amber keeps them in
+  `SLTS2_Approved_8_Models_For_Claude.zip`. Rebuild any of them with `tools/import_character_model.py <file>`.
+- Boss aura, fractured-heart glow, phantoms/echoes stay game-side effects (as before).
+
 ## Not done yet
 
 - 3D closet *screen* (waits for Amy's base body + separate clothing parts).
