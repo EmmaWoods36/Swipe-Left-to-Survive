@@ -32,6 +32,33 @@ export const TALK_PORTRAIT_MANIFEST = {
    ]
   }
  },
+ "malik": {
+  "source": "assets/sprites/scenes/friends/malik/v2/",
+  "moods": {
+   "neutral": [
+    "assets/portraits/talk/malik/neutral_04.webp",
+    "assets/portraits/talk/malik/neutral_05.webp"
+   ],
+   "amused": [
+    "assets/portraits/talk/malik/amused_01.webp",
+    "assets/portraits/talk/malik/amused_03.webp"
+   ],
+   "skeptical": [
+    "assets/portraits/talk/malik/skeptical_07.webp",
+    "assets/portraits/talk/malik/skeptical_08.webp"
+   ],
+   "uncomfortable": [
+    "assets/portraits/talk/malik/uncomfortable_02.webp",
+    "assets/portraits/talk/malik/uncomfortable_06.webp"
+   ],
+   "angry": [
+    "assets/portraits/talk/malik/angry_09.webp"
+   ],
+   "determined": [
+    "assets/portraits/talk/malik/determined_10.webp"
+   ]
+  }
+ },
  "chloe": {
   "source": "assets/sprites/scenes/friends/chloe/",
   "moods": {
@@ -579,32 +606,5 @@ export const TALK_PORTRAIT_MANIFEST = {
    "angry",
    "determined"
   ]
- },
- "malik": {
-  "source": "assets/sprites/scenes/friends/malik/v2/",
-  "moods": {
-   "neutral": [
-    "assets/portraits/talk/malik/neutral_04.webp",
-    "assets/portraits/talk/malik/neutral_05.webp"
-   ],
-   "amused": [
-    "assets/portraits/talk/malik/amused_01.webp",
-    "assets/portraits/talk/malik/amused_03.webp"
-   ],
-   "skeptical": [
-    "assets/portraits/talk/malik/skeptical_07.webp",
-    "assets/portraits/talk/malik/skeptical_08.webp"
-   ],
-   "uncomfortable": [
-    "assets/portraits/talk/malik/uncomfortable_02.webp",
-    "assets/portraits/talk/malik/uncomfortable_06.webp"
-   ],
-   "angry": [
-    "assets/portraits/talk/malik/angry_09.webp"
-   ],
-   "determined": [
-    "assets/portraits/talk/malik/determined_10.webp"
-   ]
-  }
  }
 };
