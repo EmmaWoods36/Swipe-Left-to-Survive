@@ -1190,3 +1190,20 @@ body.reduced-motion .goddess-rise *, .goddess-rise.calm *{animation-duration:.01
    through (UAT Dec 12: "Looking for: So[✕]…real" read as a collision) */
 .ll-actions:before{content:"";position:absolute;left:var(--ll-fade-inset,14px);right:var(--ll-fade-inset,14px);bottom:-16px;height:118px;z-index:-1;pointer-events:none;
   border-radius:0 0 22px 22px;background:linear-gradient(to top,#fff 0,#fff 52%,rgba(255,255,255,.85) 70%,rgba(255,255,255,0) 100%)}
+/* layered life bars (js/battle/healthBars.js) */
+.hp-stack{position:relative;height:16px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.hp-stack .hp-under,.hp-stack .hp-lag,.hp-stack .hp-fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px}
+.hp-stack .hp-under{width:100%;opacity:.9}
+.hp-stack .hp-lag{background:#fff;opacity:.8;transition:width .55s ease .35s}
+.hp-stack .hp-fill{transition:width .25s ease;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.35)}
+.hp-stack .hp-count{position:absolute;right:8px;top:50%;transform:translateY(-50%);font:1000 11px/1 system-ui,sans-serif;color:#fff;letter-spacing:.02em;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.7)}
+.hp-stack.broke{animation:hpBreak .5s ease}
+@keyframes hpBreak{0%{filter:brightness(2.4)}100%{filter:none}}
+.hp-nums{display:inline-flex;align-items:center;gap:8px}
+.hp-pips{display:inline-flex;gap:3px}
+.hp-pip{width:12px;height:6px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.hp-pip.gone{opacity:.18;filter:grayscale(1)}
+/* the transformation owns the whole stage: the battle panels step aside so her feet, and the rune circle she
+   stands in, are seen (they sit behind the bottom panel otherwise) */
+#stage .battle-actions, #stage .battle-bars{transition:opacity .5s ease}
+#stage.goddess-dim .battle-actions, #stage.goddess-dim .battle-bars{opacity:0}

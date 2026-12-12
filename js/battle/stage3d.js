@@ -404,6 +404,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       f.lunge *= Math.pow(f.heavy ? 0.03 : 0.0015, dt); f.knock *= Math.pow(f.heavy ? 0.02 : 0.002, dt); f.flash *= Math.pow(0.001, dt);
       const dir = f.side === 'amy' ? 1 : -1;
       f.group.position.x = f.baseX + dir * f.lunge * 1.6 - dir * f.knock * 0.5;
+      if(f.liftT !== undefined){ f.lift = (f.lift || 0) + (f.liftT - (f.lift || 0)) * Math.min(1, dt * 2.2); f.group.position.y = f.lift; }
       // heavy bosses: slow, deep breathing, a creeping sway and a smoke pulse
       const breathe = f.heavy ? 1 + Math.sin(t * 1.1) * 0.022 : 1 + Math.sin(t * 2 + (f.side === 'amy' ? 0 : 1.7)) * 0.008;
       if(f.heavy){
@@ -553,7 +554,10 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     const gEntry = f.model && modelFor('goddess_amy');
     let gReady = null;
     if(gEntry) gReady = createModelFighter(gEntry, {heightUnits: drawnHeightCm('goddess_amy') / 100 * UNITS, bodyUnits: heightCm('goddess_amy') / 100 * UNITS, side: 'amy'}).catch(() => null);
-    if(f.model){ f.model.play('transform'); closeUp('amy', 1.3); }
+    // full body in frame, not a face close-up: she has to be seen standing in the circle, rising
+    // inside the ball of light (Amber, Dec 12)
+    if(f.model) f.model.play('transform');
+    f.lift = f.lift || 0; f.liftT = 0.32;
     if(gReady) setTimeout(() => gReady.then(g => {
       if(!g || !S || S.token !== stageToken) return;
       const startK = (f.heightM * UNITS) / g.heightUnits;
@@ -562,7 +566,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       f.sizeK = startK; g.setSize(startK); f.baseX = AMY_X - 0.45; f.heightM = drawnHeightCm('goddess_amy') / 100;
       g.play('victory');
     }), 1500);
-    cam.focusTarget = AMY_X * 0.7; cam.zoomTarget = 3.0; cam.orbitTarget = -0.5;
+    cam.focusTarget = AMY_X * 0.75; cam.zoomTarget = 1.5; cam.orbitTarget = -0.28;
     pillar = new THREE.Group();
     const beamMat = new THREE.MeshBasicMaterial({map: beamTexture(), transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false});
     for(const r of [0, Math.PI / 2]){ const p = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 9), beamMat); p.rotation.y = r; pillar.add(p); }
@@ -571,7 +575,8 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     pillar.userData = {life: 0};
     for(let k=0;k<4;k++) setTimeout(()=>burst(AMY_X, 0xffc8ef), 300 + k * 280);
     setTimeout(()=>{ f.flash = 3.5; cam.shake = 0.3; const img = amyEl.querySelector('img'); if(img){ img.src = url; } }, 1500);
-    setTimeout(()=>{ cam.orbitTarget = 0.18; cam.zoomTarget = 1.6; }, 1900);
+    setTimeout(()=>{ cam.orbitTarget = 0.18; cam.zoomTarget = 1.4; }, 1900);
+    setTimeout(()=>{ f.liftT = 0; }, 2300);                // she comes back down to the ground
     setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; cam.orbitTarget = 0; done && done(); }, 3300);
   }
   function tickExtras(dt){

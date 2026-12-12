@@ -73,7 +73,7 @@ def touch_up_dark_edges(im, depth=6, tol=0):
     return Image.fromarray(out, 'RGBA')
 
 # sets that get the targeted pass too (the build applies it to the ones it makes; amy is a pilot set)
-TOUCH_UP = {'amy': (11, 6), 'val': (6, 4)}      # id: (depth px, tolerance)
+TOUCH_UP = {'amy': (11, 6), 'val': (6, 4), 'christy': (12, 4), 'xavier': (7, 4)}      # id: (depth px, tolerance)
 
 if __name__ == '__main__' and sys.argv[1:2] == ['--touch-up']:
     # python3 tools/clean_edges.py --touch-up amy   (in place; first copy kept in previous_touchup/<id>/)

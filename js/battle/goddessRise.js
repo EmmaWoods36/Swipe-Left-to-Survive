@@ -4,12 +4,14 @@
 //   0.0 s  the world stops: black bars close in, the room drains of colour, a heartbeat
 //          "I know this feeling."
 //   1.3 s  The Pattern's chains close around her      "And I am not choosing it again."
-//   2.6 s  the chains crack and shatter; a rune circle opens under her feet, gold light climbs her
-//          (the 3D stage's own pillar and flash start here: onShatter)
-//   4.1 s  white-out
-//   4.3 s  the reveal: her portrait with a halo, GODDESS AMY in gold, one line of what changed,
+//   2.6 s  the chains crack and shatter; a rune circle opens under her feet, gold light climbs her,
+//          and a ball of light grows around her (the camera keeps her whole body in frame)
+//   3.4 s  the 3D stage's own pillar starts and she rises inside the ball (onShatter)
+//   4.0 s  the ball fills with light until she disappears into it
+//   4.9 s  white-out (the stage's flash and model swap happen under it)
+//   5.1 s  the reveal: her portrait with a halo, GODDESS AMY in gold, one line of what changed,
 //          petals falling
-//   6.9 s  back to the fight
+//   7.9 s  back to the fight
 //
 // Tap, click, Enter, Space or Escape skips to the end. Reduced-motion mode plays the words and the
 // title card only (about 3 s), without shaking, flashing or particles.
@@ -164,16 +166,18 @@ export function playGoddessRise({onShatter} = {}, done){
   const size = () => { canvas.width = root.clientWidth * dpr; canvas.height = root.clientHeight * dpr; };
   size();
 
-  const SHATTER = calm ? .25 : 2.6, WHITE = calm ? 1.0 : 4.1, REVEAL = calm ? 1.1 : 4.3, OUT = calm ? 3.0 : 6.9, END = OUT + .45;
+  const SHATTER = calm ? .25 : 2.6, WHITE = calm ? 1.0 : 4.9, REVEAL = calm ? 1.1 : 5.1, OUT = calm ? 3.0 : 7.9, END = OUT + .45;
+  const STAGE = calm ? SHATTER : WHITE - 1.5;          // the 3D stage flashes 1.5 s after it starts
   const shards = [], motes = [], petals = [];
   let t0 = performance.now(), raf = 0, ended = false, shattered = false, revealed = false, whited = false;
   const timers = [];
   const at = (s, fn) => timers.push(setTimeout(fn, s * 1000));
 
+  let staged = false;
+  const doStage = () => { if(staged) return; staged = true; onShatter && onShatter(); };
   const doShatter = () => {
     if(shattered) return; shattered = true;
-    onShatter && onShatter();
-    if(calm) return;
+    if(calm){ doStage(); return; }
     shatter(); swell(1.5);
     root.classList.add('shake');
     const p = amyPoint(root, .55);
@@ -191,6 +195,7 @@ export function playGoddessRise({onShatter} = {}, done){
     at(.05, () => root.classList.add('l1', 'l2'));
   }
   at(SHATTER, doShatter);
+  at(STAGE, doStage);
   if(!calm) at(SHATTER + .9, () => root.classList.add('lfade'));   // the words have been read; make room for the circle
   at(WHITE, () => { whited = true; if(!calm){ root.classList.add('white'); chime(); } });
   at(REVEAL, () => { revealed = true; root.classList.add('reveal'); if(calm) chime(); });
@@ -207,7 +212,7 @@ export function playGoddessRise({onShatter} = {}, done){
   }
   function skip(){
     if(ended) return;
-    doShatter();                                         // the stage still swaps her in
+    doShatter(); doStage();                              // the stage still swaps her in
     timers.forEach(clearTimeout); timers.length = 0;
     root.classList.add('reveal', 'out');
     at(.35, finish);
@@ -237,14 +242,39 @@ export function playGoddessRise({onShatter} = {}, done){
       // the rune circle and the gold light climbing her, from the shatter to the white-out
       if(shattered && !revealed){
         const k = Math.max(0, Math.min(1, (t - SHATTER) / .6));
-        // the camera closes in on her here, so her feet can drop below the frame: keep the circle in view
-        const fy = Math.min(feet.y, H * .74);
-        // the light column: soft on every side, brightest at her
-        ctx.save(); ctx.translate(feet.x, fy * .55); ctx.scale(1, 7);
+        const head = amyPoint(root, 1);
+        // she stands in the circle: at her feet (kept just above the bottom bar if the camera cuts them off)
+        const fy = Math.min(feet.y, H * .86);
+        const bodyH = Math.max(80, fy - head.y);
+        const cx = feet.x, cy = fy - bodyH * .5;
+        rune(ctx, cx, fy - bodyH * .04, Math.max(110, bodyH * .56) * (0.55 + k * .45), t, k);
+        // the light column behind her
+        ctx.save(); ctx.translate(cx, cy * .6); ctx.scale(1, 7);
         const cg = ctx.createRadialGradient(0, 0, 0, 0, 0, 95);
-        cg.addColorStop(0, `rgba(255,236,190,${.5 * k})`); cg.addColorStop(.45, `rgba(255,200,140,${.22 * k})`); cg.addColorStop(1, 'rgba(255,180,220,0)');
+        cg.addColorStop(0, `rgba(255,236,190,${.4 * k})`); cg.addColorStop(.45, `rgba(255,200,140,${.18 * k})`); cg.addColorStop(1, 'rgba(255,180,220,0)');
         ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, 95, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-        rune(ctx, feet.x, fy, 170 * (0.55 + k * .45), t, k);
+        // the ball of light: grows around her, a bright rim, streaks circling it, and it fills with light
+        // in the last moments so she disappears into it right before the white-out
+        const g1 = Math.max(0, Math.min(1, (t - SHATTER - .2) / 1.4)), ease = 1 - Math.pow(1 - g1, 3);
+        const fill = Math.max(0, Math.min(1, (t - (WHITE - .9)) / .9));
+        const R = bodyH * .66 * ease * (1 + Math.sin(t * 9) * .012);
+        if(R > 4){
+          const og = ctx.createRadialGradient(cx, cy, R * .05, cx, cy, R * 1.25);
+          og.addColorStop(0, `rgba(255,250,235,${.10 + fill * .85})`);
+          og.addColorStop(.62, `rgba(255,226,180,${.12 + fill * .7})`);
+          og.addColorStop(.8, `rgba(255,214,160,${.55 + fill * .4})`);
+          og.addColorStop(.86, `rgba(255,190,230,${.35 + fill * .4})`);
+          og.addColorStop(1, 'rgba(255,170,220,0)');
+          ctx.fillStyle = og; ctx.beginPath(); ctx.arc(cx, cy, R * 1.25, 0, Math.PI * 2); ctx.fill();
+          ctx.save(); ctx.strokeStyle = `rgba(255,246,220,${.85 * ease})`; ctx.lineWidth = 3; ctx.shadowColor = '#ffd27a'; ctx.shadowBlur = 24;
+          ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+          for(let i = 0; i < 3; i++){                     // light circling the sphere
+            ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * (1.6 + i * .7) + i * 2.1); ctx.scale(1, .28 + i * .12);
+            ctx.strokeStyle = `rgba(255,255,255,${.7 * ease})`; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(0, 0, R * .97, -.9, .9); ctx.stroke(); ctx.restore();
+          }
+          ctx.restore();
+        }
         for(let i = 0; i < 6; i++) motes.push({a: Math.random() * Math.PI * 2, r: 40 + Math.random() * 90, y: 0, vy: 160 + Math.random() * 260, w: (Math.random() < .5 ? -1 : 1) * (2 + Math.random() * 3), s: 2 + Math.random() * 4, life: 0, fy});
       }
       for(const m of motes){

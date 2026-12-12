@@ -45,18 +45,28 @@ export function enemyBarCount(enemy){
 
 export function hpForBars(bars){ return Math.round(bars * HP_PER_BAR); }
 
+// Layered life bars, fighting-game style (Amber, Dec 12: "4 bars on top of each other", not 4 next to
+// each other). One full-width bar shows the layer being worn down; the next layer's colour waits
+// underneath; a white trail drains after each hit; ×N and the pips say how many layers are left.
+// A fractional top layer (2.5 bars) still fills the whole width: it's just a shorter layer.
 export function renderHealthBar(target, {name, hp, maxHp, bars}){
-  const whole = Math.ceil(bars);
-  const html = [];
-  for(let i=1;i<=whole;i++){
-    const start = (i-1)*HP_PER_BAR;
-    const end = i*HP_PER_BAR;
-    const fill = Math.max(0, Math.min(HP_PER_BAR, hp - start));
-    const width = Math.max(0, Math.min(100, fill/HP_PER_BAR*100));
-    html.push(`<div class="hp-seg"><div class="hp-fill bar${i}" style="width:${width}%"></div></div>`);
-  }
   if(!target) return; // battle screen already replaced by a story scene
+  const whole = Math.ceil(bars);
+  const cap = k => Math.max(1, Math.min(HP_PER_BAR, maxHp - (k - 1) * HP_PER_BAR));
+  const L = hp <= 0 ? 0 : Math.min(whole, Math.ceil(hp / HP_PER_BAR - 1e-9));
+  const frac = L ? Math.max(0, Math.min(1, (hp - (L - 1) * HP_PER_BAR) / cap(L))) : 0;
+  const prev = target._hpPrev;
+  const lag = prev && prev.L === L && prev.frac > frac ? prev.frac : frac;
+  const broke = prev && prev.L > L;                          // a whole layer just went
+  target._hpPrev = {L, frac};
+  const pips = Array.from({length: whole}, (_, i) => `<i class="hp-pip bar${i + 1}${i + 1 <= L ? '' : ' gone'}"></i>`).join('');
   target.innerHTML = `
-    <div class="hp-label"><span>${name}</span><span>${hp}/${maxHp} • ${state.lang==='ja' ? `ゲージ${bars}本` : `${bars} ${bars===1?'bar':'bars'}`}</span></div>
-    <div class="segmented">${html.join('')}</div>`;
+    <div class="hp-label"><span>${name}</span><span class="hp-nums"><span class="hp-pips">${pips}</span>${Math.max(0, hp)}/${maxHp}</span></div>
+    <div class="hp-stack${broke ? ' broke' : ''}" title="${state.lang==='ja' ? `ゲージ${bars}本` : `${bars} ${bars===1?'bar':'bars'}`}">
+      <div class="hp-under${L > 1 ? ' bar' + (L - 1) : ''}"></div>
+      <div class="hp-lag" style="width:${lag * 100}%"></div>
+      <div class="hp-fill${L ? ' bar' + L : ''}" style="width:${frac * 100}%"></div>
+      ${whole > 1 && L > 0 ? `<b class="hp-count">×${L}</b>` : ''}
+    </div>`;
+  if(lag > frac){ const el = target.querySelector('.hp-lag'); requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = frac * 100 + '%'; })); }
 }

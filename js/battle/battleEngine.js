@@ -228,8 +228,8 @@ function updateBattleUi(){
     card.insertAdjacentHTML('beforeend', `<div class="delusion-meter${d>=70?' danger':''}" title="${tx('At 100, Amy talks herself into him and the fight is lost.','100になると、エイミーは自分を言いくるめてしまい負けになる。')}"><span>${tx('Delusion','妄想')}</span><div><i style="width:${Math.min(100,d)}%"></i></div><b>${d}</b></div>`);
     // The Pattern: before Amy transforms, every attack helps her remember herself. Show it.
     if(b.enemy.id === 'pattern' && !b.patternTransformed){
-      const c = Math.round(b.patternClarity || 0), hits = Math.round(c / 25);
-      card.insertAdjacentHTML('beforeend', `<div class="transform-meter" title="${tx('Each attack fills this. At 100%, Amy can transform.','攻撃するたびに溜まる。100%で変身できる。')}"><span>✨ ${tx('Remembering herself','自分を思い出す')}</span><div><i style="width:${c}%"></i></div><b>${hits}/4</b></div>`);
+      const c = Math.round(b.patternClarity || 0), hits = Math.round(c / PATTERN_STEP);
+      card.insertAdjacentHTML('beforeend', `<div class="transform-meter" title="${tx('Each attack fills this. The last step only comes after The Pattern puts her down.','攻撃するたびに溜まる。最後の一歩は、パターンに倒されたあとにだけ来る。')}"><span>✨ ${tx('Remembering herself','自分を思い出す')}</span><div><i style="width:${c}%"></i></div><b>${hits}/8</b></div>`);
     }
   }
   renderHud();
@@ -263,7 +263,7 @@ function setAmyActions(){
       : {label:tx('Call Friend','友だちを呼ぶ'), sub:tx(`Costs 10 Group Chat (have ${gc})`,`グルチャ10消費（現在${gc}）`), onClick:setSupportActions},
     // Against The Pattern this only works once Amy has transformed — say so instead of promising damage
     (b && b.enemy.id === 'pattern' && !b.patternTransformed)
-      ? {label:tx('Girl, Stand Up!','立ち上がれ！'), sub:tx(`Locked · transform first (${Math.round((b.patternClarity||0)/25)}/4 attacks)`,`ロック中・先に変身（攻撃${Math.round((b.patternClarity||0)/25)}/4）`), className:'primary', disabled:true, onClick:()=>{}}
+      ? {label:tx('Girl, Stand Up!','立ち上がれ！'), sub:tx(`Locked · she has to remember herself first (${Math.round((b.patternClarity||0)/PATTERN_STEP)}/8)`,`ロック中・まず自分を思い出す（${Math.round((b.patternClarity||0)/PATTERN_STEP)}/8）`), className:'primary', disabled:true, onClick:()=>{}}
       : {label:tx('Girl, Stand Up!','立ち上がれ！'), sub:tx(`Big move · ${stand} dmg`,`必殺技・${stand}ダメージ`), className:'primary', onClick:()=>amyAttack({name:'Girl, Stand Up!',damage:stand,type:'special'})},
     ...(isMandatoryPrologue ? [] : [{label:tx('Block / Leave','ブロックして離れる'), sub:tx('End the date now · no win, no loss','今すぐ終わらせる・勝ちも負けもなし'), className:'danger wide', onClick:escapeBattle}])
   ];
@@ -319,19 +319,41 @@ function amyPose(key, ms=900){
   if(ms) amyPoseTimer = setTimeout(()=>{ const i=document.querySelector('#amyFighter img'); if(i) i.src = amyIdleArt(); }, ms);
 }
 
+// The Pattern, phase one: eight steps of remembering, each with its own line.
+const PATTERN_STEP = 12.5;
+const PATTERN_STRUGGLE = [
+  ['Amy swings. The Pattern doesn’t even move. “You know me.”','エイミーが打ち込む。パターンは微動だにしない。「私を知ってるでしょう」'],
+  ['It lands, and it doesn’t matter. The Pattern smiles with his face. With all of their faces.','当たった。でも意味がない。パターンは彼の顔で笑う。彼ら全員の顔で。'],
+  ['Every move she has, it has already seen. It has worn this hurt before.','彼女の技はすべて、もう見られている。この痛みを、パターンは前にも着ていた。'],
+  ['She reaches for her phone. No signal. No group chat. Just her and the loop.','スマホに手を伸ばす。圏外。グルチャもない。彼女とループだけ。'],
+  ['“You always come back,” it says. And she always has.','「あなたはいつも戻ってくる」とパターンは言う。そして彼女は、いつも戻ってきた。'],
+  ['Her arms are heavy. The hits barely mark it now.','腕が重い。もう攻撃はほとんど効かない。'],
+  ['She’s still swinging. She doesn’t know why yet.','それでも彼女は打ち続ける。理由は、まだわからない。']
+];
+const PATTERN_HELD = ['Something is right there, just out of reach. She hasn’t hit bottom yet.','何かがすぐそこにある。でも、まだ届かない。彼女はまだ底に着いていない。'];
+const PATTERN_RISE = ['On her knees, Amy laughs, once. She does know this feeling. That’s the whole point.','膝をついたまま、エイミーは一度だけ笑う。この感覚を、彼女は知っている。だからこそ。'];
+
 function amyAttack(move){
   const b = state.battle; if(!b) return;
   setActions([]);   // no double actions while a move (or its cut-in) plays
   const perform = ()=>{
     let damage = move.damage;
+    let patternLine = null;
     if(b.enemy.id === 'pattern' && !b.patternTransformed){
-      const floor = Math.ceil(b.enemyMaxHp * .8);
+      // Phase one is a struggle, not a speed bump (Amber, Dec 12: "she shouldn't immediately transform…
+      // she's landing blows and she can't do anything… even that fight is supposed to be a journey").
+      // Her hits barely mark it, nobody answers her call, and she only remembers who she is after The
+      // Pattern has put her on her knees: the meter stops one step short until then.
+      const floor = Math.ceil(b.enemyMaxHp * .9);
       damage = Math.min(damage, Math.max(0, b.enemyHp - floor));
-      b.patternClarity = Math.min(100, (b.patternClarity||0)+25);
-      const pct = b.patternClarity;
-      setBattleLog((b.enemyHp <= floor || damage <= 0)
-        ? tx(`Amy’s attack landed… and The Pattern remembered how to survive it. But Amy remembers something too. (Transformation ${pct}%)`,`エイミーの攻撃は当たった……でも、パターンは生き残り方を覚えていた。でもエイミーも何かを思い出す。（変身 ${pct}%）`)
-        : tx(`The Pattern flinches. Amy remembers a little more of who she is. (Transformation ${pct}%)`,`パターンがひるむ。エイミーは自分を少し思い出す。（変身 ${pct}%）`));
+      const cap = b.knockedDown ? 100 : 100 - PATTERN_STEP;
+      b.patternClarity = Math.min(cap, (b.patternClarity||0) + PATTERN_STEP);
+      const step = Math.round(b.patternClarity / PATTERN_STEP);
+      patternLine = b.patternClarity >= 100 ? PATTERN_RISE
+        : (b.patternClarity >= 100 - PATTERN_STEP && !b.knockedDown && step === Math.round((100 - PATTERN_STEP) / PATTERN_STEP) && b.heldAtCap) ? PATTERN_HELD
+        : PATTERN_STRUGGLE[Math.min(PATTERN_STRUGGLE.length - 1, step - 1)];
+      if(b.patternClarity >= 100 - PATTERN_STEP && !b.knockedDown) b.heldAtCap = true;
+      setBattleLog(tx(...patternLine));
     }
     if(move.name === 'Girl, Stand Up!' && b.enemy.id === 'pattern' && !b.patternTransformed){
       setBattleLog(tx('The words echo, but Amy has not transformed yet.','言葉は響いた。でもエイミーはまだ変身していない。'));
@@ -350,7 +372,7 @@ function amyAttack(move){
     amyPose(move.name, 950);
     playMoveFx('amy', state.lang==='ja' ? ({'Boundary Slash':'境界線スラッシュ','Phone Punch':'スマホパンチ','Kick of Discernment':'見極めキック','Check Receipts':'証拠確認','Girl, Stand Up!':'立ち上がれ！'}[move.name] || move.name) : move.name, {vfxPath: move.vfx || null, color: moveColor('amy', move.name, '#ff7cc7')}); screenShake(); stage3d.attack('amy', move.name); updateBattleUi();
     const mn = state.lang==='ja' ? ({'Boundary Slash':'境界線スラッシュ','Phone Punch':'スマホパンチ','Kick of Discernment':'見極めキック','Check Receipts':'証拠確認','Girl, Stand Up!':'立ち上がれ！'}[move.name] || move.name) : move.name;
-    if(damage > 0) setBattleLog(tx(`Amy · ${mn} → −${damage} HP`,`エイミー・${mn} → −${damage} HP`));
+    if(damage > 0 && !patternLine) setBattleLog(tx(`Amy · ${mn} → −${damage} HP`,`エイミー・${mn} → −${damage} HP`));
     if(b.enemyHp <= 0) return winBattle();
     if(b.enemy.id === 'pattern' && b.patternClarity >= 100 && !b.patternTransformed){
       return unlockPatternTransform();
@@ -468,7 +490,7 @@ function enemyTurn(){
     // where the player learns the transformation, and losing there teaches nothing.
     let knockedDown = false;
     if(b.enemy.id === 'pattern' && !b.patternTransformed){
-      if(state.amyHp <= 0){ state.amyHp = 1; knockedDown = true; }
+      if(state.amyHp <= 0){ state.amyHp = 1; knockedDown = true; b.knockedDown = true; }
       if((state.delusion||0) >= 100) state.delusion = 95;
     }
     if(atk.selfHeal){ b.enemyHp = Math.min(b.enemyMaxHp, b.enemyHp + atk.selfHeal); setTimeout(()=>popFx(`+${atk.selfHeal}`), 380); }
