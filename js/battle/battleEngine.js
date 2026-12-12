@@ -11,6 +11,7 @@ import {popFx,playVsIntro,playSpecialCutin,screenShake,getCutinPath,showLifeNoti
 import {supportMenu,useSupport} from './supports.js';
 import {playBossCutscene} from '../scenes/bossScenes.js';
 import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatScene} from '../scenes/redFlagScenes.js';
+import {playGoddessRise} from './goddessRise.js';
 import {AudioManager} from '../audioManager.js';
 import {mountStage3D,stage3d} from './stage3d.js';
 import {playBigMove, resetBigMoveMemory} from './bigMove.js';
@@ -373,17 +374,25 @@ function unlockPatternTransform(){
 function transformToGoddess(){
   const b=state.battle; if(!b) return;
   setActions([]);
-  AudioManager.playSfx('levelup');
   setBattleLog(tx('“I know this feeling. And I am not choosing it again.”','「この感覚、知ってる。そして、もう二度と選ばない」'));
-  stage3d.transform(goddessArt(), ()=>{
+  // the film (goddessRise.js) runs over the stage; at its shatter the 3D stage starts its own pillar,
+  // flash and model swap. The fight resumes when both are done.
+  let stageDone = false, filmDone = false, swapped = false;
+  const swap = ()=>{
+    if(swapped || !state.battle) return; swapped = true;
     b.goddess = true;
     const img = document.querySelector('#amyFighter img'); if(img) img.src = goddessArt();
-    popFx(tx('GODDESS AMY','女神エイミー'));
+    updateBattleUi();
+  };
+  const resume = ()=>{
+    if(!stageDone || !filmDone || !state.battle) return;
+    swap();
     setBattleLog(tx('Amy remembered who she was. Not because she stopped wanting love. Because she stopped abandoning herself for it.','エイミーは、自分が誰なのかを思い出した。愛を欲しがらなくなったからじゃない。愛のために、自分を捨てるのをやめたからだ。'));
     setTimeout(()=>{ if(state.battle && state.battle.goddess) setBattleLog(tx('Goddess Amy stands where the old wound used to be. Now break The Pattern.','古い傷があった場所に、女神エイミーが立つ。さあ、パターンを壊して。')); }, 4200);
-    updateBattleUi();
     setGoddessActions();
-  });
+  };
+  playGoddessRise({onShatter: ()=> stage3d.transform(goddessArt(), ()=>{ stageDone = true; swap(); resume(); })},
+    ()=>{ filmDone = true; resume(); });
 }
 
 const GODDESS_FX = 'assets/effects/amy/goddess/';
