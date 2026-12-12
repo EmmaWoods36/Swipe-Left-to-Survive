@@ -155,7 +155,15 @@ def head_width(im):
 # Scales fixed by hand, per source pose, for sets whose outlines changed after their framing was
 # approved. Sabrina (Dec 11): her outlines are soft now and keep faint strands above the bun, which
 # moved the measure above enough to resize different poses; these are the scales she was approved at.
-SCALE_PIN = {'sabrina': {'04': 253 / 237, '05': 253 / 227, '08': 253 / 268}}
+# Poses not listed under a pinned set keep their size.
+SCALE_PIN = {'sabrina': {'04': 253 / 237, '05': 253 / 227, '08': 253 / 268},
+             # the other Dec 11 sets, re-cut the same way on Dec 12: their approved scales (an empty
+             # entry means no pose was resized)
+             'min': {'01': 0.8645, '04': 0.926, '05': 1.1082, '08': 1.1192, '11': 0.9286, '14': 0.9013},
+             'malik': {'01': 0.9088},
+             'eli': {'01': 1.09, '03': 1.0936},
+             'val': {},
+             }
 
 def same_scale(items, cid=None):
     # the art in one set comes on different canvases (Sabrina's: two sizes), which drew her
@@ -173,8 +181,13 @@ def same_scale(items, cid=None):
 # the finished portrait: the light component under each point is removed
 POCKET_POINTS = {'body_bag': {'neutral': [(390, 450)]},
     # Val: background between her hair and neck, between hair ends, and under her arm (Dec 11 touch-up)
-    'val': {'amused_02': [(274, 304), (260, 317)], 'neutral_05': [(278, 304)], 'skeptical_04': [(291, 305), (294, 315), (279, 331)], 'amused_06': [(285, 307), (289, 306), (282, 321), (175, 590), (213, 608)],
-            'neutral_07': [(306, 326), (303, 335), (293, 342)], 'uncomfortable_03': [(307, 330), (293, 339), (473, 591)]}}
+    'val': {'amused_02': [(274, 304), (260, 317), (272, 294), (276, 302), (271, 308), (262, 318)],
+            'neutral_05': [(278, 304), (277, 294), (279, 302)],
+            'skeptical_04': [(291, 305), (294, 315), (279, 331), (293, 307), (280, 333)],
+            'amused_06': [(285, 307), (289, 306), (282, 321), (175, 590), (213, 608)],
+            'neutral_07': [(306, 326), (303, 335), (293, 342), (307, 324), (304, 338), (294, 345)],
+            'uncomfortable_03': [(307, 330), (293, 339), (473, 591), (307, 322), (305, 330), (294, 343)]}}
+    # (Dec 12: the second point list per pose is the thin slivers left between her hair and neck after the re-cut)
 
 def drop_flat_pockets(c, cid=None, name=None):
     """Flat white / light checker left inside the figure (through a cup handle, between an arm and
@@ -189,7 +202,7 @@ def drop_flat_pockets(c, cid=None, name=None):
         if L.mean() > 236 and L.std() < 7: kill |= m
     pts = POCKET_POINTS.get(cid, {}).get(name, [])
     if pts:
-        loose = ((a[..., 3] > 100) & (mn > 185) & (mx - mn < 30)).astype(np.uint8)
+        loose = ((a[..., 3] > 100) & (mn > 175) & (mx - mn < 35)).astype(np.uint8)
         _, lab3 = cv2.connectedComponents(loose, connectivity=8)
         for x, y in pts:
             if lab3[y, x]: kill |= lab3 == lab3[y, x]
