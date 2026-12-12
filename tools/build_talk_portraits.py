@@ -13,7 +13,7 @@ import numpy as np, cv2
 from scipy import ndimage
 from PIL import Image
 import sys as _sys; _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from clean_edges import clean_edges
+from clean_edges import clean_edges, touch_up_dark_edges, TOUCH_UP
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'assets/portraits/talk')
@@ -165,7 +165,10 @@ def same_scale(items):
 
 # hand-checked leftover checkerboard that isn't flat enough for the rule below, as (x, y) points in
 # the finished portrait: the light component under each point is removed
-POCKET_POINTS = {'body_bag': {'neutral': [(390, 450)]}}
+POCKET_POINTS = {'body_bag': {'neutral': [(390, 450)]},
+    # Val: background between her hair and neck, between hair ends, and under her arm (Dec 11 touch-up)
+    'val': {'amused_02': [(274, 304), (260, 317)], 'neutral_05': [(278, 304)], 'skeptical_04': [(291, 305), (294, 315), (279, 331)], 'amused_06': [(285, 307), (289, 306), (282, 321), (175, 590), (213, 608)],
+            'neutral_07': [(306, 326), (303, 335), (293, 342)], 'uncomfortable_03': [(307, 330), (293, 339), (473, 591)]}}
 
 def drop_flat_pockets(c, cid=None, name=None):
     """Flat white / light checker left inside the figure (through a cup handle, between an arm and
@@ -180,13 +183,15 @@ def drop_flat_pockets(c, cid=None, name=None):
         if L.mean() > 236 and L.std() < 7: kill |= m
     pts = POCKET_POINTS.get(cid, {}).get(name, [])
     if pts:
-        loose = ((a[..., 3] > 128) & (mn > 195) & (mx - mn < 18)).astype(np.uint8)
+        loose = ((a[..., 3] > 100) & (mn > 185) & (mx - mn < 30)).astype(np.uint8)
         _, lab3 = cv2.connectedComponents(loose, connectivity=8)
         for x, y in pts:
             if lab3[y, x]: kill |= lab3 == lab3[y, x]
     if not kill.any(): return c
     kill = cv2.dilate(kill.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
-    a[..., 3][kill] = 0
+    # soft edge: the new outline gets a 1 px feather instead of a stair-stepped cut
+    soft = cv2.GaussianBlur(kill.astype(np.float32), (5, 5), 1.0)
+    a[..., 3] = np.where(kill, 0, a[..., 3] * (1 - soft)).astype(np.uint8)
     return Image.fromarray(a, 'RGBA')
 
 def write_set(cid, items):
@@ -201,6 +206,7 @@ def write_set(cid, items):
         c.paste(im, ((W + 2 * pad - im.width) // 2, H + pad - im.height))
         if k < 1: c = c.resize((round(c.width * k), round(c.height * k)), Image.LANCZOS)
         c = clean_edges(drop_flat_pockets(c, cid, name))    # no white pockets, no light rim around the outline (tools/clean_edges.py)
+        if cid in TOUCH_UP: c = touch_up_dark_edges(c, *TOUCH_UP[cid])   # dark hair that still showed a pale edge
         p = os.path.join(OUT, cid, name + '.webp'); c.save(p, 'WEBP', quality=86, method=6)
         files[name] = os.path.relpath(p, ROOT)
     return files

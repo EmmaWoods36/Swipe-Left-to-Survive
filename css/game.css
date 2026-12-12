@@ -1120,3 +1120,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 
 /* Phone: the Skip / Continue buttons sit under the line instead of over its last words (Shun, Dec 11) */
 @media (max-width:600px){#dialogueLayer .vn-actions{position:static;justify-content:flex-end;margin-top:10px}#dialogueLayer .vn-box{padding-bottom:14px}}
+/* the box, line and buttons wait for the first line's art (dialogueEngine playScene); visibility keeps the layout,
+   so the portraits are still placed on the box's top edge */
+#dialogueLayer .vn-wrap{transition:opacity .18s ease}
+#dialogueLayer.vn-loading .vn-wrap{visibility:hidden;opacity:0}

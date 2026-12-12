@@ -49,6 +49,44 @@ def clean_edges(im):
     out = np.dstack([np.clip(col, 0, 255), np.clip(al2, 0, 255)]).astype(np.uint8)
     return Image.fromarray(out, 'RGBA')
 
+def touch_up_dark_edges(im, depth=6, tol=0):
+    """A second, targeted pass for dark hair (Shun's UAT, Dec 11: a thin pale edge was still on
+    Amy's outer curls and on a few strands of Val's ponytail against the dark spa and restaurant).
+    Only where the drawing just inside is dark (hair, a black shirt): within `depth` px of the outline,
+    whatever a pixel has that is lighter than the drawing behind it is pulled back down to it, fully
+    in the outer 3 px and less further in. Opacity isn't touched, and light areas (skin, a cream
+    collar) are skipped, so this is safe only for the sets it's asked for."""
+    a = np.array(im.convert('RGBA'))
+    rgb = a[..., :3].astype(np.float32); al = a[..., 3]
+    inside = (al > 4).astype(np.uint8)
+    dist = cv2.distanceTransform(inside, cv2.DIST_L2, 3)
+    band = (inside > 0) & (dist <= depth)
+    if not band.any(): return im
+    unknown = (band | (inside == 0)).astype(np.uint8) * 255
+    fg = cv2.inpaint(np.ascontiguousarray(a[..., 2::-1]), unknown, 8, cv2.INPAINT_TELEA)[..., ::-1].astype(np.float32)
+    lum = lambda c: c[..., 0] * .3 + c[..., 1] * .59 + c[..., 2] * .11
+    dark = lum(fg) < 110
+    k = np.clip((depth + 1 - dist) / (depth * .55), .55, 1)    # 1 in the outer ~half, ~.55 at depth
+    k = np.where(band & dark, k, 0)[..., None]
+    col = rgb - np.maximum(rgb - fg - tol, 0) * k              # tol: texture this much lighter stays
+    out = a.copy(); out[..., :3] = np.clip(col, 0, 255).astype(np.uint8)
+    return Image.fromarray(out, 'RGBA')
+
+# sets that get the targeted pass too (the build applies it to the ones it makes; amy is a pilot set)
+TOUCH_UP = {'amy': (11, 6), 'val': (6, 4)}      # id: (depth px, tolerance)
+
+if __name__ == '__main__' and sys.argv[1:2] == ['--touch-up']:
+    # python3 tools/clean_edges.py --touch-up amy   (in place; first copy kept in previous_touchup/<id>/)
+    for cid in sys.argv[2:]:
+        keep = os.path.join(TALK, 'previous_touchup', cid)
+        for f in sorted(glob.glob(os.path.join(TALK, cid, '*.webp'))):
+            if not os.path.exists(os.path.join(keep, os.path.basename(f))):
+                os.makedirs(keep, exist_ok=True); shutil.copy2(f, keep)
+            src = os.path.join(keep, os.path.basename(f))        # always from the pre-touch-up copy
+            touch_up_dark_edges(Image.open(src), *TOUCH_UP.get(cid, (6, 4))).save(f, 'WEBP', quality=90, method=6)
+        print('touched up', cid)
+    sys.exit()
+
 if __name__ == '__main__':
     # Cleans the current files in place, so a set rebuilt by build_talk_portraits.py (which already
     # cleans) isn't reverted. The first copy of each file goes to previous_edges/<id>/ beforehand.

@@ -116,15 +116,38 @@ export function playScene(lines, {onComplete=null, skippable=true, normalNpc=fal
   renderDialogueBox();
   layer().classList.toggle('with-amy', !!current.amyIn);   // set before any art is placed, so it all stands on the box
   window.addEventListener('slts:languageChanged', rerenderCurrentLine);
-  // Preload every speaking portrait in the scene before the first line types, so nobody's line starts before their
-  // face is on screen (Shun's UAT: Christy and James appeared after their first line). Capped at 1.5 s.
-  const me = current, urls = new Set();
+  // The box, its line and its buttons stay hidden until the art for the first line is ready, so the scene opens
+  // with faces and words together (Shun's UAT, Dec 11: on entering Heart & Hem, an empty box with Continue showed
+  // before Sabrina, Amy or the line). Before that: Christy and James appeared after their first line.
+  layer().classList.add('vn-loading');
+  const me = current, first = firstLineArt(lines), rest = new Set();
   for(const l of lines){
     const id = (l.character === 'amy' || l.character === 'goddess_amy') ? (current.amyIn ? amyPortraitId() : null) : l.character;
-    const u = id && talkPortrait(id, moodFor(l), portraitSeed(l)); if(u) urls.add(u);
+    const u = id && talkPortrait(id, moodFor(l), portraitSeed(l)); if(u && !first.includes(u)) rest.add(u);
   }
-  const loads = [...urls].map(u => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = u; if(im.decode) im.decode().then(res, res); }));
-  Promise.race([Promise.all(loads), new Promise(r => setTimeout(r, 1500))]).then(() => { if(current === me){ me.ready = true; renderLine(); } });
+  const load = u => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = u; if(im.decode) im.decode().then(res, res); });
+  const open = () => { if(current !== me || me.ready) return; me.ready = true; layer().classList.remove('vn-loading'); renderLine(); };
+  // the first line's faces: waited for (a slow phone connection gets up to 8 s, then the scene opens anyway);
+  // everyone else's start loading now and are given a moment, so later lines don't wait on a cold image
+  const firstIn = Promise.all(first.map(load));
+  const restIn = Promise.race([Promise.all([...rest].map(load)), new Promise(r => setTimeout(r, 1500))]);
+  Promise.race([Promise.all([firstIn, restIn]), new Promise(r => setTimeout(r, 8000))]).then(open);
+}
+
+// The pictures the first line shows: the other character (their portrait, or their scene sprite),
+// Amy's portrait when she's in the scene, and a CG if the line opens on one. Mirrors renderLine().
+function firstLineArt(lines){
+  const line = lines[0] || {}, id = line.character || '', urls = [];
+  const isAmy = id === 'amy' || id === 'goddess_amy';
+  const sceneId = id && !isAmy ? id : current.lastSceneCharacter;
+  if(sceneId && !isBoss(sceneId)){
+    const own = line.character === sceneId ? line : null;
+    const portrait = talkPortrait(sceneId, moodFor(own), portraitSeed(own));
+    urls.push(line.sceneSprite || line.reactions?.[sceneId] || portrait || resolveSceneSprite(sceneId, 0));
+  }
+  if(current.amyIn){ const own = isAmy ? line : null; urls.push(talkPortrait(amyPortraitId(), moodFor(own), portraitSeed(own))); }
+  if(typeof line.cg === 'string') urls.push(line.cg);
+  return urls.filter(Boolean);
 }
 
 function renderDialogueBox(){
