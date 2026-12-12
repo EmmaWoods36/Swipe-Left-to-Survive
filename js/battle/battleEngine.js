@@ -495,6 +495,9 @@ function enemyTurn(){
     }
     if(atk.selfHeal){ b.enemyHp = Math.min(b.enemyMaxHp, b.enemyHp + atk.selfHeal); setTimeout(()=>popFx(`+${atk.selfHeal}`), 380); }
     state.delusion = clamp(state.delusion + Math.round((atk.delusion||0) * DELUSION_RATE * (b.goddess ? 0.5 : 1) * (b.delusionMult || 1)));
+    // phase one of The Pattern can't be lost to Delusion either: the cap used to run before this line, so a
+    // long struggle could still end in "Same story" before she ever transformed (UAT Dec 12)
+    if(b.enemy.id === 'pattern' && !b.patternTransformed && state.delusion >= 100) state.delusion = 95;
     state.peace = clamp(state.peace - Math.floor(dmg/2));
     AudioManager.playSfx('damage');
     const moveName = state.lang==='ja'?(atk.jaName||atk.name):atk.name;
