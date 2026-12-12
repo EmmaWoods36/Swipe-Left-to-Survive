@@ -83,6 +83,17 @@ docs/handoff/3d/                             the handoff, roster CSV and manifes
   texture/normal map from `tools/curl_texture.py`, 1.4 MB packed). If her current hairstyle has no 3D piece, she keeps
   the afro rather than going bald; the Studio says so.
 
+## Other characters' exports (Dec 2026)
+
+- `python3 tools/import_character_model.py <export.fbx|glb>` brings one in: it finds the character from the file name,
+  keeps the original in `assets/3d/characters/<id>/source/`, builds the game GLB named in the registry with
+  `tools/build_amy_base.py` (same clip set, 2K textures, skull-top bone; needs a Mixamo-named skeleton, which Tripo's
+  auto-rig gives), and prints the preview link. Battles keep the 2D art until the entry is `status: 'approved'`.
+- File names that aren't the game id are mapped in `MODEL_FILES` (`data/characterModels.js`).
+  **The Coworker is Ethan Parker**: `Ethan_Parker.fbx` / `.glb` -> id `coworker` ->
+  `assets/3d/characters/coworker/Ethan_Parker.glb`. Preview: `index.html?model=coworker:coworker`.
+  Checked with a stand-in export (removed again): recognised as the Coworker, built in ~4 s, loaded into his office fight.
+
 ## Not done yet
 
 - 3D closet *screen* (waits for Amy's base body + separate clothing parts).

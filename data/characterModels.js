@@ -47,7 +47,8 @@ export const CHARACTER_MODELS = {
   demon: {name: "Dante / Fighting Demons Guy", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/demon/model.glb'},
   broke_dreamer: {name: "Joey / The Broke Dreamer", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/broke_dreamer/model.glb'},
   millionaire: {name: "Marquis / Low-Key Millionaire", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/millionaire/model.glb'},
-  coworker: {name: "The Experimental Coworker", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/coworker/model.glb'},
+  // Ethan Parker (Dec 12): the Coworker had no personal name in the game files; his 3D file is named after him.
+  coworker: {name: "Ethan Parker / The Experimental Coworker", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/coworker/Ethan_Parker.glb', source: 'assets/3d/characters/coworker/source/Ethan_Parker.fbx'},
   body_bag: {name: "Reggie / True Crime Date", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/body_bag/model.glb'},
   dark_humor: {name: "Derrick / Dark Humor Guy", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/dark_humor/model.glb'},
   old_young: {name: "Victor / Old Young-Girl Guy", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/old_young/model.glb'},
@@ -97,6 +98,12 @@ export const DEV_MODELS = {
     expressions: {neutral: {}, smile: {Surprised: 0.25}, laugh: {Surprised: 0.5}, surprised: {Surprised: 1}, annoyed: {Angry: 0.4}, angry: {Angry: 1}, sad: {Sad: 1}, concerned: {Sad: 0.6}, embarrassed: {Sad: 0.3, Surprised: 0.3}, disgusted: {Angry: 0.6, Sad: 0.3}, determined: {Angry: 0.5}, smirk: {Angry: 0.2}},
     palettes: [{name: 'Default'}, {name: 'Alt', materials: {Main: '#2fb7ff', Grey: '#3a3f5c'}}]
   }
+};
+
+// 3D files named after the character rather than the game's id: which id each one belongs to.
+// tools/import_character_model.py reads this, so dropping Ethan_Parker.fbx (or .glb) in builds the Coworker.
+export const MODEL_FILES = {
+  Ethan_Parker: 'coworker',
 };
 
 function overrides(){

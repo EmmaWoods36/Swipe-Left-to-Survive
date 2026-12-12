@@ -1,5 +1,7 @@
 # Build 3D Amy's dress-up base for the game (headless Blender: `pip install bpy`, then
-#   python3 tools/build_amy_base.py <tripo_export.fbx> <out.glb>
+#   python3 tools/build_amy_base.py <tripo_export.fbx|glb> <out.glb> [NamePrefix]
+# Any other character's Tripo export (Mixamo skeleton) builds the same way; use
+# tools/import_character_model.py for those, which picks the character from the file name.
 #
 # Input: Amber's Tripo export (Mixamo-named skeleton, base outfit painted on: pink tube top
 # and shorts). The original FBX and textures stay untouched in
@@ -15,17 +17,22 @@
 import bpy, sys, math
 from mathutils import Vector, Quaternion
 
-src, out = sys.argv[sys.argv.index('--') + 1:][:2] if '--' in sys.argv else sys.argv[1:3]
+args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+src, out = args[:2]
+# optional third argument: the name prefix for the rig, mesh and material (default Amy). Other characters'
+# Tripo exports go through this same script via tools/import_character_model.py (e.g. Ethan for the Coworker).
+NAME = args[2] if len(args) > 2 else 'Amy'
 TEX = 2048
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.fbx(filepath=src)
+if src.lower().endswith(('.glb', '.gltf')): bpy.ops.import_scene.gltf(filepath=src)
+else: bpy.ops.import_scene.fbx(filepath=src)
 arm_obj = next(o for o in bpy.context.scene.objects if o.type == 'ARMATURE')
 mesh = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
 arm_obj.name = 'Amy_Rig'
 mesh.name = 'Amy_Body'; mesh.data.name = 'Amy_Body'
 for p in mesh.data.polygons: p.use_smooth = True
-mat = mesh.data.materials[0]; mat.name = 'Amy_Skin'
+mat = mesh.data.materials[0]; mat.name = f'{NAME}_Skin'
 
 # Tripo left a couple of vertices (by her left eye) with no skin weights; unweighted vertices
 # collapse toward the origin when she moves (a thin line shooting off her head in Defeat).

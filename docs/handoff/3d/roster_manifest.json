@@ -389,7 +389,7 @@
         "https://raw.githubusercontent.com/EmmaWoods36/Swipe-Left-to-Survive/main/assets/characters/villains/experimental_coworker_reference.png"
       ],
       "reference_output": "assets/3d/references/coworker/front.png",
-      "model_output": "assets/3d/characters/coworker/model.glb",
+      "model_output": "assets/3d/characters/coworker/Ethan_Parker.glb",
       "front_prompt": "Swipe Left to Survive official character The Experimental Coworker (coworker), body height 179 cm excluding hair, heels, crown and effects. Faithfully translate supplied approved artwork into a single stylized 3D manhwa/anime game character, preserving exact face, hair texture and silhouette, skin tone, build, age, outfit and accessories. Adult realistic proportions for humans, not chibi, not photorealistic. Front orthographic neutral A-pose with arms out 35 degrees, hands open and legs apart; full body including soles. Plain light grey background, even neutral illumination, no text, no ground shadow, no loose VFX. Separate handheld props and floating particles from the body. Keep original design; do not invent a costume.",
       "side_prompt": "Using the approved front render of The Experimental Coworker as identity lock, show exactly the same figure in a strict orthographic left-side A-pose, same scale, costume and lighting. No text or effects.",
       "back_prompt": "Using the approved front render of The Experimental Coworker as identity lock, show exactly the same figure in a strict orthographic rear A-pose, same scale, costume and lighting. No text or effects.",
