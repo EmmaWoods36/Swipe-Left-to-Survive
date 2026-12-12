@@ -27,6 +27,8 @@ export const MOVE_VISUALS = {
     'Phone Punch': {clip: 'punch', markers: {start: 0, impact: 0.18, recovery: 0.6},
       prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.5, count: 2},
       vfx: {impact: AMY_PINK}, camera: 'push', fallback: 'pose'},
+    // Amber (Dec 12): Amy's Kick of Discernment stays a real kick, the one kick in the game. Everyone else's
+    // 'kick' clip is the Dismiss.
     'Kick of Discernment': {clip: 'kick', markers: {start: 0, impact: 0.2, recovery: 0.6},
       vfx: {trail: 'arc', impact: AMY_PINK}, camera: 'shake', fallback: 'pose'},
     'Boundary Slash': {clip: 'cast', markers: {start: 0, impact: 0.3, recovery: 1.2},
