@@ -23,8 +23,53 @@ out = os.path.join(ROOT, f'assets/sprites/scenes/{group}/{cid}/v2')
 os.makedirs(out, exist_ok=True)
 
 # (x, y) points, in source pixels, inside leftover background that the automatic pass can't reach
-BG_POINTS = {'sabrina': {1: [(850, 1500)], 2: [(885, 1500)]},
+BG_POINTS = {'sabrina': {1: [(850, 1500)], 2: [(885, 1500)], 7: [(163, 1337)], 8: [(566, 130)]},   # 7: inside a bracelet; 8: between strands on top
              'min': {9: [(665, 158)]}}   # white inside a loop of hair
+
+def smear(img, known, sigma):
+    """Average of the known pixels around each pixel (normalised blur): a colour estimate that
+    never borrows from the unknown side."""
+    k = known.astype(np.float32)
+    w = cv2.GaussianBlur(k, (0, 0), sigma)
+    v = cv2.GaussianBlur(img * k[..., None], (0, 0), sigma)
+    return v / np.maximum(w, 1e-4)[..., None], w
+
+def matte_edges(rgb, fg_mask, R=3):
+    """Soft, clean outline (Amber, Dec 11: "the edges around her hand and arm look a bit jagged",
+    and a pale rim). The art was drawn on white, so every pixel on the outline is a mix of the
+    figure's colour and that white. Within R px either side of the hard outline, the figure's colour
+    is taken from just inside, the background's from just outside, and each pixel gets the opacity
+    that mix implies and the figure's colour. That keeps the artist's own anti-aliasing (and the
+    fine hair strands), instead of a stair-stepped cut with white left on it.
+    Where the figure itself is near-white (a cream top against white) the mix can't be told apart,
+    so those stretches keep the hard outline, softened by a pixel."""
+    O = rgb.astype(np.float32)
+    hard = fg_mask.astype(np.uint8)
+    ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * R + 1, 2 * R + 1))
+    U = (cv2.dilate(hard, ker) > 0) & ~(cv2.erode(hard, ker) > 0)     # the uncertain strip
+    K_fg = fg_mask & ~U
+    K_bg = ~fg_mask & ~U
+    F, wf = smear(O, K_fg, 2.5)
+    F2, _ = smear(O, K_fg, 8); F = np.where((wf < .02)[..., None], F2, F)
+    B, wb = smear(O, K_bg, 4)
+    B2, _ = smear(O, K_bg, 14); B = np.where((wb < .02)[..., None], B2, B)
+    B = np.where((B.min(2) < 200)[..., None], 250, B)                  # background is near-white
+    d = F - B
+    dd = (d * d).sum(2)
+    a = np.clip(((O - B) * d).sum(2) / np.maximum(dd, 1), 0, 1)
+    contrast = np.sqrt(dd) > 60                                        # figure clearly darker than white
+    alpha = np.where(fg_mask, 1.0, 0.0).astype(np.float32)
+    soft_hard = cv2.GaussianBlur(alpha, (3, 3), 0)
+    use = U & contrast
+    alpha = np.where(U & ~contrast, soft_hard, alpha)
+    alpha = np.where(use, a, alpha)
+    alpha[alpha < .04] = 0
+    # colour: un-mixed where the pixel is mostly figure, the figure's own colour where it's faint
+    un = B + (O - B) / np.maximum(a, .05)[..., None]
+    s = np.clip((a - .35) / .4, 0, 1)[..., None]
+    col = np.where(use[..., None], np.clip(un, 0, 255) * s + F * (1 - s), O)
+    # light figure edges (cream top) still lose the white of the old background on their last pixel
+    return np.clip(col, 0, 255).astype(np.uint8), np.clip(alpha * 255, 0, 255).astype(np.uint8)
 
 seen, files = set(), []
 for f in sorted(glob.glob(os.path.join(src, '**', '*.[pP][nN][gG]'), recursive=True)):
@@ -65,23 +110,22 @@ for n, f in enumerate(files, 1):
         if L.mean() > 236 and L.std() < 7:
             pockets |= m; print(f'   pocket at {tuple(st2[i, :2])}: {st2[i, 4]} px')
     bg = bg | pockets
-    # take one more pixel off the outline (it carries the white of the old background), then soften
-    bg = cv2.dilate(bg.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=1).astype(bool)
-    alpha = np.where(bg, 0, 255).astype(np.uint8)
-    # Un-mix the white from the outline (hair strands drawn over white leave a pale halo):
-    # in a 5px band, take the true colour from just inside the figure and work out how much of
-    # each pixel was white, then set its colour to the figure's and its opacity to the rest.
-    solid = alpha > 0
-    band = solid & ~cv2.erode(solid.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=5).astype(bool)
-    bgr = np.ascontiguousarray(rgb[..., ::-1])
-    fg = cv2.inpaint(bgr, band.astype(np.uint8) * 255, 4, cv2.INPAINT_TELEA)[..., ::-1].astype(np.float32)
-    obs = rgb.astype(np.float32)
-    denom = np.maximum(255 - fg, 1)
-    a_est = np.clip(((255 - obs) / denom).mean(2), 0, 1)
-    usable = band & (fg.max(2) < 215)          # can't un-mix white from a white shirt
-    alpha = alpha.astype(np.float32)
-    alpha[usable] = np.minimum(alpha[usable], a_est[usable] * 255)
-    rgb = rgb.copy(); rgb[usable] = np.clip(fg[usable], 0, 255).astype(np.uint8)
-    alpha = cv2.GaussianBlur(alpha.astype(np.uint8), (3, 3), 0)
+    # white showing through gaps between hair strands near the outline (Amber, Dec 11: "there's
+    # still a little white in Sabrina's hair"): small white spots with dark hair all round them,
+    # within 40 px of the background. Eye whites sit further in; a white nail tip or a cream trim
+    # has skin or fabric round it, not hair.
+    near = cv2.dilate(bg.astype(np.uint8), np.ones((81, 81), np.uint8)).astype(bool)
+    spot = ((mx - mn < 25) & (mn > 200) & ~bg).astype(np.uint8)
+    k3, lab3, st3, _ = cv2.connectedComponentsWithStats(spot, connectivity=8)
+    for i in range(1, k3):
+        if not 12 <= st3[i, 4] <= 3000: continue
+        x, y, w, h = st3[i, :4]
+        if not near[y:y + h, x:x + w].any(): continue
+        m = lab3 == i
+        if lum[m].mean() < 236: continue
+        ring = cv2.dilate(m.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool) & ~m & ~bg
+        if ring.any() and np.median(lum[ring]) < 110:
+            bg |= m; print(f'   hair gap at {(int(x), int(y))}: {st3[i, 4]} px')
+    rgb, alpha = matte_edges(rgb, ~bg)
     Image.fromarray(np.dstack([rgb, alpha]), 'RGBA').save(os.path.join(out, f'{cid}_v2_{n:02d}.png'))
     print(f'{cid}_v2_{n:02d}.png  <-  {os.path.basename(f)}  bg {bg.mean():.2f}')

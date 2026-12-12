@@ -152,13 +152,19 @@ def head_width(im):
     ws = [np.ptp(np.nonzero(a[r])[0]) for r in range(int(H * .06), int(H * .10)) if a[r].any()]
     return float(np.median(ws)) if ws else None
 
-def same_scale(items):
+# Scales fixed by hand, per source pose, for sets whose outlines changed after their framing was
+# approved. Sabrina (Dec 11): her outlines are soft now and keep faint strands above the bun, which
+# moved the measure above enough to resize different poses; these are the scales she was approved at.
+SCALE_PIN = {'sabrina': {'04': 253 / 237, '05': 253 / 227, '08': 253 / 268}}
+
+def same_scale(items, cid=None):
     # the art in one set comes on different canvases (Sabrina's: two sizes), which drew her
     # smaller in some poses; scale each so the head is the set's usual size
+    pin = SCALE_PIN.get(cid)
     ws = [head_width(i) for _, i in items]; ref = float(np.median([w for w in ws if w]))
     out = []
     for (name, im), w in zip(items, ws):
-        k = ref / w if w else 1
+        k = (pin.get(name[-2:], 1) if pin is not None else (ref / w if w else 1))
         if abs(k - 1) > .06: im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
         out.append((name, im))
     return out
@@ -227,7 +233,7 @@ for cid, (group, moods, *ver) in SETS.items():
         for n in nums:
             f = os.path.join(src, f'{cid}_v2_{n:02d}.png' if v2 else f'{cid}_scene_{n:02d}.png')
             items.append((f'{mood}_{n:02d}', trim(clean(Image.open(f).convert('RGBA'), cid))))
-    if v2: items = same_scale(items)
+    if v2: items = same_scale(items, cid)
     files = write_set(cid, items)
     for mood, nums in moods.items():
         mood_files[mood] = [files[f'{mood}_{n:02d}'] for n in nums]
