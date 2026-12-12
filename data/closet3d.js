@@ -20,6 +20,14 @@ export const CLOSET_PARTS = {
 // The dress-up base is bald, so if her current hairstyle has no 3D piece yet she keeps this one.
 export const BASE_HAIR = 'amy_hair_001';
 
+// Dec 12 (Amber): the 2D-only clothes are hidden from the shop and the closet; a whole new 3D collection is
+// replacing them, piece by piece. Nothing is deleted: the items, prices and saves stay in closetManifest.js,
+// and setting this to true brings the 2D-only pieces back.
+export const SHOW_2D_ONLY_CLOTHES = false;
+export function hasPiece3d(id){ return !!(CLOSET_PARTS[id] && CLOSET_PARTS[id].glb); }
+// Whether an item shows in the shop / closet lists
+export function wardrobeVisible(item){ return SHOW_2D_ONLY_CLOTHES || hasPiece3d(item.id); }
+
 export const CLOSET_SLOTS = ['hair', 'top', 'bottom', 'dress', 'full', 'swim', 'outerwear', 'shoes', 'accessories'];
 
 // The parts to put on for an outfit (only items that already have a 3D piece)

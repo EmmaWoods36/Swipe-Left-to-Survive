@@ -5,6 +5,7 @@ import {setBackground,imageWithFallback} from '../assets.js';
 import {CLOSET_CATEGORIES,CLOSET_ITEMS} from '../../data/closetManifest.js';
 import {renderPaperDoll} from './paperDoll.js';
 import {initializeWardrobe,ownsItem,equipItem,purchaseItem,outfitItems} from './outfit.js';
+import {wardrobeVisible} from '../../data/closet3d.js';
 import {AudioManager} from '../audioManager.js';
 
 let category = 'hair', page = 0, routes = {}, preview = null;
@@ -35,7 +36,7 @@ function openWardrobe(mode){
       </div>
       <p class="wardrobe-rules">${shop || fitting
         ? tx(`Try-ons are free. Buying a piece takes ${TIME_COSTS.shopping/60} hr of shopping. Bought pieces go to your closet; choose “Wear” to put them on.`,`試着は無料。購入は1点につき${TIME_COSTS.shopping/60}時間。買った服はクローゼットへ。「着る」を選ぶと着替える。`)
-        : ''} ${tx('Your look shows in 2D scenes, the closet and 2D photos. In 3D, Amy wears the pieces that are ready so far (her Curly Afro); more are on the way.','コーデは2Dシーン、クローゼット、2D写真に反映。3Dのエイミーは準備できたアイテムから着られる（今はカーリーアフロ）。ほかも順次登場。')}</p>
+        : ''} ${tx('A new collection is arriving piece by piece. Everything here is 3D: 3D Amy wears it in the Date Fit Studio, and in fights once she fights in 3D.','新しいコレクションが少しずつ入荷中。ここの服はすべて3D。3Dのエイミーがデートコーデスタジオで着て、3Dで戦うようになったらバトルでも着る。')}</p>
       <p id="wardrobeStatus" class="wardrobe-status" role="status" aria-live="polite"></p>
       <footer id="wardrobeActions" class="wardrobe-actions"></footer>
     </section></div>`;
@@ -51,7 +52,10 @@ function renderDoll(){ renderPaperDoll(document.getElementById('paperDollStage')
 function status(message){ document.getElementById('wardrobeStatus').textContent=message; }
 function renderCategories(){
   const box=document.getElementById('wardrobeCats'); box.replaceChildren();
-  for(const c of CLOSET_CATEGORIES){
+  // only categories with something to show (the 2D-only pieces are hidden while the 3D collection arrives)
+  const cats=CLOSET_CATEGORIES.filter(c=>CLOSET_ITEMS.some(i=>i.category===c.id&&wardrobeVisible(i)));
+  if(cats.length&&!cats.some(c=>c.id===category))category=cats[0].id;
+  for(const c of cats){
     const b=button(state.lang==='ja'?c.ja:c.label,()=>{category=c.id;page=0;renderCategories();renderItems();},category===c.id?'selected':'');
     b.setAttribute('aria-pressed',String(category===c.id)); box.append(b);
   }
@@ -60,10 +64,10 @@ function renderItems(){
   const grid=document.getElementById('wardrobeItems'), pager=document.getElementById('wardrobePager');
   grid.replaceChildren(); pager.replaceChildren();
   const mode=state.screen;
-  const items=CLOSET_ITEMS.filter(i=>i.category===category && (mode==='closet'?ownsItem(state,i):i.shopVisible!==false));
+  const items=CLOSET_ITEMS.filter(i=>i.category===category && wardrobeVisible(i) && (mode==='closet'?ownsItem(state,i):i.shopVisible!==false));
   if(mode!=='closet') items.sort((a,b)=>(b.starter?1:0)-(a.starter?1:0));   // affordable starter pieces first in the shop
   const pages=Math.max(1,Math.ceil(items.length/PAGE_SIZE)); page=Math.min(page,pages-1);
-  if(!items.length){const p=document.createElement('p');p.textContent=tx('Nothing here yet. Visit Heart & Hem at the mall.','まだ何もないよ。モールのHeart & Hemに行こう。');grid.append(p);}
+  if(!items.length){const p=document.createElement('p');p.textContent=mode==='closet'?tx('Nothing here yet. Visit Heart & Hem at the mall.','まだ何もないよ。モールのHeart & Hemに行こう。'):tx('Sabrina: The new collection is still being unpacked. Check back soon!','サブリナ：新作はまだ荷ほどき中。また見に来てね！');grid.append(p);}
   const equipped=new Set(outfitItems(mode==='fittingRoom'?preview:state.outfit).map(i=>i.id));
   for(const item of items.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)){
     const owned=ownsItem(state,item), card=document.createElement('article');card.className='wardrobe-card';
