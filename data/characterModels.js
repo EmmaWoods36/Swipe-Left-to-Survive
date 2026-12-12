@@ -25,11 +25,16 @@
 //   yaw        extra turn (radians) if the model doesn't face +Z
 //   headBone   bone name for close-ups if it isn't called *Head*
 //   parts      true if this model accepts modular closet parts (Amy)
+//   props      true if the model carries its own hand prop (nodes named Prop_*, parented to the left hand)
 
 // The clip names tools/build_amy_base.py keys on every Tripo/Mixamo build (Amy and the cast alike).
 const CLIPS = {idle: 'Idle', punch: 'Punch', kick: 'Kick', cast: 'Special', signature: 'Special', ultimate: 'Special', guard: 'Guard', hit_reaction: 'Hit', victory: 'Victory', defeat: 'Defeat', transform: 'Transform'};
+// The cast's own move set (tools/build_cast_model.py): nobody kicks or boxes. They blast from an open palm,
+// throw things, wave people off and pose. 'kick' plays the Dismiss ("talk to the hand"), never a kick.
+const CAST_CLIPS = {idle: 'Idle', punch: 'Blast', kick: 'Dismiss', cast: 'Cast', throw: 'Throw', signature: 'Flourish', ultimate: 'Flourish', transform: 'Flourish', guard: 'Guard', hit_reaction: 'Hit', victory: 'Victory', defeat: 'Defeat'};
 
-// Dec 12: Amber's approved eight (Jade, Chloe, Adrian Vale, Simone Brooks, Camila Reyes, Ivy Mercer, The Pattern,
+// Dec 12: Amber's approved eight (rebuilt the same day with tools/build_cast_model.py: their own moves, a
+// prop in the left hand, arms down when standing) (Jade, Chloe, Adrian Vale, Simone Brooks, Camila Reyes, Ivy Mercer, The Pattern,
 // The Algorithm) are built into model.glb in their folders and set to 'review': a test build, previewed with
 // ?model=<id>:<id>, still 2D in normal play until each is approved.
 export const CHARACTER_MODELS = {
@@ -40,8 +45,8 @@ export const CHARACTER_MODELS = {
   goddess_amy: {name: "Goddess Amy", group: 'transformation', status: 'pending', glb: 'assets/3d/characters/goddess_amy/model.glb', reference: 'assets/3d/references/goddess_amy/front.png', pilot: true},
   malik: {name: "Malik", group: 'friends', status: 'pending', glb: 'assets/3d/characters/malik/model.glb', reference: 'assets/3d/references/malik/front.png', pilot: true},
   min: {name: "Min", group: 'friends', status: 'pending', glb: 'assets/3d/characters/min/model.glb'},
-  jade: {name: "Jade", group: 'friends', status: 'review', glb: 'assets/3d/characters/jade/model.glb', clips: CLIPS},
-  chloe: {name: "Chloe", group: 'friends', status: 'review', glb: 'assets/3d/characters/chloe/model.glb', clips: CLIPS},
+  jade: {name: "Jade", group: 'friends', status: 'review', glb: 'assets/3d/characters/jade/model.glb', clips: CAST_CLIPS, props: true},
+  chloe: {name: "Chloe", group: 'friends', status: 'review', glb: 'assets/3d/characters/chloe/model.glb', clips: CAST_CLIPS, props: true},
   mia: {name: "Mia", group: 'friends', status: 'pending', glb: 'assets/3d/characters/mia/model.glb'},
   xavier: {name: "Xavier", group: 'green_flags', status: 'pending', glb: 'assets/3d/characters/xavier/model.glb'},
   james: {name: "James", group: 'green_flags', status: 'pending', glb: 'assets/3d/characters/james/model.glb'},
@@ -63,13 +68,13 @@ export const CHARACTER_MODELS = {
   nico_boundary_pusher: {name: "Nico Hart", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/nico_boundary_pusher/model.glb'},
   blake_disruptor: {name: "Blake Sterling", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/blake_disruptor/model.glb'},
   julian_softboi_savior: {name: "Julian Cross", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/julian_softboi_savior/model.glb'},
-  love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'review', glb: 'assets/3d/characters/love_bomber/model.glb', clips: CLIPS},
+  love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'review', glb: 'assets/3d/characters/love_bomber/model.glb', clips: CAST_CLIPS, props: true},
   normal_fake: {name: "Evan / Guy Who Seems Normal", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/normal_fake/model.glb'},
-  ivy_mercer: {name: "Ivy Mercer", group: 'red_flags', status: 'review', glb: 'assets/3d/characters/ivy_mercer/model.glb', clips: CLIPS},
-  simone_brooks: {name: "Simone Brooks", group: 'red_flags', status: 'review', glb: 'assets/3d/characters/simone_brooks/model.glb', clips: CLIPS},
-  camila_reyes: {name: "Camila Reyes", group: 'red_flags', status: 'review', glb: 'assets/3d/characters/camila_reyes/model.glb', clips: CLIPS},
-  algorithm: {name: "The Algorithm", group: 'boss', status: 'review', glb: 'assets/3d/characters/algorithm/model.glb', reference: 'assets/3d/references/algorithm/front.png', clips: CLIPS},
-  pattern: {name: "The Pattern", group: 'boss', status: 'review', glb: 'assets/3d/characters/pattern/model.glb', reference: 'assets/3d/references/pattern/front.png', pilot: true, clips: CLIPS},
+  ivy_mercer: {name: "Ivy Mercer", group: 'red_flags', status: 'review', glb: 'assets/3d/characters/ivy_mercer/model.glb', clips: CAST_CLIPS, props: true},
+  simone_brooks: {name: "Simone Brooks", group: 'red_flags', status: 'review', glb: 'assets/3d/characters/simone_brooks/model.glb', clips: CAST_CLIPS, props: true},
+  camila_reyes: {name: "Camila Reyes", group: 'red_flags', status: 'review', glb: 'assets/3d/characters/camila_reyes/model.glb', clips: CAST_CLIPS, props: true},
+  algorithm: {name: "The Algorithm", group: 'boss', status: 'review', glb: 'assets/3d/characters/algorithm/model.glb', reference: 'assets/3d/references/algorithm/front.png', clips: CAST_CLIPS, props: true},
+  pattern: {name: "The Pattern", group: 'boss', status: 'review', glb: 'assets/3d/characters/pattern/model.glb', reference: 'assets/3d/references/pattern/front.png', pilot: true, clips: CAST_CLIPS, props: true},
   eli: {name: "Eli", group: 'npc', status: 'pending', glb: 'assets/3d/characters/eli/model.glb', proposedHeightCm: 175},
   sabrina: {name: "Sabrina", group: 'npc', status: 'pending', glb: 'assets/3d/characters/sabrina/model.glb', proposedHeightCm: 165},
   val: {name: "Val", group: 'npc', status: 'pending', glb: 'assets/3d/characters/val/model.glb', proposedHeightCm: 168},

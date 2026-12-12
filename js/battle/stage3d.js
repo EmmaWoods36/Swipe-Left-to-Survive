@@ -641,7 +641,8 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     attack(side, moveName){
       const atk = fighters[side], def = fighters[side === 'amy' ? 'enemy' : 'amy'];
       const spec = runMoveVisual(side, moveName, 'attack');
-      const impact = spec && spec.markers && spec.markers.impact ? spec.markers.impact * 1000 : 160;
+      const mk = (spec && spec.markers) || {};
+      const impact = mk.impact ? (mk.impact + (mk.start || 0)) * 1000 : 160;   // start: props leave the hand (Throw)
       atk.lunge = atk.model ? 0.55 : 1;   // a 3D fighter's own animation carries most of the strike
       if(!spec) atk.model && atk.model.play('attack');
       const reduced = motionReduced();

@@ -7,8 +7,9 @@
 # 2. Keeps the original untouched in assets/3d/characters/<id>/source/ (an FBX's .fbm texture
 #    folder is copied with it).
 # 3. Builds the game file named in the registry (assets/3d/characters/coworker/Ethan_Parker.glb) with
-#    tools/build_amy_base.py: web-sized textures, the game's clip set (Idle, Punch, Kick, Special,
-#    Guard, Hit, Victory, Defeat, Transform), skull-top bone, Y-up, feet at the origin. Needs a
+#    tools/build_cast_model.py (Amy's base: tools/build_amy_base.py): web-sized textures, the cast's move
+#    set (Idle, Blast, Cast, Throw, Dismiss, Flourish, Guard, Hit, Victory, Defeat; no kicks), any hand
+#    prop listed for the character there, skull-top bone, Y-up, feet at the origin. Needs a
 #    Mixamo-named skeleton (Tripo's auto-rig gives one) and headless Blender (`pip install bpy`).
 # 4. Prints how to preview it in a real fight. It isn't used in battles until the registry entry
 #    says status: 'approved' (the 2D art stays until then, and is the fallback after).
@@ -49,12 +50,15 @@ def main():
         print(f'  (the previous build is kept in {os.path.relpath(prev, ROOT)}/)')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     name = (stem[4:] if stem.startswith('The_') else stem).split('_')[0] if stem in files else cid
-    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools/build_amy_base.py'), kept, out, name], capture_output=True, text=True)
+    # Amy's dress-up base keeps its own builder; everyone else gets the cast build (their own moves, hand prop)
+    if cid == 'amy': cmd = [sys.executable, os.path.join(ROOT, 'tools/build_amy_base.py'), kept, out, name]
+    else: cmd = [sys.executable, os.path.join(ROOT, 'tools/build_cast_model.py'), kept, out, cid]
+    r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode or not os.path.exists(out):
         print(r.stdout[-1500:], r.stderr[-2500:])
         sys.exit('build failed (see above). A skeleton that isn\'t Mixamo-named is the usual cause.')
     for line in r.stdout.splitlines():
-        if line.startswith(('height', 'unweighted', 'exported')): print('  ' + line)
+        if line.startswith(('height', 'unweighted', 'exported', 'prop ', 'far-from', 'neutral')): print('  ' + line)
     rel = os.path.relpath(out, ROOT)
     print(f'\nPreview in a real fight (nothing saved):  index.html?model={cid}:{rel}')
     print(f'Check budget/rig/clips:                    tools/model-check.html?src=../{rel}&id={cid}')

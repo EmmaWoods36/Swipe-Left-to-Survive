@@ -112,6 +112,27 @@ reviewed GLBs (Tripo rig with Mixamo names, 65 bones, ~17-20k triangles, one mat
   `SLTS2_Approved_8_Models_For_Claude.zip`. Rebuild any of them with `tools/import_character_model.py <file>`.
 - Boss aura, fractured-heart glow, phantoms/echoes stay game-side effects (as before).
 
+## The cast's own moves and props (Dec 12, same day)
+
+Amber: nobody kicks or boxes in this game, it's unhinged, not violent: they throw things and fire blasts.
+`tools/build_cast_model.py <export> <out.glb> <id>` (used by `tools/import_character_model.py` for everyone but
+Amy's dress-up base) builds:
+
+- **Moves:** Idle (arms down, not Tripo's A-shape; weight on one hip; breathing), Blast (open palm shoved forward),
+  Cast (both palms), Throw (overhand, releases ~0.4 s in), Dismiss ("talk to the hand", plays for `kick`), Flourish
+  (signature/ultimate), Guard (forearms up, hands open), Hit (hand to chest), Victory (hand on hip), Defeat (knees).
+  Arms are posed by hand targets solved per body (two-bone IK in the build), so hand-on-hip lands on each hip.
+  Registry clip map: `CAST_CLIPS`.
+- **Hand props** (left hand, `Prop_*` nodes parented to the hand bone): Jade's tote, Chloe's and Camila's phones,
+  Adrian's heart grenade (from `vfx/love_bomb.glb`), Simone's gold-star clipboard, Ivy's moon notebook, the
+  Algorithm's glowing phone. The Pattern keeps only its game-side chains (handoff: no new boss designs).
+- **Clean-up:** vertices more than ~7 cm from an arm lose that arm's weight (Ivy's skirt train used to fly up with
+  her arm).
+- **Move visuals** (`data/moveVisuals.js`): every move of the six people now has a clip and, where it fits, a thrown
+  prop. `markers.start` is new: when props leave the hand; the hit lands at start + impact.
+- Mocap is the next step up: these rigs use Mixamo names, so Mixamo clips (Amber has an account) can replace the
+  hand-keyed ones.
+
 ## Not done yet
 
 - 3D closet *screen* (waits for Amy's base body + separate clothing parts).

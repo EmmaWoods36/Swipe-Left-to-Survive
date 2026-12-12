@@ -6,8 +6,10 @@
 // battle math and the order of events stay exactly as the engine already runs them.
 //
 // Fields
-//   clip      shared clip library name (punch, kick, cast, guard, dodge, signature, ultimate...)
-//   markers   seconds from the start of the move: start, impact (projectiles land / hit reaction),
+//   clip      shared clip library name (punch, kick, cast, throw, guard, dodge, signature, ultimate...);
+//             the cast's punch is an open-palm blast and its kick is a dismissive wave, never a kick
+//   markers   seconds from the start of the move: start (props leave the hand), impact (flight time after
+//             start: projectiles land / hit reaction),
 //             recovery (props clear, camera returns)
 //   prop      an independent 3D effect model from assets/3d/vfx/ (never baked into a body):
 //             file, mode (throw | lob | plant | wave | orbit | trap | rise), anchor (hand | chest |
@@ -52,8 +54,49 @@ export const MOVE_VISUALS = {
   },
 
   love_bomber: {
-    'Future Fake Grenade': {clip: 'cast', markers: {impact: 0.55, recovery: 1}, prop: {file: 'love_bomb', mode: 'lob', anchor: 'hand', size: 0.75, count: 2}, vfx: {impact: '#ff3b6b'}, camera: 'shake'},
+    'Compliment Pop': {clip: 'throw', markers: {start: 0.36, impact: 0.3}, prop: {file: 'love_bomb', mode: 'throw', anchor: 'hand', size: 0.4}, vfx: {impact: '#ff7aa8'}},
+    'Bouquet Barrage': {clip: 'throw', markers: {start: 0.36, impact: 0.3}, prop: {file: 'love_bomb', mode: 'throw', anchor: 'hand', size: 0.35, count: 4}, vfx: {impact: '#ff3b6b'}, camera: 'shake'},
+    'Constant Contact': {clip: 'punch', markers: {impact: 0.3}, prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.3, count: 4, color: '#ff7aa8'}, vfx: {impact: '#ff7aa8'}},
+    'Grand Gesture Trap': {clip: 'cast', markers: {impact: 0.5}, prop: {file: 'love_bomb', mode: 'trap', anchor: 'target', size: 1.1}, vfx: {impact: '#ff3b6b'}, camera: 'push'},
+    'Future Fake Grenade': {clip: 'throw', markers: {start: 0.36, impact: 0.5, recovery: 1.2}, prop: {file: 'love_bomb', mode: 'lob', anchor: 'hand', size: 0.75, count: 2}, vfx: {impact: '#ff3b6b'}, camera: 'shake'},
     'Love Bomb Airstrike': {clip: 'signature', markers: {impact: 0.6, recovery: 1.2}, prop: {file: 'love_bomb', mode: 'lob', anchor: 'overhead', size: 0.65, count: 5}, vfx: {impact: '#ff3b6b'}, camera: 'shake'}
+  },
+
+  // The friends and red-flag girls from Amber's approved 3D set (Dec 12). Clips come from their own move set:
+  // punch = open-palm blast, kick = the Dismiss ("talk to the hand"), throw = overhand toss, signature = Flourish.
+  jade: {
+    'Edges Laid': {clip: 'punch', markers: {impact: 0.3}, vfx: {impact: '#c98bff'}},
+    'Read for Filth': {clip: 'kick', markers: {impact: 0.3}, vfx: {impact: '#c98bff'}, camera: 'push'},
+    'Main Character Walk': {clip: 'cast', markers: {impact: 0.45}, vfx: {impact: '#c98bff', trail: 'arc'}, camera: 'shake'},
+    'Stand Up, Sis': {clip: 'signature', markers: {impact: 0.9, recovery: 1.6}, prop: {file: 'boundary_barrier', mode: 'wave', size: 1.8, color: '#c98bff'}, vfx: {impact: '#c98bff'}, camera: 'closeUp'}
+  },
+  chloe: {
+    'Screenshot': {clip: 'throw', markers: {start: 0.36, impact: 0.3}, prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.3, color: '#ff8fc8'}, vfx: {impact: '#ff8fc8'}},
+    'Deep Search': {clip: 'cast', markers: {impact: 0.45}, prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.28, count: 3, color: '#7fd3ff'}, vfx: {impact: '#7fd3ff'}},
+    'Group Chat Alert': {clip: 'guard', prop: {file: 'phone_projectile', mode: 'orbit', anchor: 'chest', size: 0.26, count: 3, color: '#ff8fc8'}},
+    'Timeline Audit': {clip: 'throw', markers: {start: 0.36, impact: 0.3}, prop: {file: 'receipts_projectile', mode: 'throw', anchor: 'hand', size: 0.4, count: 4}, vfx: {impact: '#fff3c4'}},
+    'I Found Receipts': {clip: 'signature', markers: {impact: 0.9, recovery: 1.6}, prop: {file: 'receipts_projectile', mode: 'throw', anchor: 'hand', size: 0.45, count: 8}, vfx: {impact: '#fff3c4'}, camera: 'closeUp'}
+  },
+  simone_brooks: {
+    'Are You Actually Queer?': {clip: 'punch', markers: {impact: 0.3}, vfx: {impact: '#ff5fa8'}},
+    'Straight Girl Energy': {clip: 'kick', markers: {impact: 0.3}, vfx: {impact: '#ff5fa8'}},
+    'Gold-Star Shield': {clip: 'guard', prop: {file: 'boundary_barrier', mode: 'wave', size: 1.3, color: '#ffd36b'}},
+    'Prove It Pressure': {clip: 'cast', markers: {impact: 0.45}, vfx: {impact: '#ff5fa8'}, camera: 'push'},
+    'Queer Enough Trial': {clip: 'signature', markers: {impact: 0.9, recovery: 1.5}, prop: {file: 'boundary_barrier', mode: 'wave', size: 1.8, color: '#ffd36b'}, vfx: {impact: '#ffd36b'}, camera: 'shake'}
+  },
+  camila_reyes: {
+    'Soft Launch Blur': {clip: 'throw', markers: {start: 0.36, impact: 0.3}, prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.3, count: 3, color: '#ff9ec7'}, vfx: {impact: '#ff9ec7'}},
+    'Vibe Check Trap': {clip: 'cast', markers: {impact: 0.5}, prop: {file: 'phone_projectile', mode: 'trap', anchor: 'target', size: 0.9, color: '#ff9ec7'}, vfx: {impact: '#ff9ec7'}},
+    'No Labels Glitter Bomb': {clip: 'throw', markers: {start: 0.36, impact: 0.3}, prop: {file: 'love_bomb', mode: 'lob', anchor: 'hand', size: 0.45, color: '#ffb8e0'}, vfx: {impact: '#ffb8e0'}, camera: 'shake'},
+    'Attention Refill': {clip: 'victory'},
+    'Close Friends Confusion': {clip: 'signature', markers: {impact: 0.9, recovery: 1.5}, prop: {file: 'phone_projectile', mode: 'orbit', anchor: 'target', size: 0.3, count: 5, color: '#5ad18b'}, vfx: {impact: '#5ad18b'}, camera: 'shake'}
+  },
+  ivy_mercer: {
+    'Midnight Poem': {clip: 'throw', markers: {start: 0.36, impact: 0.3}, prop: {file: 'receipts_projectile', mode: 'throw', anchor: 'hand', size: 0.4, count: 3, color: '#b9a3ff'}, vfx: {impact: '#b9a3ff'}},
+    'Three-Day Silence': {clip: 'kick', markers: {impact: 0.35}, vfx: {impact: '#6b5a8f'}},
+    'Almost Vulnerable': {clip: 'cast', markers: {impact: 0.45}, vfx: {impact: '#b9a3ff'}},
+    'Read Receipt Ritual': {clip: 'throw', markers: {start: 0.36, impact: 0.3}, prop: {file: 'receipts_projectile', mode: 'orbit', anchor: 'target', size: 0.35, count: 5, color: '#b9a3ff'}, vfx: {impact: '#b9a3ff'}},
+    'Breadcrumb Moon': {clip: 'signature', markers: {impact: 0.9, recovery: 1.5}, prop: {file: 'receipts_projectile', mode: 'throw', anchor: 'hand', size: 0.3, count: 8, color: '#d8c8ff'}, vfx: {impact: '#d8c8ff'}, camera: 'shake'}
   },
 
   algorithm: {

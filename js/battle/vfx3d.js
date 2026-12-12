@@ -187,20 +187,22 @@ export function playMoveVisual(ctx, spec, side){
   const atk = ctx.fighters[side], def = ctx.fighters[side === 'amy' ? 'enemy' : 'amy'];
   const dir = side === 'amy' ? 1 : -1;
   const impact = (spec.markers && spec.markers.impact) ?? 0.18;
+  // start: when the props leave the hand (a Throw releases ~0.4 s in); impact is the flight after that
+  const start = (spec.markers && spec.markers.start) || 0;
   const recovery = (spec.markers && spec.markers.recovery) ?? Math.max(0.6, impact + 0.4);
   const impactColor = new THREE.Color((spec.vfx && spec.vfx.impact) || '#ffffff').getHex();
   // camera cue (reduced-motion mode skips it)
   if(!ctx.reduced && spec.camera){
     if(spec.camera === 'push'){ ctx.cam.zoomTarget = 1.7; ctx.cam.focusTarget = (atk.baseX + def.baseX) * 0.25; }
-    else if(spec.camera === 'shake') setTimeout(() => { ctx.cam.shake = 0.24; }, impact * 1000);
+    else if(spec.camera === 'shake') setTimeout(() => { ctx.cam.shake = 0.24; }, (start + impact) * 1000);
     else if(spec.camera === 'closeUp') ctx.closeUp(side, Math.min(1.2, recovery));
   }
   if(spec.vfx && spec.vfx.trail === 'arc') sweepArc(ctx, atk, dir, impactColor, impact);
-  for(const p of [spec.prop, spec.also].filter(Boolean)) runProp(ctx, p, atk, def, dir, impact, recovery, impactColor);
-  return impact;
+  for(const p of [spec.prop, spec.also].filter(Boolean)) runProp(ctx, p, atk, def, dir, impact, recovery, impactColor, start);
+  return start + impact;
 }
 
-function runProp(ctx, p, atk, def, dir, impact, recovery, impactColor){
+function runProp(ctx, p, atk, def, dir, impact, recovery, impactColor, start = 0){
   const n = p.count || 1;
   for(let i = 0; i < n; i++){
     propFor(p.file, p.size || 0.4, p.color).then(prop => {
@@ -209,7 +211,7 @@ function runProp(ctx, p, atk, def, dir, impact, recovery, impactColor){
       if(prop.userData.glow && ['throw', 'lob', 'wave', 'trap'].includes(p.mode || 'throw')) prop.userData.trail = addTrail(ctx, prop);
       const stagger = i * (p.mode === 'rise' ? 0.09 : 0.07);
       const m = p.mode || 'throw';
-      let t = -stagger;
+      let t = -stagger - start;
       const from = point(ctx, atk, p.anchor || 'hand'), to = point(ctx, def, 'chest');
       from.y += (i - (n - 1) / 2) * 0.18; to.y += (i - (n - 1) / 2) * 0.12;
       prop.visible = false;
