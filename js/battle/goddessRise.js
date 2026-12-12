@@ -223,7 +223,8 @@ export function playGoddessRise({onShatter} = {}, done){
   addEventListener('resize', size);
 
   let last = t0;
-  const frame = now => {
+  const frame = () => {
+    const now = performance.now();                    // its own clock, not the frame timestamp
     if(ended) return;
     const t = Math.max(0, (now - t0) / 1000), dt = Math.min(.05, (now - last) / 1000); last = now;
     const W = canvas.width / dpr, H = canvas.height / dpr;
