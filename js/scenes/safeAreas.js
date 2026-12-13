@@ -23,7 +23,7 @@ export function visitSafeArea(areaId,onReturn,{characterId=null,friendsOnly=fals
   if(!id && area.friends?.length) id=area.friends[Math.floor(Math.random()*area.friends.length)];
   const encounterKey=`${id}EncounterStage`;
   const nextEncounter=(state[encounterKey]||0)+1;
-  const lines=pickVisitConversation(id,nextEncounter,!!area.friends?.includes(id));
+  const lines=pickVisitConversation(id,nextEncounter,!!area.friends?.includes(id),{place:locationKey,minutes:state.clockMinutes});
   clearStage();
   state.screen=locationKey;
   const bg=getLocationBg(locationKey,getDaypartFromClock(state.clockMinutes));
@@ -58,7 +58,34 @@ export function visitSafeArea(areaId,onReturn,{characterId=null,friendsOnly=fals
 // Two older lines are left out on purpose: Xavier's "you're the girl from the library?" (it would play IN the
 // library) and Christy's "I tried the tea you recommended" (she recommended the tea to Amy, not the other way).
 const LATER = {james: 3};
-export function pickVisitConversation(id, encounter, isFriend){
+// Where and when an exchange makes sense (UAT Dec 13: Mia said she'd "just pulled a fresh batch from the oven" in
+// the Park at 2 AM). Keyed by the exchange's opening line; exchanges with no rule fit anywhere, any time. When nothing
+// fits, a short neutral exchange plays instead (FALLBACK_VISIT). Who can appear where is unchanged (SAFE_AREAS).
+const FOOD_PLACES = ['cafe', 'beachsideCafe', 'restaurant'];
+const VISIT_CONTEXT = {
+  'Amy! Perfect timing. I just pulled a fresh batch from the oven. Sit, sit!': {places: FOOD_PLACES, hours: [7, 21]},
+  'So... I heard about the last one.': {places: FOOD_PLACES},   // "have another plate", "pass the butter"
+};
+const hourOf = m => Math.floor(((m || 0) % 1440) / 60);
+function fitsContext(conv, {place, minutes} = {}){
+  const rule = VISIT_CONTEXT[conv?.[0]?.text?.en]; if(!rule) return true;
+  if(rule.places && place && !rule.places.includes(place)) return false;
+  if(rule.hours && minutes != null){ const h = hourOf(minutes); if(h < rule.hours[0] || h >= rule.hours[1]) return false; }
+  return true;
+}
+const L2 = (who, en, ja) => ({character: who, speaker: {en: who === 'amy' ? 'Amy' : who[0].toUpperCase() + who.slice(1), ja: {amy: 'エイミー', mia: 'ミア'}[who] || who}, text: {en, ja}});
+const FALLBACK_VISIT = {
+  mia: {
+    late: [L2('mia', 'Amy? It’s the middle of the night. Are you okay?', 'エイミー？こんな真夜中に。大丈夫？'),
+      L2('amy', 'My brain wouldn’t shut off, so I went for a walk.', '頭が止まらなくて、散歩に出てきたの。'),
+      L2('mia', 'Same, honestly. One lap together, then we both go home and sleep. Deal?', '正直、私も。一緒に一周したら、二人とも帰って寝る。いい？'),
+      L2('amy', 'Deal.', 'いいよ。')],
+    day: [L2('mia', 'Amy! Out for some air too?', 'エイミー！あなたも気分転換？'),
+      L2('amy', 'I needed a minute away from my phone.', 'ちょっとスマホから離れたくて。'),
+      L2('mia', 'Good. Sit with me. No dating talk unless you want it.', 'いいね。座って。話したくないなら恋愛の話はなし。')]
+  }
+};
+export function pickVisitConversation(id, encounter, isFriend, ctx = {}){
   let pool;
   const known = KNOWN_NPC_CONVERSATIONS[id];
   if(known?.length){
@@ -66,6 +93,9 @@ export function pickVisitConversation(id, encounter, isFriend){
     pool = known.slice(1);
     if(LATER[id] && encounter >= LATER[id]) pool = pool.concat(GREEN_FLAG_NPC_CONVERSATIONS[id] || []);
   } else pool = (isFriend ? FRIEND_CONVERSATIONS[id] : NPC_CONVERSATIONS[id]) || [];
+  const fitting = pool.filter(c => fitsContext(c, ctx));
+  if(pool.length && !fitting.length && FALLBACK_VISIT[id]){ const h = hourOf(ctx.minutes); return FALLBACK_VISIT[id][(h >= 22 || h < 6) ? 'late' : 'day']; }
+  pool = fitting;
   if(!pool.length) return null;
   const keyOf = c => (c[0]?.text?.en || '') + '|' + c.length;
   const last = (state.lastConversation || {})[id];
