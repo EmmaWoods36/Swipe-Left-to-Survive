@@ -166,6 +166,19 @@ function spreadTwist(model, B, side, k = 0.5){
   fa.updateMatrixWorld(true);
 }
 
+// Bend the fingers until their tips sit `want` in front of the palm centre along `palm` (the touching plane):
+// rigs rest their fingers slightly curled or slightly bent back, so this is measured, not guessed.
+function tipsTo(B, side, palm, want){
+  const n = palm.clone().normalize();
+  const tip = () => { const m3 = B[side + 'HandMiddle3'], m4 = B[side + 'HandMiddle4'] || (m3 && m3.children[0]); return m4 ? wp(m4) : m3 ? wp(m3) : null; };
+  for(let i = 0; i < 12; i++){
+    const t = tip(); if(!t) return;
+    const d = t.sub(palmOf(B, side).centre).dot(n) - want;
+    if(Math.abs(d) < 0.002) return;
+    curlHand(B, side, n, Math.max(-6, Math.min(6, -d * 260)));   // short of the plane: curl in; past it: ease back
+  }
+}
+
 // Put the PALM (not the wrist) on `contact`: elbow toward `pole`, fingers along `fwd`, palm facing `palmN`,
 // fingers relaxed open then curled by `curl` degrees. Two passes: aim, measure where the palm landed, correct.
 function placePalm(model, B, side, contact, {fwd, palmN, pole, curl = 6, gap = 0.012}){
@@ -310,9 +323,11 @@ export function applyDuo(key, a, c, t){
     };
     const contact = V().set(mx, Math.min(reachY(A, aN, sa), reachY(C, cN, sc)), (sa.z + sc.z) / 2 + 0.1);
     const toC = V().set(Math.sign(cx - ax) || 1, 0, 0);
-    const up = (away) => UP.clone().add(away.multiplyScalar(0.16));   // fingers up, tipped a touch outward
+    const up = (away) => UP.clone().add(away.multiplyScalar(0));      // fingers straight up, both hands parallel, so fingertips meet too (Amber)
     placePalm(a, A, aN, contact, {fwd: up(toC.clone().negate()), palmN: toC, pole: down.clone().add(toC.clone().negate().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 0, gap: 0.024});
     placePalm(c, C, cN, contact, {fwd: up(toC.clone()), palmN: toC.clone().negate(), pole: down.clone().add(toC.clone().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 0, gap: 0.024});
+    // fingertips touch as well as palms (Amber): each hand's tips brought onto the plane where the palms meet
+    tipsTo(A, aN, toC, 0.022); tipsTo(C, cN, toC.clone().negate(), 0.022);
     // looking at each other, chins up a little toward the hands
     for(const [S, sgn] of [[A, 1], [C, -1]]){ turnBone(S.Head, UP, sgn * 0.3); turnBone(S.Head, V().set(1, 0, 0), -0.12); }
   }
