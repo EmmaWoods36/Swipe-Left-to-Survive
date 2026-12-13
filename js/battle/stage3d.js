@@ -299,6 +299,19 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         loadGLB(part.glb).then(g => { if(f.model === m) m.equipPart(slot, g, part); }).catch(err => console.warn('closet part failed', part.glb, err));
     }).catch(err => console.warn('3D model failed, keeping 2D art for', id, err));
   }
+  // The ghosting move (a red flag leaves Amy on read): Amber's 3D ghost floats where they stood
+  const GHOST_GLB = 'assets/3d/vfx/ghost.glb';
+  function showGhost3d(f){
+    loadGLB(GHOST_GLB).then(g => {
+      if(!f.ghosted || f.ghost3d || !S) return;
+      const o = g.scene.clone(true);
+      const box = new THREE.Box3().setFromObject(o), hgt = box.max.y - box.min.y || 1;
+      o.scale.setScalar(Math.min(1.1, f.heightM * 0.6) * UNITS / hgt);
+      o.userData.baseY = 0.12;
+      f.group.add(o); f.ghost3d = o; f.card.visible = f.rim.visible = false;
+      addModelLights();
+    }).catch(err => console.warn('3D ghost failed, keeping the 2D one', err));
+  }
   // lit 3D surfaces need a character light rig (the 2D cards are unlit and don't use it)
   let modelLights = null;
   function addModelLights(){
@@ -394,7 +407,11 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         const ghosted = /\/ghost\./.test(src);
         if(f.model && ghosted !== !!f.ghosted){   // a 3D fighter hides while their ghost stands in
           f.ghosted = ghosted;
-          if(!f.modelOff){ f.model.setVisible(!ghosted); f.card.visible = f.rim.visible = ghosted; }
+          if(!f.modelOff){
+            f.model.setVisible(!ghosted); f.card.visible = f.rim.visible = ghosted;
+            // Amber's 3D ghost stands in for a 3D fighter (the 2D ghost art only until it has loaded)
+            if(ghosted) showGhost3d(f); else if(f.ghost3d){ f.group.remove(f.ghost3d); f.ghost3d = null; }
+          }
         }
         if(f.model && !ghosted){
           const act = actionFromArt(src);
@@ -403,6 +420,11 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         }
       }
       else if(f.pending) fitCard(f, f.pending);
+      if(f.ghost3d){   // drifts, bobs and turns a little, three-quarters on so both eyes read
+        f.ghost3d.position.y = f.ghost3d.userData.baseY + Math.sin(t * 2.1) * 0.07;
+        f.ghost3d.rotation.y = (f.side === 'amy' ? 0.8 : -0.8) + Math.sin(t * 0.9) * 0.18;
+        f.ghost3d.rotation.z = Math.sin(t * 1.3) * 0.05;
+      }
       f.lunge *= Math.pow(f.heavy ? 0.03 : 0.0015, dt); f.knock *= Math.pow(f.heavy ? 0.02 : 0.002, dt); f.flash *= Math.pow(0.001, dt);
       const dir = f.side === 'amy' ? 1 : -1;
       f.group.position.x = f.baseX + dir * f.lunge * 1.6 - dir * f.knock * 0.5;
