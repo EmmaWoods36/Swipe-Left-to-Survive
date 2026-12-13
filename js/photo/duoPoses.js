@@ -133,9 +133,9 @@ function palmOf(B, side){
   return {centre: h.clone().lerp(k, 0.55), len: h.distanceTo(k) * 1.9};
 }
 // Bend every finger joint toward the palm (`palm` = the way the palm faces), `deg` per joint; thumb gets half.
-function curlHand(B, side, palm, deg){
+function curlHand(B, side, palm, deg, fingers = ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']){
   const n = palm.clone().normalize();
-  for(const f of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']){
+  for(const f of fingers){
     const k = f === 'Thumb' ? 0.5 : 1;
     for(const i of [1, 2, 3]){
       const b = B[side + 'Hand' + f + i], nx = B[side + 'Hand' + f + (i + 1)] || (b && b.children[0]);
@@ -175,7 +175,20 @@ function tipsTo(B, side, palm, want){
     const t = tip(); if(!t) return;
     const d = t.sub(palmOf(B, side).centre).dot(n) - want;
     if(Math.abs(d) < 0.002) return;
-    curlHand(B, side, n, Math.max(-6, Math.min(6, -d * 260)));   // short of the plane: curl in; past it: ease back
+    curlHand(B, side, n, Math.max(-6, Math.min(6, -d * 260)), ['Index', 'Middle', 'Ring', 'Pinky']);   // short of the plane: curl in; past it: ease back (the thumb is left to thumbBack)
+  }
+}
+// Keep the thumb on its own side of where two hands meet (Amber: Amy's thumb went through her partner's hand):
+// swing it at its base, back toward the hand, until its tip is no further forward than `limit` from the palm.
+function thumbBack(B, side, palm, limit){
+  const n = palm.clone().normalize(), t1 = B[side + 'HandThumb1'];
+  const tipB = B[side + 'HandThumb4'] || B[side + 'HandThumb3']; if(!t1 || !tipB) return;
+  for(let i = 0; i < 14; i++){
+    const over = wp(tipB).sub(palmOf(B, side).centre).dot(n) - limit;
+    if(over <= 0) return;
+    const dir = wp(tipB).sub(wp(t1)).normalize();
+    const axis = V().crossVectors(dir, n); if(axis.lengthSq() < 1e-6) return;
+    turnBone(t1, axis.normalize(), -THREE.MathUtils.degToRad(Math.min(8, 4 + over * 300)));   // away from the other hand
   }
 }
 
@@ -328,6 +341,7 @@ export function applyDuo(key, a, c, t){
     placePalm(c, C, cN, contact, {fwd: up(toC.clone()), palmN: toC.clone().negate(), pole: down.clone().add(toC.clone().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 0, gap: 0.024});
     // fingertips touch as well as palms (Amber): each hand's tips brought onto the plane where the palms meet
     tipsTo(A, aN, toC, 0.022); tipsTo(C, cN, toC.clone().negate(), 0.022);
+    thumbBack(A, aN, toC, 0.01); thumbBack(C, cN, toC.clone().negate(), 0.01);
     // looking at each other, chins up a little toward the hands
     for(const [S, sgn] of [[A, 1], [C, -1]]){ turnBone(S.Head, UP, sgn * 0.3); turnBone(S.Head, V().set(1, 0, 0), -0.12); }
   }
