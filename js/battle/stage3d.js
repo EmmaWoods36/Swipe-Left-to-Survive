@@ -307,7 +307,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       const o = g.scene.clone(true);
       const box = new THREE.Box3().setFromObject(o), hgt = box.max.y - box.min.y || 1;
       o.scale.setScalar(Math.min(1.1, f.heightM * 0.6) * UNITS / hgt);
-      o.userData.baseY = 1.05 * UNITS;   // Amber: higher than 0.95, but 1.2+ was too high
+      o.userData.baseY = 0.98 * UNITS;   // Amber tuned it by eye: 0.95 a touch low, 1.05 a touch high
       f.group.add(o); f.ghost3d = o; f.card.visible = f.rim.visible = false;
       addModelLights();
     }).catch(err => console.warn('3D ghost failed, keeping the 2D one', err));
