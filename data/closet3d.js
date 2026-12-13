@@ -27,6 +27,13 @@ export const CLOSET_PARTS = {
   amy3d_bottom_knit_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_knit_skirt.glb'},
   amy3d_dress_red_ruched:  {glb: 'assets/3d/characters/amy/parts/amy3d_dress_red_ruched.glb'},
   amy3d_dress_gold_gown:   {glb: 'assets/3d/characters/amy/parts/amy3d_dress_gold_gown.glb'},
+  // Dec 13: Wardrobe Pack 01, fitted in Blender on the dress-up base (tools/build_amy_piece.py --compress)
+  amy3d_dress_gothic_01: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_gothic_01.glb'},
+  amy3d_dress_gothic_02: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_gothic_02.glb'},
+  amy3d_dress_gothic_03: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_gothic_03.glb'},
+  amy3d_dress_lolita_bw: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_lolita_bw.glb'},
+  amy3d_dress_lolita_pink: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_lolita_pink.glb'},
+  amy3d_bottom_pink_pencil: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_pink_pencil.glb'},
 };
 // The dress-up base is bald, so if her current hairstyle has no 3D piece yet she keeps this one.
 export const BASE_HAIR = 'amy_hair_001';

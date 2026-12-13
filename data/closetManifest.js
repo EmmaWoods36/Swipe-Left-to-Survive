@@ -2193,6 +2193,86 @@ export const CLOSET_ITEMS = [
     "ownedByDefault": false,
     "shopVisible": false,
     "only3d": true
+  },
+  // Dec 13: Wardrobe Pack 01 (Gothic/Lolita + pink pencil skirt), fitted and bound to the dress-up base in Blender;
+  // tools/build_amy_piece.py --compress. On the shop shelf. 3D only (no 2D paper doll layer).
+  {
+    "id": "amy3d_dress_gothic_01",
+    "category": "dresses",
+    "name": "Gothic Lace Bell-Sleeve Dress with Chains",
+    "ja": "チェーン付きゴシックレースのベルスリーブドレス",
+    "price": 5200,
+    "thumb": "assets/dressup/3d/dress_gothic_01.png",
+    "overlay": null,
+    "renderLayer": 18,
+    "ownedByDefault": false,
+    "shopVisible": true,
+    "only3d": true
+  },
+  {
+    "id": "amy3d_dress_gothic_02",
+    "category": "dresses",
+    "name": "Off-Shoulder Tiered Gothic Dress",
+    "ja": "オフショルダーのティアードゴシックドレス",
+    "price": 4800,
+    "thumb": "assets/dressup/3d/dress_gothic_02.png",
+    "overlay": null,
+    "renderLayer": 18,
+    "ownedByDefault": false,
+    "shopVisible": true,
+    "only3d": true
+  },
+  {
+    "id": "amy3d_dress_gothic_03",
+    "category": "dresses",
+    "name": "Gothic Lace Corset Dress with Train",
+    "ja": "トレーン付きゴシックレースのコルセットドレス",
+    "price": 5600,
+    "thumb": "assets/dressup/3d/dress_gothic_03.png",
+    "overlay": null,
+    "renderLayer": 18,
+    "ownedByDefault": false,
+    "shopVisible": true,
+    "only3d": true
+  },
+  {
+    "id": "amy3d_dress_lolita_bw",
+    "category": "dresses",
+    "name": "Black & White Puff-Sleeve Lolita Dress",
+    "ja": "白黒パフスリーブのロリータドレス",
+    "price": 4200,
+    "thumb": "assets/dressup/3d/dress_lolita_bw.png",
+    "overlay": null,
+    "renderLayer": 18,
+    "ownedByDefault": false,
+    "shopVisible": true,
+    "only3d": true
+  },
+  {
+    "id": "amy3d_dress_lolita_pink",
+    "category": "dresses",
+    "name": "Pink Tiered Bow Lolita Dress",
+    "ja": "ピンクのリボン付きティアードロリータドレス",
+    "price": 4400,
+    "thumb": "assets/dressup/3d/dress_lolita_pink.png",
+    "overlay": null,
+    "renderLayer": 18,
+    "ownedByDefault": false,
+    "shopVisible": true,
+    "only3d": true
+  },
+  {
+    "id": "amy3d_bottom_pink_pencil",
+    "category": "bottoms",
+    "name": "Pink Pencil Skirt",
+    "ja": "ピンクのペンシルスカート",
+    "price": 1400,
+    "thumb": "assets/dressup/3d/bottom_pink_pencil.png",
+    "overlay": null,
+    "renderLayer": 15,
+    "ownedByDefault": false,
+    "shopVisible": true,
+    "only3d": true
   }
 ];
 

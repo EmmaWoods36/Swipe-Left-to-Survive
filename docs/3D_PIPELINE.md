@@ -199,3 +199,11 @@ algorithm, pattern, amy (01), amy_dressup_v2 (02), goddess_amy (04). Chloe and A
 (the zip says they were unchanged), so the build is deterministic. Diff against the previous game files: only
 JOINTS_0/WEIGHTS_0 changed (positions, normals, textures, clips identical). Sources are not committed (270 MB).
 The 21-model review roster (SLTS2_Review_Roster_With_Latest_Hair.zip) is NOT in the game yet: awaiting Amber.
+
+## Dec 13: Wardrobe Pack 01 (Amy_Wardrobe_01_Gothic_Lolita_and_Pencil_Skirt.zip)
+Five Gothic/Lolita dresses + pink pencil skirt, fitted and bound to the reweighted 02 dress-up base in Blender
+(garment-only GLBs). Built with `tools/build_amy_piece.py <piece> <out> --compress` into
+`assets/3d/characters/amy/parts/amy3d_*`. They are 84k-268k triangles; compressed (meshopt) they are 1.9-6.9 MB
+at full detail. Simplifying them breaks the texture (Tripo UVs are cut along almost every edge), so they ship
+at full detail. Thumbnails rendered garment-only (transparent, 512 px) into `assets/dressup/3d/`. On the shop shelf.
+Known: skin-weighted, no cloth sim, so skirts follow a raised leg (Studio moe pose) and the pencil skirt bulges.
