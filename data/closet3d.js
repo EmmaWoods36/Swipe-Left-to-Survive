@@ -22,6 +22,11 @@ export const CLOSET_PARTS = {
   amy_hair_001: {glb: 'assets/3d/characters/amy/parts/amy_hair_001_afro.glb'},
   // Dec 12: her cardigan, separated and rebuilt by Shun (source/dec12/05_...); tools/build_amy_piece.py
   amy_outerwear_001: {glb: 'assets/3d/characters/amy/parts/amy_cardigan_v1.glb', canonical: true},
+  // Dec 13: Amber's Tripo outfits, split and fitted to the dress-up base automatically (tools/fit_amy_garment.py)
+  amy3d_top_knit_crop:     {glb: 'assets/3d/characters/amy/parts/amy3d_top_knit_crop.glb'},
+  amy3d_bottom_knit_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_knit_skirt.glb'},
+  amy3d_dress_red_ruched:  {glb: 'assets/3d/characters/amy/parts/amy3d_dress_red_ruched.glb'},
+  amy3d_dress_gold_gown:   {glb: 'assets/3d/characters/amy/parts/amy3d_dress_gold_gown.glb'},
 };
 // The dress-up base is bald, so if her current hairstyle has no 3D piece yet she keeps this one.
 export const BASE_HAIR = 'amy_hair_001';

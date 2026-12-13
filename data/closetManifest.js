@@ -2138,6 +2138,60 @@ export const CLOSET_ITEMS = [
     "renderLayer": 70,
     "ownedByDefault": false,
     "shopVisible": true
+  },
+  // Dec 13: the 3D collection (Amber's Tripo outfits, fitted to Amy by tools/fit_amy_garment.py). 3D only: the 2D
+  // paper doll has no layer for them (overlay null); Amy wears them in the Photo Studio and in battle.
+  {
+    "id": "amy3d_top_knit_crop",
+    "category": "tops",
+    "name": "Cream Rib-Knit Off-Shoulder Crop Top",
+    "ja": "クリームのリブニット・オフショルダークロップトップ",
+    "price": 1800,
+    "thumb": "assets/dressup/3d/top_knit_crop.png",
+    "overlay": null,
+    "renderLayer": 20,
+    "ownedByDefault": false,
+    "shopVisible": true,
+    "only3d": true
+  },
+  {
+    "id": "amy3d_bottom_knit_skirt",
+    "category": "bottoms",
+    "name": "Cream Rib-Knit Button Midi Skirt",
+    "ja": "クリームのリブニット・ボタンミディスカート",
+    "price": 2200,
+    "thumb": "assets/dressup/3d/bottom_knit_skirt.png",
+    "overlay": null,
+    "renderLayer": 15,
+    "ownedByDefault": false,
+    "shopVisible": true,
+    "only3d": true
+  },
+  {
+    "id": "amy3d_dress_red_ruched",
+    "category": "dresses",
+    "name": "Red Satin Ruched Halter Mini Dress",
+    "ja": "赤サテンのギャザー・ホルターミニドレス",
+    "price": 4800,
+    "thumb": "assets/dressup/3d/dress_red_ruched.png",
+    "overlay": null,
+    "renderLayer": 18,
+    "ownedByDefault": false,
+    "shopVisible": true,
+    "only3d": true
+  },
+  {
+    "id": "amy3d_dress_gold_gown",
+    "category": "dresses",
+    "name": "Gold Jacquard Evening Gown",
+    "ja": "ゴールドジャカードのイブニングガウン",
+    "price": 12000,
+    "thumb": "assets/dressup/3d/dress_gold_gown.png",
+    "overlay": null,
+    "renderLayer": 18,
+    "ownedByDefault": false,
+    "shopVisible": true,
+    "only3d": true
   }
 ];
 

@@ -155,6 +155,27 @@ marker is scaled up from Tripo's HeadTop_End (96.4% of scalp height on her bald 
 - Mechanics test batch 1 (Andrew, Christy, James, Mia, Min, Xavier): built the same way, `review` +
   `mechanicsTest: true`. Not appearance approvals (Amber/Shun: known face, hair and surface defects).
 
+## Amy's 3D collection: generated outfits, fitted automatically (Dec 13)
+
+Amber generates outfits in Tripo (FBX, ~5M faces, garment only, on a generic mannequin). Pipeline:
+1. `sh tools/garment_from_tripo.sh <tripo.fbx> <garment.glb>`: reads the FBX directly (`tools/fbx2glb.py`, numpy) and
+   simplifies with gltfpack to ~60k triangles, keeping the texture mapping. Blender would need 5.5 of the 7 GB.
+2. `python3 tools/fit_amy_garment.py <garment.glb> <out_prefix> --names top,skirt --ease 0.012 [--marks ...]`:
+   splits at gaps into pieces, lines up bust/waist/hips with Amy's dress-up base (girth profile; `--marks` sets
+   them by hand, as garment heights 0..1, when a design confuses it, e.g. a halter's ring or drawstring ties),
+   scales below the hips to HER leg (she has a short torso and long legs next to the mannequin, so hems land at
+   the same point of the leg), fits every height slice outline-to-outline by angle, turns sleeves to her arm
+   angle, pushes cloth out of her skin (sharing each push with the cloth's other side so the lining never shows
+   through), copies her skin weights (skirt hems blend hips and both legs). Output is bound to her skeleton.
+3. `npx gltfpack -i out.glb -o assets/3d/characters/amy/parts/amy3d_<id>.glb -cc -kn`, a thumbnail in
+   `assets/dressup/3d/`, an item in `data/closetManifest.js` (`only3d: true`, `overlay: null`) and a part in
+   `data/closet3d.js`.
+First four (Dec 13): knit crop top + knit midi skirt (auto), red ruched halter mini (`--marks bust=0.68,waist=0.53,
+hip=0.38`), gold evening gown (`--marks bust=0.87,waist=0.75,hip=0.58`). Known limits: long or full skirts twist in
+deep leg poses (no cloth sim); sleeves bunch when her arms cross; low necklines can show the base's pink layer;
+trousers (two legs) are not handled yet; the 2D paper doll can't show 3D-only pieces (they show in the Studio and
+in battle).
+
 ## Not done yet
 
 - 3D closet *screen* (waits for Amy's base body + separate clothing parts).
