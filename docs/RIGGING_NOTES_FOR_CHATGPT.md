@@ -54,6 +54,14 @@ something the game's build actually hit. If a rig follows this, it goes in with 
   roughly 8-20k triangles per piece first.
 - Skirt and dress weighting follows the gown note above (Hips first, a little leg).
 
+## Looking like one world (Amber, Dec 12)
+
+Heights are canon and the game now leaves heels out of the measurement, so Camila no longer shrinks for
+her stilettos. What's left is **style**: Amy is a stylized, curvy character with a big head, while Camila, Ivy and
+Simone are closer to realistic and slender, so next to Amy they read smaller and from a different game. When
+models are refined, aim for one shared look across the cast: similar head-to-body ratio (about 1 head : 6.5-7
+bodies), similar eye size and similar texture painting.
+
 ## Test before sending
 
 Open the file in `tools/model-check.html?src=<path>` in the repo, or in Blender: play any Mixamo clip with

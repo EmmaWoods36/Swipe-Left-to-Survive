@@ -307,7 +307,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       const o = g.scene.clone(true);
       const box = new THREE.Box3().setFromObject(o), hgt = box.max.y - box.min.y || 1;
       o.scale.setScalar(Math.min(1.1, f.heightM * 0.6) * UNITS / hgt);
-      o.userData.baseY = 0.12;
+      o.userData.baseY = 0.95 * UNITS;   // floats well off the floor (Amber)
       f.group.add(o); f.ghost3d = o; f.card.visible = f.rim.visible = false;
       addModelLights();
     }).catch(err => console.warn('3D ghost failed, keeping the 2D one', err));
@@ -421,7 +421,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       }
       else if(f.pending) fitCard(f, f.pending);
       if(f.ghost3d){   // Amber: side profile only, facing the person it left on read; it just bobs
-        f.ghost3d.position.y = f.ghost3d.userData.baseY + Math.sin(t * 2.1) * 0.07;
+        f.ghost3d.position.y = f.ghost3d.userData.baseY + Math.sin(t * 1.6) * 0.1;
         f.ghost3d.rotation.y = f.side === 'amy' ? Math.PI / 2 : -Math.PI / 2;
         f.ghost3d.rotation.z = Math.sin(t * 1.3) * 0.04;
       }

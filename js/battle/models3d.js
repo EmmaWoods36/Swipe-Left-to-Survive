@@ -114,7 +114,14 @@ export class ModelFighter {
     this.root.traverse(o => { if(!marker && /^(mixamorig:?)?(headtop(_end)?|head_?top|skull_?top)$/i.test(o.name)) marker = o; });
     if(bodyUnits && marker){
       const p = new THREE.Vector3(); marker.getWorldPosition(p);
-      this.baseScale = bodyUnits / Math.max(0.01, p.y - box.min.y); this.heightBasis = 'skull marker';
+      const skull = Math.max(0.01, p.y - box.min.y);
+      // heels don't count (Dec 12, Amber: Camila read small next to Amy): in flat shoes the ankle joint sits at
+      // ~7% of soles-to-skull height; anything above that is heel or platform, so it's left out of the
+      // measurement. Camila's heels were costing her ~9 cm, Amy's boots ~6 cm.
+      let ankle = Infinity; const q = new THREE.Vector3();
+      this.root.traverse(o => { if(o.isBone && /^(mixamorig:?)?(left|right)foot$/i.test(o.name)){ o.getWorldPosition(q); ankle = Math.min(ankle, q.y - box.min.y); } });
+      this.heel = isFinite(ankle) ? Math.max(0, Math.min(ankle - 0.07 * skull, 0.12 * skull)) : 0;
+      this.baseScale = bodyUnits / Math.max(0.01, skull - this.heel); this.heightBasis = this.heel > 0.005 * skull ? 'skull marker (heels left out)' : 'skull marker';
     }else if(bodyUnits && entry.skullFrac){
       this.baseScale = bodyUnits / (h * entry.skullFrac); this.heightBasis = 'skullFrac';
     }else{
