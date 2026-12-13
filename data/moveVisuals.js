@@ -101,6 +101,20 @@ export const MOVE_VISUALS = {
     'Breadcrumb Moon': {clip: 'signature', markers: {impact: 0.9, recovery: 1.5}, prop: {file: 'receipts_projectile', mode: 'throw', anchor: 'hand', size: 0.3, count: 8, color: '#d8c8ff'}, vfx: {impact: '#d8c8ff'}, camera: 'shake'}
   },
 
+  // Evan (Amber, Dec 13): his 3D model is "just a guy". The mask and the purple lightning are added here, never
+  // baked into him. The mask floats at the side of his head (his 2D art) and flies at Amy on his moves.
+  normal_fake: {
+    'Good Guy Mask': {clip: 'cast', markers: {impact: 0.32, recovery: 0.9}, prop: {file: 'evan_mask', mode: 'throw', anchor: 'hand', size: 0.42}, vfx: {impact: '#d24bff'}, camera: 'push'},
+    'Advanced Threat Reveal': {clip: 'signature', markers: {impact: 0.6, recovery: 1.4}, prop: {file: 'evan_mask', mode: 'lob', anchor: 'overhead', size: 0.5, count: 3}, also: {file: 'algorithm_halo', mode: 'trap', size: 1.2, color: '#ff2e3e'}, vfx: {impact: '#ff2e3e'}, camera: 'shake'},
+    'My Ex Was Crazy': {clip: 'punch', markers: {impact: 0.22}, prop: {file: 'evan_mask', mode: 'throw', anchor: 'hand', size: 0.34, count: 2}, vfx: {impact: '#d24bff'}},
+    'Brutal Honesty': {clip: 'cast', markers: {impact: 0.3}, prop: {file: 'evan_mask', mode: 'throw', anchor: 'hand', size: 0.38}, vfx: {impact: '#ff2e3e'}, camera: 'shake'},
+    "You're Overthinking It": {clip: 'cast', markers: {impact: 0.3}, prop: {file: 'evan_mask', mode: 'orbit', anchor: 'target', size: 0.3, count: 3}, vfx: {impact: '#d24bff'}},
+    ambient: [
+      {kind: 'headProp', file: 'evan_mask', size: 0.3, offset: [0.2, 0.02, 0.08], modelOnly: true},
+      {kind: 'lightning', color: '#8f3dff', bolts: 3, density: 0.75, modelOnly: true}
+    ]
+  },
+
   algorithm: {
     '99+ Likes': {clip: 'cast', markers: {impact: 0.28}, prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.3, count: 3, color: '#b06bff'}, vfx: {impact: '#b06bff'}},
     'Doomscroll': {clip: 'cast', markers: {impact: 0.32}, prop: {file: 'phone_projectile', mode: 'throw', anchor: 'hand', size: 0.3, count: 4, color: '#5ad1ff'}, vfx: {impact: '#5ad1ff'}, camera: 'shake'},

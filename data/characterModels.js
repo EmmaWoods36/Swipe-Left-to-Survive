@@ -78,7 +78,7 @@ export const CHARACTER_MODELS = {
   blake_disruptor: {name: "Blake Sterling", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/blake_disruptor/model.glb'},
   julian_softboi_savior: {name: "Julian Cross", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/julian_softboi_savior/model.glb'},
   love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/love_bomber/model.glb', clips: CAST_CLIPS, props: true},
-  normal_fake: {name: "Evan / Guy Who Seems Normal", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/normal_fake/model.glb'},
+  normal_fake: {name: "Evan / Guy Who Seems Normal", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/normal_fake/model.glb', clips: CAST_CLIPS},   // Dec 13: clean Evan; mask + purple lightning come from data/moveVisuals.js
   ivy_mercer: {name: "Ivy Mercer", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/ivy_mercer/model.glb', clips: CAST_CLIPS, props: true},
   simone_brooks: {name: "Simone Brooks", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/simone_brooks/model.glb', clips: CAST_CLIPS, props: true},
   camila_reyes: {name: "Camila Reyes", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/camila_reyes/model.glb', clips: CAST_CLIPS, props: true},

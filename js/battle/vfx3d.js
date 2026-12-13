@@ -111,6 +111,19 @@ const GLOW = {
     neon(g, col, 3, () => { g.beginPath(); for(let a = 0; a < 24; a++){ const t = a / 24 * Math.PI * 2; g.moveTo(128 + Math.cos(t) * 104, 128 + Math.sin(t) * 104); g.lineTo(128 + Math.cos(t) * (a % 3 ? 112 : 122), 128 + Math.sin(t) * (a % 3 ? 112 : 122)); } });
     g.fillStyle = col; g.font = 'bold 22px monospace'; g.textAlign = 'center'; g.globalAlpha = 0.8; g.fillText('01101', 128, 120); g.fillText('♥ 99+', 128, 146);
   })},
+  // Evan's "Good Guy Mask": a smooth white smiling face mask with a faint magenta edge glow (his 2D art)
+  evan_mask: {aspect: 0.78, add: false, tex: col => canvasTex('evanmask' + col, 200, 256, (g, w, h) => {
+    glow(g, 100, 128, 118, col, 0.5);
+    g.save(); g.shadowColor = col; g.shadowBlur = 16;
+    const gr = g.createRadialGradient(84, 96, 10, 100, 128, 120); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.7, '#ece8ee'); gr.addColorStop(1, '#bdb6c4');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(100, 124, 70, 96, 0, 0, Math.PI * 2); g.fill(); g.restore();
+    g.strokeStyle = 'rgba(120,110,130,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(100, 112); g.quadraticCurveTo(104, 140, 96, 150); g.stroke();
+    g.fillStyle = '#1b1320';
+    const eye = x => { g.beginPath(); g.moveTo(x - 22, 104); g.quadraticCurveTo(x, 84, x + 22, 104); g.quadraticCurveTo(x, 96, x - 22, 104); g.fill(); };
+    eye(70); eye(130);
+    g.beginPath(); g.moveTo(58, 162); g.quadraticCurveTo(100, 204, 142, 162); g.quadraticCurveTo(100, 186, 58, 162); g.fill();
+    g.strokeStyle = col; g.globalAlpha = 0.55; g.lineWidth = 1.6; g.beginPath(); g.moveTo(132, 40); g.lineTo(122, 70); g.lineTo(130, 84); g.stroke(); g.globalAlpha = 1;
+  })},
   boundary_flag: {aspect: 0.62, add: true, tex: col => canvasTex('flag' + col, 160, 256, (g, w, h) => {
     glow(g, 60, 128, 110, col, 0.45);
     neon(g, '#ffd27a', 5, () => { g.beginPath(); g.moveTo(40, 26); g.lineTo(40, 240); });
@@ -138,7 +151,7 @@ function makeGlowProp(file, size, color){
   prop.userData.dims = new THREE.Vector3(w, h, 0.01);
   return Promise.resolve(prop);
 }
-const DEFAULT_COLOR = {phone_projectile: '#59c8ff', receipts_projectile: '#9fe7ff', love_bomb: '#ff4f8b', pattern_chain: '#ff2a4a', algorithm_halo: '#b06bff', boundary_flag: '#ff7cc7', boundary_barrier: '#ff9ad5'};
+const DEFAULT_COLOR = {phone_projectile: '#59c8ff', receipts_projectile: '#9fe7ff', love_bomb: '#ff4f8b', pattern_chain: '#ff2a4a', algorithm_halo: '#b06bff', evan_mask: '#d24bff', boundary_flag: '#ff7cc7', boundary_barrier: '#ff9ad5'};
 const propFor = (file, size, color) => MESH_PROPS ? makeProp(file, size, color) : makeGlowProp(file, size, color);
 
 // motion trail: a few fading copies of a glow prop that follow where it just was
@@ -313,6 +326,9 @@ function sweepArc(ctx, atk, dir, color, impact){
 
 // Persistent, body-independent accessories (Algorithm halo, Pattern chain ring) for 3D fighters
 export function attachAmbient(ctx, f, spec){
+  if(Array.isArray(spec)) return spec.forEach(sp => attachAmbient(ctx, f, sp));
+  if(spec.kind === 'lightning') return attachLightning(ctx, f, spec);
+  if(spec.kind === 'headProp') return attachHeadProp(ctx, f, spec);
   const n = spec.ring || 1;
   for(let i = 0; i < n; i++){
     propFor(spec.file, spec.size, spec.color).then(prop => {
@@ -329,4 +345,76 @@ export function attachAmbient(ctx, f, spec){
       });
     }).catch(() => {});
   }
+}
+
+// Crackling lightning around a 3D fighter (Evan's purple aura): a few jagged bolts inside a column around the
+// body, redrawn every few frames and flickering. Each bolt is a glowing ribbon (wide soft purple + thin hot core),
+// additive light, separate from the body.
+function attachLightning(ctx, f, spec){
+  const maxBolts = spec.bolts || 3, segs = 9, nSeg = maxBolts * segs;
+  const glowTex = canvasTex('boltglow', 64, 8, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const pts = new Float32Array(nSeg * 6);   // segment endpoints
+  const layer = (width, color, opacity) => {
+    const pos = new Float32Array(nSeg * 4 * 3), uv = new Float32Array(nSeg * 4 * 2), idx = [];
+    for(let i = 0; i < nSeg; i++){ const o = i * 4; uv.set([0, 0, 1, 0, 0, 1, 1, 1], o * 2); idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({map: glowTex, color: new THREE.Color(color), transparent: true, opacity, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false});
+    const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 6; ctx.scene.add(mesh);
+    return {mesh, geo, mat, pos, width};
+  };
+  const layers = [layer(0.075, spec.color || '#8f3dff', 0.6), layer(0.018, '#ecd2ff', 0.9)];
+  let used = 0;
+  const rebuild = () => {
+    for(const L of layers){
+      L.pos.fill(0);
+      for(let i = 0; i < used; i++){
+        const o = i * 6, ax = pts[o], ay = pts[o + 1], az = pts[o + 2], bx = pts[o + 3], by = pts[o + 4], bz = pts[o + 5];
+        let px = -(by - ay), py = bx - ax; const len = Math.hypot(px, py) || 1; px *= L.width / 2 / len; py *= L.width / 2 / len;   // perpendicular in the screen plane
+        L.pos.set([ax - px, ay - py, az, ax + px, ay + py, az, bx - px, by - py, bz, bx + px, by + py, bz], i * 12);
+      }
+      L.geo.attributes.position.needsUpdate = true;
+    }
+  };
+  const bolt = (b, H, R, cx) => {
+    const a = Math.random() * Math.PI * 2, y0 = H * (0.15 + Math.random() * 0.75);
+    let x = cx + Math.cos(a) * R * 0.6, y = y0, z = 0.12 + Math.sin(a) * R * 0.4;
+    const dy = (Math.random() < 0.5 ? -1 : 1) * H * 0.05, out = 0.03;
+    for(let k = 0; k < segs; k++){
+      const nx = x + Math.cos(a) * out + (Math.random() - 0.5) * 0.11, ny = Math.max(0.02, Math.min(H * 1.02, y + dy + (Math.random() - 0.5) * 0.06)), nz = z + (Math.random() - 0.5) * 0.04;
+      pts.set([x, y, z, nx, ny, nz], (b * segs + k) * 6); x = nx; y = ny; z = nz;
+    }
+  };
+  let t = 0, next = 0;
+  ctx.addFx(dt => {
+    if(!f.model || f.modelOff || !ctx.alive()){ layers.forEach(L => { ctx.scene.remove(L.mesh); L.geo.dispose(); L.mat.dispose(); }); return false; }
+    t += dt;
+    if(t >= next){
+      next = t + 0.05 + Math.random() * 0.09;
+      const H = fighterHeight(ctx, f), cx = f.group.position.x, R = H * 0.2;
+      const n = 1 + Math.floor(Math.random() * maxBolts); used = n * segs;
+      for(let b = 0; b < n; b++) bolt(b, H, R, cx);
+      rebuild();
+      const on = Math.random() < (spec.density || 0.75) && !ctx.reduced;
+      layers.forEach((L, i) => { L.mesh.visible = on; L.mat.opacity = (i ? 0.95 : 0.55) * (0.6 + Math.random() * 0.4); });
+    }
+    return true;
+  });
+}
+// A prop that floats beside a 3D fighter's head (Evan's mask, held at the side of his face like his 2D art)
+function attachHeadProp(ctx, f, spec){
+  propFor(spec.file, spec.size || 0.3, spec.color).then(prop => {
+    if(!ctx.alive() || !f.model || f.modelOff) return kill(ctx.scene, prop);
+    ctx.scene.add(prop);
+    const head = new THREE.Vector3(); let t = Math.random() * 6;
+    const off = spec.offset || [0.18, 0.02, 0.06];
+    ctx.addFx(dt => {
+      if(!f.model || f.modelOff || !ctx.alive()){ kill(ctx.scene, prop); return false; }
+      t += dt;
+      f.model.headWorld(head);
+      const away = f.side === 'amy' ? -1 : 1;   // on the side of his head away from Amy
+      prop.position.set(head.x + away * off[0], head.y + off[1] + Math.sin(t * 1.6) * 0.025, head.z + off[2]);
+      prop.rotation.z = away * (0.28 + Math.sin(t * 1.1) * 0.06);
+      return true;
+    });
+  }).catch(() => {});
 }
