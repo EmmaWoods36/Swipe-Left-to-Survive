@@ -120,15 +120,19 @@ export function startBattle(id){
   startBattleRaw(id);
 }
 
+const SERIOUS_FIGHTS = new Set(['body_bag', 'normal_fake', 'dark_humor']);
+
 export function startBattleRaw(id, {bgKey=null}={}){
   resetBigMoveMemory();
   markFought(id);   // Versus mode: anyone you've fought becomes playable
   const enemy = RED_FLAGS[id];
   if(!enemy) return;
-  // Play boss music for algorithm/pattern, regular battle music otherwise
+  // Boss themes for the Algorithm and the Pattern. The serious battle track only for the genuinely
+  // unsettling ones (True Crime Date, Evan, Derrick); every other fight gets fun music — the game doesn't
+  // take itself seriously.
   if(id === 'algorithm') AudioManager.playSceneMusic('algorithm_boss');
   else if(id === 'pattern') AudioManager.playSceneMusic('pattern_boss');
-  else AudioManager.playSceneMusic('battle');
+  else AudioManager.playSceneMusic(SERIOUS_FIGHTS.has(enemy.base || id) ? 'battle_serious' : 'battle_fun');
   const hpSync = syncAmyHp() || {};
   state.delusion = 0;   // delusion is pressure inside one fight; it used to carry over and cause instant losses
   const enemyBars = enemyBarCount(enemy);

@@ -22,7 +22,9 @@ const AudioManager = {
     restaurant: 'assets/audio/music/restaurant.ogg',
     bar: 'assets/audio/music/bar.ogg',
     cutscene: 'assets/audio/music/cutscene.ogg',
-    battle: 'assets/audio/music/battle.ogg',
+    battle: 'assets/audio/music/battle.ogg',          // the serious one: True Crime Date, Evan, Derrick only
+    // fun music for every other red flag fight ("Just Saying Tho", Amber's pick, from The Long Goodbye's music)
+    battle_fun: 'assets/audio/music/battle_fun.ogg',
     victory: 'assets/audio/music/victory.ogg',
     defeat: 'assets/audio/music/defeat.ogg',
     algorithm: 'assets/audio/music/algorithm_boss.ogg',
@@ -62,6 +64,8 @@ const AudioManager = {
     cutscene: 'cutscene',
     title: 'title',
     battle: 'battle',
+    battle_serious: 'battle',
+    battle_fun: 'battle_fun',
     victory: 'victory',
     defeat: 'defeat',
     algorithm_boss: 'algorithm',
@@ -252,18 +256,22 @@ const AudioManager = {
       return;
     }
 
+    // Only one fade at a time: a new one cancels the old one (and its callback). Two fades running at once
+    // used to fight over the volume, and a quick A -> B -> C change could finish with B's file playing.
+    if (this._fadeTimer) clearInterval(this._fadeTimer);
     const startVolume = this._musicAudio.volume;
     const steps = 30;
     const stepTime = (duration * 1000) / steps;
     let step = 0;
 
-    const interval = setInterval(() => {
+    const interval = this._fadeTimer = setInterval(() => {
       step++;
       const progress = step / steps;
-      this._musicAudio.volume = startVolume + (targetVolume - startVolume) * progress;
+      this._musicAudio.volume = Math.max(0, Math.min(1, startVolume + (targetVolume - startVolume) * progress));
 
       if (step >= steps) {
         clearInterval(interval);
+        if (this._fadeTimer === interval) this._fadeTimer = null;
         this._musicAudio.volume = targetVolume;
         if (callback) callback();
       }
