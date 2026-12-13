@@ -19,7 +19,7 @@ export const DUO_POSES = [
 
 // where they stand (x, in studio units) and how they turn (yaw); a = Amy (left), c = companion (right)
 const LAYOUT = {
-  hands:     {a: -0.27, c: 0.27, ay: 0.22, cy: -0.22, base: 'idle'},
+  hands:     {a: -0.31, c: 0.31, ay: 0.14, cy: -0.14, base: 'idle'},
   hug:       {a: -0.17, c: 0.17, ay: 1.3,  cy: -1.3,  base: 'idle'},
   five:      {a: -0.4,  c: 0.4,  ay: 0.45, cy: -0.45, base: 'idle'},
   lean:      {a: -0.2,  c: 0.21, ay: 0.25, cy: -0.15, base: 'idle'},
@@ -147,6 +147,25 @@ function curlHand(B, side, palm, deg){
     }
   }
 }
+// The rigs have no forearm-twist bone, so a turned hand twists all at the wrist and the skin pinches like a
+// sweet wrapper. A real forearm does half the turning: move `k` of the hand's twist (about the forearm line)
+// into the forearm. The hand ends up exactly where it was.
+function spreadTwist(model, B, side, k = 0.5){
+  const fa = B[side + 'ForeArm'], hd = B[side + 'Hand'];
+  const r = restLocals(model)[side + 'Hand']; if(!fa || !hd || !r) return;
+  const rInv = r.clone().invert();
+  const D = rInv.clone().multiply(hd.quaternion);                  // the hand's turn from its rest pose
+  const lineF = hd.position.clone().normalize();                    // forearm-to-wrist line, forearm's frame
+  const lineH = lineF.clone().applyQuaternion(rInv);                // the same line, hand's rest frame
+  let ang = 2 * Math.atan2(V().set(D.x, D.y, D.z).dot(lineH), D.w); // the twist part of that turn
+  if(ang > Math.PI) ang -= 2 * Math.PI; if(ang < -Math.PI) ang += 2 * Math.PI;
+  if(Math.abs(ang) < 0.05) return;
+  const q = Q().setFromAxisAngle(lineF, ang * k);
+  fa.quaternion.multiply(q);
+  hd.quaternion.premultiply(q.invert());
+  fa.updateMatrixWorld(true);
+}
+
 // Put the PALM (not the wrist) on `contact`: elbow toward `pole`, fingers along `fwd`, palm facing `palmN`,
 // fingers relaxed open then curled by `curl` degrees. Two passes: aim, measure where the palm landed, correct.
 function placePalm(model, B, side, contact, {fwd, palmN, pole, curl = 6, gap = 0.012}){
@@ -158,6 +177,7 @@ function placePalm(model, B, side, contact, {fwd, palmN, pole, curl = 6, gap = 0
     const off = palmOf(B, side).centre.sub(wp(B[side + 'Hand']));
     tgt = contact.clone().sub(n.clone().multiplyScalar(gap)).sub(off);
   }
+  spreadTwist(model, B, side, 0.5);
   openHand(model, B, side, 1);
   if(curl) curlHand(B, side, n, curl);
 }
@@ -249,26 +269,27 @@ export function applyDuo(key, a, c, t){
   const out = (x) => V().set(Math.sign(x) || 1, 0, 0);
 
   if(key === 'hands'){
-    // Side by side, inner arms hanging a little toward each other; palms together, fingers down and curled
-    // round each other's hand. Amy's hand is the nearer one (in front), the way photos read.
-    // leaning in to each other a little, heads tipped together
-    leanToward(A, V().set(cx - ax, 0, 0), 3); leanToward(C, V().set(ax - cx, 0, 0), 3);
-    // The clasp hangs where BOTH can reach with a soft elbow: the higher of the two lowest points.
+    // How a hand hold reads in a photo (Amber, Dec 12: "still awkward"): a little gap between them, arms hanging
+    // relaxed, the joined hands low and just in front of their legs. Amy's hand is the front one: the camera sees
+    // its back, her fingers wrapped round her partner's hand, and her partner's fingertips curled round the
+    // edge of hers.
+    leanToward(A, V().set(cx - ax, 0, 0), 2); leanToward(C, V().set(ax - cx, 0, 0), 2);
     const sa = wp(A[aN + 'Arm']), sc = wp(C[cN + 'Arm']);
     const mid = (sa.x + sc.x) / 2;
-    const lowest = (B, side, sh) => {
+    const lowest = (B, side, sh) => {   // where a relaxed, almost straight arm can bring the palm
       const arm = wp(B[side + 'Arm']).distanceTo(wp(B[side + 'ForeArm'])) + wp(B[side + 'ForeArm']).distanceTo(wp(B[side + 'Hand']));
-      const r = arm * 0.95 + palmOf(B, side).len * 0.3, dx = Math.abs(mid - sh.x);
-      return sh.y - Math.sqrt(Math.max(0.01, r * r - dx * dx));
+      const r = arm * 0.97 + palmOf(B, side).len * 0.3, dx = Math.abs(mid - sh.x), dz = 0.09;
+      return sh.y - Math.sqrt(Math.max(0.01, r * r - dx * dx - dz * dz));
     };
-    const contact = V().set(mid, Math.max(lowest(A, aN, sa), lowest(C, cN, sc)), Math.max(sa.z, sc.z) + 0.05);
+    const contact = V().set(mid, Math.max(lowest(A, aN, sa), lowest(C, cN, sc)), Math.max(sa.z, sc.z) + 0.09);
     const toC = V().set(Math.sign(cx - ax) || 1, 0, 0);
-    // palms pressed together (each hand half a hand's thickness from the middle), thumbs to the front, fingers
-    // pointing down and a little forward, curled round the back of the other's hand
-    const fingers = down.clone().add(fwd.clone().multiplyScalar(0.35));
-    placePalm(a, A, aN, contact, {fwd: fingers, palmN: toC, pole: back.clone().add(toC.clone().negate()).add(down), curl: 20, gap: 0.011});
-    placePalm(c, C, cN, contact, {fwd: fingers, palmN: toC.clone().negate(), pole: back.clone().add(toC).add(down), curl: 20, gap: 0.011});
-    tiltHead(A, frameOf(a).face, toC, 0.12); tiltHead(C, frameOf(c).face, toC.clone().negate(), 0.08);
+    // the two palms face each other across a plane turned ~55° toward the camera: Amy's faces her partner and
+    // backward (so its back is to the camera), her partner's faces Amy and forward
+    const n = toC.clone().multiplyScalar(0.57).add(back.clone().multiplyScalar(0.82)).normalize();
+    const fingersDown = down.clone().add(fwd.clone().multiplyScalar(0.15));
+    placePalm(a, A, aN, contact, {fwd: fingersDown, palmN: n, pole: back.clone().add(toC.clone().negate().multiplyScalar(0.6)), curl: 30, gap: 0.012});
+    placePalm(c, C, cN, contact, {fwd: fingersDown, palmN: n.clone().negate(), pole: back.clone().add(toC.clone().multiplyScalar(0.6)), curl: 26, gap: 0.012});
+    tiltHead(A, frameOf(a).face, toC, 0.1); tiltHead(C, frameOf(c).face, toC.clone().negate(), 0.06);
   }
   else if(key === 'five'){
     // Palms meet flat and upright about head height, between them; elbows bent and pointing down-and-out.
