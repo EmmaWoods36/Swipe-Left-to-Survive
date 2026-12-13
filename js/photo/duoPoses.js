@@ -20,7 +20,7 @@ export const DUO_POSES = [
 // where they stand (x, in studio units) and how they turn (yaw); a = Amy (left), c = companion (right)
 const LAYOUT = {
   hands:     {a: -0.3,  c: 0.3,  ay: 0.3,  cy: -0.3,  base: 'idle'},
-  hug:       {a: -0.19, c: 0.19, ay: 1.15, cy: -1.15, base: 'idle'},
+  hug:       {a: -0.17, c: 0.17, ay: 1.3,  cy: -1.3,  base: 'idle'},
   five:      {a: -0.33, c: 0.33, ay: 0.55, cy: -0.55, base: 'idle'},
   lean:      {a: -0.2,  c: 0.21, ay: 0.25, cy: -0.15, base: 'idle'},
   waist:     {a: -0.2,  c: 0.2,  ay: 0.2,  cy: -0.2,  base: 'idle'},
@@ -77,6 +77,51 @@ function armTo(B, side, target, pole){
   aimBone(up, b, elbow.clone().sub(a));
   const wrist = a.clone().add(tn.multiplyScalar(d));
   aimBone(lo, wp(hd), wrist.sub(wp(lo)));
+}
+
+// Lay a hand flat on a surface: fingers along `fwd`, palm facing `palm` (both world directions). Works from the
+// hand's own knuckles, so it doesn't care how the rig's bone axes were set up. (Mixamo anatomy: with the fingers
+// F and the pinky-to-index line X, the left palm faces F×X and the right palm faces X×F.)
+function handFlat(B, side, fwd, palm){
+  const hd = B[side + 'Hand'], mid = B[side + 'HandMiddle1'], ix = B[side + 'HandIndex1'], pk = B[side + 'HandPinky1'];
+  if(!hd || !mid || !ix || !pk) return;
+  const h = wp(hd), f0 = wp(mid).sub(h).normalize(), x0 = wp(ix).sub(wp(pk));
+  x0.sub(f0.clone().multiplyScalar(x0.dot(f0))).normalize();
+  const n = palm.clone().normalize();
+  const f1 = fwd.clone().sub(n.clone().multiplyScalar(fwd.dot(n))).normalize();
+  if(f0.lengthSq() < 1e-6 || x0.lengthSq() < 1e-6 || f1.lengthSq() < 1e-6) return;
+  const s = side === 'Left' ? 1 : -1;
+  const x1 = V().crossVectors(n, f1).multiplyScalar(s);
+  const m0 = new THREE.Matrix4().makeBasis(f0, x0, V().crossVectors(f0, x0));
+  const m1 = new THREE.Matrix4().makeBasis(f1, x1, V().crossVectors(f1, x1));
+  const q = Q().setFromRotationMatrix(m1).multiply(Q().setFromRotationMatrix(m0).invert());
+  const world = hd.getWorldQuaternion(Q()), parent = hd.parent.getWorldQuaternion(Q());
+  hd.quaternion.copy(parent.invert().multiply(q.multiply(world)));
+  hd.updateMatrixWorld(true);
+}
+
+// Open a hand (fingers eased back toward the rig's rest pose, which is flat), keeping a soft curl. Rest rotations
+// come from the skin's bind matrices, so it works on every rig whatever its idle grip.
+function restLocals(model){
+  if(model._duoRest) return model._duoRest;
+  const rest = {};
+  model.root.traverse(o => {
+    if(!o.isSkinnedMesh || !o.skeleton) return;
+    const sk = o.skeleton, world = new Map();
+    sk.bones.forEach((b, i) => world.set(b, sk.boneInverses[i].clone().invert()));
+    sk.bones.forEach(b => {
+      const k = b.name.replace(/^mixamorig:?/, '');
+      if(rest[k] || !world.has(b.parent)) return;
+      const local = world.get(b.parent).clone().invert().multiply(world.get(b));
+      const q = Q(); local.decompose(V(), q, V()); rest[k] = q;
+    });
+  });
+  return (model._duoRest = rest);
+}
+function openHand(model, B, side, amount = 0.8){
+  const rest = restLocals(model), re = new RegExp('^' + side + 'Hand(Thumb|Index|Middle|Ring|Pinky)\\d$');
+  for(const k in B) if(re.test(k) && rest[k]) B[k].quaternion.slerp(rest[k], amount);
+  B[side + 'Hand'] && B[side + 'Hand'].updateMatrixWorld(true);
 }
 
 // which hand is on the other person's side
@@ -138,18 +183,30 @@ export function applyDuo(key, a, c, t){
     armTo(C, cN, mid.clone().add(V().set(0.02, 0, 0)), down.clone().add(out(cx - ax)));
   }
   else if(key === 'hug'){
-    for(const [S, O, sx, ox] of [[A, C, ax, cx], [C, A, cx, ax]]){
-      const toward = V().set(ox - sx, 0, 0).normalize();
-      const chest = wp(O.Spine1 || O.Spine);
+    // A real embrace: the taller one's arms go over (round the shoulder blades), the other's go under (round the
+    // waist). Hands meet in the middle of the other person's back, where their body hides them from the camera.
+    const aTall = wp(A.Head).y >= wp(C.Head).y;
+    for(const [S, O, m, om, over] of [[A, C, a, c, aTall], [C, A, c, a, !aTall]]){
+      const yaw = m.yawGroup.rotation.y, oyaw = om.yawGroup.rotation.y;
+      const face = V().set(Math.sin(yaw), 0, Math.cos(yaw));            // where the hugger faces
+      const left = V().crossVectors(UP, face);                           // the hugger's own left
+      const oBack = V().set(-Math.sin(oyaw), 0, -Math.cos(oyaw));        // the other person's back
+      const oSide = V().set(Math.cos(oyaw), 0, -Math.sin(oyaw));
+      const anchor = over ? wp(O.Spine2 || O.Spine1 || O.Spine) : wp(O.Spine || O.Hips);
+      const middle = anchor.add(oBack.clone().multiplyScalar(0.075)).add(V().set(0, over ? 0.02 : 0.03, 0));
       for(const side of ['Left', 'Right']){
-        // each hand round to the other person's back, one higher (shoulder blade), one lower (waist)
-        const hi = side === 'Left';
-        const lat = V().crossVectors(UP, toward).multiplyScalar(side === 'Left' ? 1 : -1);   // the hugger's own left/right
-        // hands rest ON the back: not so far round that they poke out past a slim waist
-        const tgt = chest.clone().add(toward.clone().multiplyScalar(0.035)).add(lat.multiplyScalar(0.085)).add(V().set(0, hi ? 0.07 : -0.09, 0));
-        armTo(S, side, tgt, lat.clone().add(down.clone().multiplyScalar(0.6)));
+        const sg = side === 'Left' ? 1 : -1;
+        // hands side by side on the back, not stacked through each other
+        const tgt = middle.clone().add(oSide.clone().multiplyScalar(0.045 * sg * Math.sign(left.dot(oSide)) || 0.045 * sg));
+        armTo(S, side, tgt, left.clone().multiplyScalar(sg).add(down.clone().multiplyScalar(over ? 0.25 : 0.7)));
+        // palm flat on their back, fingers carrying on round it (not sticking out past them)
+        const el = wp(S[side + 'ForeArm']), hand = wp(S[side + 'Hand']);
+        handFlat(S, side, hand.sub(el), oBack.clone().negate());
+        openHand(m, S, side, 0.75);
       }
-      turnBone(S.Head, UP, Math.sign(ox - sx) * -0.35);   // cheek to the side, not face-first
+      // cheek beside the other's, face turned toward the camera
+      turnBone(S.Neck, UP, -yaw * 0.25);
+      turnBone(S.Head, UP, -yaw * 0.3);
     }
   }
   else if(key === 'lean'){
@@ -165,10 +222,12 @@ export function applyDuo(key, a, c, t){
     turnBone(A.Head, z, -ang);
     armTo(A, aN, wp(C[cN + 'ForeArm']).add(V().set(-lean * 0.03, 0, 0.06)), back.clone().add(down));
     armTo(C, cN, wp(A.Hips).add(V().set(-lean * 0.13, 0.12, -0.06)), back.clone().add(out(cx - ax)));
+    openHand(a, A, aN, 0.6); openHand(c, C, cN, 0.75);
   }
   else if(key === 'waist'){
     armTo(A, aN, wp(C.Hips).add(V().set(Math.sign(cx - ax) * 0.13, 0.1, -0.07)), back.clone().add(down));
     armTo(C, cN, wp(A.Hips).add(V().set(Math.sign(ax - cx) * 0.13, 0.1, -0.07)), back.clone().add(down));
+    openHand(a, A, aN, 0.75); openHand(c, C, cN, 0.75);
   }
   else if(key === 'shoulders'){
     // the taller one's arm goes round the other's shoulders; the other's round their waist
@@ -177,6 +236,7 @@ export function applyDuo(key, a, c, t){
     const far = S[other(sN) + 'Shoulder'] || S[other(sN) + 'Arm'];
     armTo(T, tN, wp(far).add(V().set(0, 0.05, -0.03)), down.clone().add(back).add(out(tx - sx)));
     armTo(S, sN, wp(T.Hips).add(V().set(Math.sign(tx - sx) * 0.13, 0.1, -0.07)), back.clone().add(down));
+    openHand(aTall ? a : c, T, tN, 0.75); openHand(aTall ? c : a, S, sN, 0.75);
   }
   else if(key === 'jump'){
     for(const [S, sx, ph] of [[A, ax, 0], [C, cx, 0.5]]){
