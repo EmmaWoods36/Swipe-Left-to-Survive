@@ -39,6 +39,7 @@ CAST = {
     'malik':         ('Malik',     'relaxed', None),        # Dec 13: Amber's Tripo model (Malik.zip)
     'body_bag':      ('Reggie',    'relaxed', None),        # Dec 13: True Crime Date (ChatGPT review roster; face on hold)
     'normal_fake':   ('Evan',      'relaxed', None),        # Dec 13: clean Evan (no mask or lightning: both are game-side)
+    'two_am':        ('Jay',       'relaxed', None),        # Dec 13: Amber's Tripo model (Jay.zip), The 2 A.M. Summoner
     'simone_brooks': ('Simone',    'relaxed', 'clipboard'),
     'camila_reyes':  ('Camila',    'hip',     'phone_rose'),
     'ivy_mercer':    ('Ivy',       'relaxed', 'notebook'),
@@ -90,7 +91,7 @@ print('unweighted vertices fixed:', fixed)
 # arm drags a strip of fabric up with it (Ivy's train did that). A vertex more than ~7 cm from the arm loses
 # its arm weights; what's left is renormalized (or goes to the nearest bone that isn't the arm). Characters in
 # LONG_SLEEVES (drapes that hang well off the arm) only lose it where the vertex is nearer the rest of the body.
-LONG_SLEEVES = {'goddess_amy', 'camila_reyes'}
+LONG_SLEEVES = {'goddess_amy', 'camila_reyes', 'two_am'}   # two_am: Jay's baggy hoodie sleeves sit well off the arm
 def _strip_far_arm_weights():
     import mathutils.geometry as G
     bones = arm_obj.data.bones; mw = arm_obj.matrix_world; mi = mesh.matrix_world.inverted()

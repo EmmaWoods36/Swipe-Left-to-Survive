@@ -61,7 +61,7 @@ export const CHARACTER_MODELS = {
   james: {name: "James", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/james/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   andrew: {name: "Andrew", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/andrew/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   christy: {name: "Christy", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/christy/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
-  two_am: {name: "Jay / The 2 A.M. Summoner", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/two_am/model.glb'},
+  two_am: {name: "Jay / The 2 A.M. Summoner", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/two_am/model.glb', clips: CAST_CLIPS},   // Dec 13: Amber's Tripo model (Jay.zip), tools/build_cast_model.py
   preference: {name: "Connor / The Preference Paladin", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/preference/model.glb'},
   house_date: {name: "Terrence / House Date Economist", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/house_date/model.glb'},
   demon: {name: "Dante / Fighting Demons Guy", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/demon/model.glb'},
