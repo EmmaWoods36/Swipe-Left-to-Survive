@@ -22,7 +22,6 @@ import {BESTIE_ENDINGS, playBestieEnding} from '../scenes/bestieEndings.js';
 import {playStoryEnding} from '../scenes/storyEnding.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from './ghosting.js';
-import {prewarm3d, portraitWithin} from './portrait3d.js';
 import {eyeStrip} from '../../data/eyeStrips.js';
 import {applyPrep} from '../prep.js';
 import {getLocationBg, getDaypartFromClock} from '../../data/locations.js';
@@ -142,23 +141,19 @@ export function startBattleRaw(id, {bgKey=null}={}){
   const prepLines = applyPrep(battle);   // what Amy's afternoon set up (friends, quiet time)
   if(hpSync.secondWind) prepLines.unshift(tx(`Second wind: Amy pulled herself up to ${state.amyHp}/${state.amyMaxHp} HP (fights never start below 40%).`,`セカンドウインド：エイミーはHP ${state.amyHp}/${state.amyMaxHp}まで持ち直した（戦闘開始時は最低40%）。`));
   else if(state.amyHp < state.amyMaxHp * .5) prepLines.unshift(tx(`⚠ Amy starts this fight at ${state.amyHp}/${state.amyMaxHp} HP. (Food heals; sleep restores half.)`,`⚠ エイミーはHP ${state.amyHp}/${state.amyMaxHp}でこの戦闘に入る。（食事で回復、睡眠で半分回復）`));
-  // 3D everywhere (Dec 13): the VS strips are the 3D models when they exist (2D strips only as the fallback);
-  // the big-move portraits render in the background meanwhile
-  const vsColor = (enemy.id==='algorithm'||enemy.id==='pattern') ? '#a14dff' : '#ff3f6c';
-  prewarm3d([['amy', 'full'], [enemy.id, 'full'], ...(enemy.id === 'pattern' ? [['goddess', 'full'], ['goddess', 'strip']] : [])], {outfit: state.outfit});
-  Promise.all([portraitWithin('amy', 'strip', {outfit: state.outfit, color: '#ff7cc7'}), portraitWithin(enemy.id, 'strip', {color: vsColor})]).then(([amyStrip3d, enemyStrip3d]) => { if(state.battle === battle) playVsIntro({
+  playVsIntro({
     playerName:tx('Amy','エイミー'), enemyName:state.lang==='ja'?enemy.jaName:enemy.name,
     enemySub:state.lang==='ja'?enemy.jaClassName:enemy.className,
     playerImg:Asset.portraits.amy, playerArt: renderedArt('amy', 'cutin') || undefined,
     enemyImg:enemyPortrait(enemy),
     enemyArt:`assets/sprites/clean/talk/${enemy.id}.png`,
     enemyFlip: false,  // VS is top/bottom now: talk art already faces left, toward Amy's side
-    playerStrip: amyStrip3d || eyeStrip('amy', 'vs'), enemyStrip: enemyStrip3d || eyeStrip(enemy.id, 'vs'),
-    enemyColor: vsColor
+    playerStrip: eyeStrip('amy', 'vs'), enemyStrip: eyeStrip(enemy.id, 'vs'),
+    enemyColor: (enemy.id==='algorithm'||enemy.id==='pattern') ? '#a14dff' : '#ff3f6c'
   }, ()=>{
     renderBattle();
     if(prepLines.length) setTimeout(()=>{ if(state.battle === battle){ setBattleLog(prepLines.join('  ·  ')); if(battle.delusionMult || battle.shield || battle.softenNextHit || battle.boostNext) popFx(tx('PREPARED','準備OK')); } }, 700);
-  }); });
+  });
 }
 
 export function startGreenFlagBattle(id){

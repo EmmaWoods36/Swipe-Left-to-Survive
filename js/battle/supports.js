@@ -2,7 +2,6 @@ import {state,clamp} from '../state.js';
 import {supportPoses} from '../../data/supportPoses.js';
 import {SCENE_SPRITES} from '../../data/sceneSprites.js';
 import {eyeStrip} from '../../data/eyeStrips.js';
-import {hasModel3d, portraitWithin} from './portrait3d.js';
 import {renderedArt} from '../../data/renderedSprites.js';
 import {tx} from '../localization.js';
 import {FRIENDS} from '../../data/characters.js';
@@ -29,19 +28,14 @@ const friendCutin = id => {
 // Story mode: the friend's cut-in flashes across the screen, they appear with the blue
 // swirlies, their move cut-in flashes, something funny/unhinged/relatable happens (a chaos
 // pop-up) and it hits the red flag. Then they're gone. Every summon, every friend.
-function summonSequence(id, friend, move, line, hit, opts={}){
-  // 3D everywhere (Dec 13): a friend with a 3D model flashes in as the model (2D strip only as the fallback)
-  if(hasModel3d(id)) return portraitWithin(id, 'strip', {color: opts.glitch ? '#b04dff' : '#4aa8ff'}, 1500).then(s3 => summonSequence2(id, friend, move, line, hit, opts, s3));
-  summonSequence2(id, friend, move, line, hit, opts, null);
-}
-function summonSequence2(id, friend, move, line, hit, {glitch=false, onFail=null}={}, strip3d=null){
+function summonSequence(id, friend, move, line, hit, {glitch=false, onFail=null}={}){
   const name = state.lang==='ja' ? friend.jaName : friend.name;
-  playSupportCutin({name, art: friendCutin(id), strip: strip3d || eyeStrip(id, 'vs'), title: glitch ? tx('Connecting… ⚠','接続中… ⚠') : tx('Support Summon','サポート召喚'), glitch}, ()=>{
+  playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id, 'vs'), title: glitch ? tx('Connecting… ⚠','接続中… ⚠') : tx('Support Summon','サポート召喚'), glitch}, ()=>{
     const poses = supportPoses(id);   // Amber's support-summon poses; else the battle sprite
     stage3d.summon(poses ? poses[0] : friendArt(id), glitch ? '#b04dff' : '#4aa8ff', onFail ? 2.2 : 6.2, {glitch, id, strikeUrl: poses && poses[1]});
     if(onFail) return setTimeout(onFail, 1500);
     setTimeout(()=>{
-      playSupportCutin({name, art: friendCutin(id), strip: strip3d || eyeStrip(id, 'special'), title: move, line, glitch}, ()=>{
+      playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id, 'special'), title: move, line, glitch}, ()=>{
         stage3d.summonStrike();
         setTimeout(hit, 260);
       });

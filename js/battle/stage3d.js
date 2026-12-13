@@ -287,20 +287,25 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     // Amy: regular Amy in her everyday outfit, or the dress-up base when she wears other 3D closet pieces
     if(f.side === 'amy') entry = dressedEntry(entry, amyOutfit);
     f.modelEntry = entry;
+    // Amber (Dec 13): a character with a 3D model never shows as 2D on the battlefield, not even while the
+    // model loads (the Pattern stood there as a flat figure, then turned 3D). It loads during the VS screen;
+    // the 2D card only comes back if the model fails.
+    f.card.visible = f.rim.visible = false; f.awaitingModel = true;
     const bodyCm = heightCm(id) || entry.proposedHeightCm || null;
     createModelFighter(entry, {heightUnits: f.heightM * UNITS, bodyUnits: bodyCm ? bodyCm / 100 * UNITS : null, side: f.side}).then(m => {
       if(!S || S.token !== stageToken){ m.dispose(); return; }
       f.group.add(m.group); m.setPalette(palette);
-      f.model = m; f.card.visible = false; f.rim.visible = false;
+      f.model = m; f.card.visible = false; f.rim.visible = false; f.awaitingModel = false;
       addModelLights();
       const amb = ambientFor(id); if(amb) attachAmbient(fxCtx, f, amb);   // halos / chain rings stay separate from the body
       // 3D Amy wears the closet pieces that have 3D versions (the rest: her base outfit; her afro if her hair isn't built yet)
       if(entry.parts && f.side === 'amy') for(const {slot, part} of partsForOutfit(amyOutfit, {hairBaked: !!entry.hairBaked}))
         loadGLB(part.glb).then(g => { if(f.model === m) m.equipPart(slot, g, part); }).catch(err => console.warn('closet part failed', part.glb, err));
-    }).catch(err => console.warn('3D model failed, keeping 2D art for', id, err));
+    }).catch(err => { console.warn('3D model failed, keeping 2D art for', id, err); f.awaitingModel = false; if(S && S.token === stageToken){ f.card.visible = f.rim.visible = true; } });
   }
   // The ghosting move (a red flag leaves Amy on read): Amber's 3D ghost floats where they stood
   const GHOST_GLB = 'assets/3d/vfx/ghost.glb';
+  loadGLB(GHOST_GLB).catch(() => {});   // ready before anyone ghosts (no 2D ghost first)
   function showGhost3d(f){
     loadGLB(GHOST_GLB).then(g => {
       if(!f.ghosted || f.ghost3d || !S) return;
@@ -310,7 +315,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       o.userData.baseY = 0.98 * UNITS;   // Amber tuned it by eye: 0.95 a touch low, 1.05 a touch high
       f.group.add(o); f.ghost3d = o; f.card.visible = f.rim.visible = false;
       addModelLights();
-    }).catch(err => console.warn('3D ghost failed, keeping the 2D one', err));
+    }).catch(err => { console.warn('3D ghost failed, keeping the 2D one', err); if(f.ghosted && S){ f.card.visible = f.rim.visible = true; } });
   }
   // lit 3D surfaces need a character light rig (the 2D cards are unlit and don't use it)
   let modelLights = null;
@@ -408,14 +413,14 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         if(f.model && ghosted !== !!f.ghosted){   // a 3D fighter hides while their ghost stands in
           f.ghosted = ghosted;
           if(!f.modelOff){
-            f.model.setVisible(!ghosted); f.card.visible = f.rim.visible = ghosted;
-            // Amber's 3D ghost stands in for a 3D fighter (the 2D ghost art only until it has loaded)
+            f.model.setVisible(!ghosted); f.card.visible = f.rim.visible = false;
+            // Amber's 3D ghost stands in for a 3D fighter (preloaded with the stage; the 2D ghost only if it fails)
             if(ghosted) showGhost3d(f); else if(f.ghost3d){ f.group.remove(f.ghost3d); f.ghost3d = null; }
           }
         }
         if(f.model && !ghosted){
           const act = actionFromArt(src);
-          if(act === 'goddess' && !f.goddessModel){ f.model.setVisible(false); f.card.visible = f.rim.visible = true; f.modelOff = true; }   // no Goddess model yet: her 2D art takes over
+          if(act === 'goddess' && !f.goddessModel && !modelFor('goddess_amy')){ f.model.setVisible(false); f.card.visible = f.rim.visible = true; f.modelOff = true; }   // no Goddess model at all: her 2D art takes over (with one, 3D Amy holds until the 3D Goddess swaps in)
           else if(act && act !== 'goddess') f.model.play(act);
         }
       }
