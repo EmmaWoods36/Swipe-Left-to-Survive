@@ -37,6 +37,7 @@ CAST = {
     'chloe':         ('Chloe',     'relaxed', 'phone_pink'),
     'love_bomber':   ('Adrian',    'relaxed', 'heart_bomb'),
     'malik':         ('Malik',     'relaxed', None),        # Dec 13: Amber's Tripo model (Malik.zip)
+    'body_bag':      ('Reggie',    'relaxed', None),        # Dec 13: True Crime Date (ChatGPT review roster; face on hold)
     'simone_brooks': ('Simone',    'relaxed', 'clipboard'),
     'camila_reyes':  ('Camila',    'hip',     'phone_rose'),
     'ivy_mercer':    ('Ivy',       'relaxed', 'notebook'),

@@ -69,7 +69,7 @@ export const CHARACTER_MODELS = {
   millionaire: {name: "Marquis / Low-Key Millionaire", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/millionaire/model.glb'},
   // Ethan Parker (Dec 12): the Coworker had no personal name in the game files; his 3D file is named after him.
   coworker: {name: "Ethan Parker / The Experimental Coworker", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/coworker/Ethan_Parker.glb', source: 'assets/3d/characters/coworker/source/Ethan_Parker.fbx'},
-  body_bag: {name: "Reggie / True Crime Date", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/body_bag/model.glb'},
+  body_bag: {name: "Reggie / True Crime Date", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/body_bag/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster Reggie.glb (coat repaired; eyelid/fringe still on ChatGPT's hold list)
   dark_humor: {name: "Derrick / Dark Humor Guy", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/dark_humor/model.glb'},
   old_young: {name: "Victor / Old Young-Girl Guy", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/old_young/model.glb'},
   lucien_reservation_mirage: {name: "Lucien Moreau", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/lucien_reservation_mirage/model.glb'},
