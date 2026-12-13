@@ -2448,8 +2448,8 @@ export const CLOSET_ITEMS = [
   {
     "id": "amy3d_top_school_cardigan_top",
     "category": "tops",
-    "name": "Cream Knit School Cardigan",
-    "ja": "クリームニットのスクールカーディガン",
+    "name": "Cream Knit Preppy Cardigan",
+    "ja": "クリームニットのプレッピーカーディガン",
     "price": 1100,
     "thumb": "assets/dressup/3d/top_school_cardigan_top.png",
     "overlay": null,
@@ -2604,8 +2604,8 @@ export const CLOSET_ITEMS = [
   {
     "id": "amy3d_bottom_school_pleated_skirt",
     "category": "bottoms",
-    "name": "Cream Pleated School Skirt",
-    "ja": "クリームのプリーツスクールスカート",
+    "name": "Cream Pleated Preppy Skirt",
+    "ja": "クリームのプレッピープリーツスカート",
     "price": 900,
     "thumb": "assets/dressup/3d/bottom_school_pleated_skirt.png",
     "overlay": null,
