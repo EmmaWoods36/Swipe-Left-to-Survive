@@ -226,3 +226,8 @@ triangle bitset (matched in the game by vertex/triangle count). `mask:` on each 
 `equipPart` fetches it and `_applyMasks` rebuilds the body index from the union of worn masks (the body mesh gets its
 own geometry copy first). Sources for every piece: run it on the uncompressed Blender GLB, not the built part.
 Checked in the Studio moe pose: brown pencil skirt, satin bow blouse and purple satin gown no longer show skin patches.
+
+## Dec 13: ChatGPT priority quality pass (lilac puffer, red sequin halter + mini, pink varsity jacket, cream & pink
+varsity set, pink cargo pants). Rebuilt (`--compress`, `--morphs` for the two with corrective shape keys) and
+re-masked. Moe_* shape keys (Moe_Drape, Moe_Clearance) are driven by models3d.js: eased to 1 while the clip named
+"Pose" plays, back to 0 otherwise (checked: 0 idle, 1 in the pose, 0 after). Seat_* stay 0 (no matching seat motion).

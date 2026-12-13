@@ -291,7 +291,11 @@ export class ModelFighter {
       const lift = pose.liftY || 0; this.root.position.y += lift;
       poseFix = {rot, lift};
     }
-    this.parts[slot] = {obj: part, hidden, poseFix, mask: null};
+    // corrective shape keys made for the Studio "Pose" (Moe) clip, e.g. Moe_Drape / Moe_Clearance: 0 normally,
+    // eased to 1 while that clip plays (see update). Seat_* targets stay at 0: the game has no matching seat motion.
+    const moe = [];
+    part.traverse(o => { const d = o.morphTargetDictionary; if(o.isMesh && d) for(const k in d) if(/^Moe_/.test(k)) moe.push([o, d[k]]); });
+    this.parts[slot] = {obj: part, hidden, poseFix, mask: null, moe, moeW: 0};
     // mask: the body triangles this piece covers (tools/body_mask.py). Hidden while it's worn, so her skin and
     // bandeau stay under her clothes instead of poking through when she moves.
     if(mask){
@@ -331,7 +335,12 @@ export class ModelFighter {
 
   update(dt){
     this.mixer.update(dt);
+    const inMoe = !!(this.current && this.current.getClip && this.current.getClip().name === 'Pose');
     for(const p of Object.values(this.parts)){
+      if(p.moe && p.moe.length){
+        const t = inMoe ? 1 : 0;
+        if(p.moeW !== t){ p.moeW = t > p.moeW ? Math.min(t, p.moeW + dt * 4) : Math.max(t, p.moeW - dt * 4); for(const [o, i] of p.moe) o.morphTargetInfluences[i] = p.moeW; }
+      }
       if(!p.poseFix) continue;
       for(const [b, q] of p.poseFix.rot) b.quaternion.multiply(q);
     }
