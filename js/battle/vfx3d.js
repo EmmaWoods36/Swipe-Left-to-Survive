@@ -210,7 +210,29 @@ function maskGeometry(){
   }
   g.computeVertexNormals(); _maskGeo = g; return g;
 }
+// Evan's mask: the sculpted porcelain prop from the Dec 13 handoff (Evan_Mask.glb, textures resized to 1024 WebP).
+// Each use gets its own materials so the giant version's glow pulse never touches the one at his head. If the file
+// can't load, the older procedural mask below stands in.
+const MASK_GLB = 'assets/3d/props/evan_mask.glb';
+let _maskGltf = null;
 export function makeMaskProp(size){
+  if(!_maskGltf) _maskGltf = loadGLB(MASK_GLB).catch(e => { _maskGltf = null; throw e; });
+  return _maskGltf.then(gltf => {
+    const src = gltf.scene, root = src.clone(true), mats = [];
+    root.traverse(o => { if(!o.isMesh) return;
+      o.material = o.material.clone(); const m = o.material;
+      m.transparent = true; m.fog = false; m.emissive = new THREE.Color(0x40102a); m.emissiveIntensity = 0;
+      o.frustumCulled = false; o.renderOrder = 5; mats.push(m); });
+    const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), dims = box.getSize(new THREE.Vector3());
+    root.position.sub(c);                          // centred, so it spins and scales about its middle
+    const k = size / dims.y, prop = new THREE.Group(), inner = new THREE.Group();
+    inner.add(root); inner.scale.setScalar(k); prop.add(inner);
+    prop.userData.mats = mats; prop.userData.dims = dims.multiplyScalar(k); prop.userData.sharedModel = true;
+    prop.userData.faceYaw = -0.2;                // the sculpt reads best turned a touch left of square-on (edge-on past ±0.6)
+    return prop;
+  }).catch(() => makeProceduralMask(size));
+}
+function makeProceduralMask(size){
   const {base, glowMap} = maskTextures();
   const mat = new THREE.MeshStandardMaterial({map: base, alphaTest: 0.5, transparent: true, side: THREE.DoubleSide, roughness: 0.32, metalness: 0.05,
     emissive: new THREE.Color(0xffffff), emissiveMap: glowMap, emissiveIntensity: 1, fog: false});
@@ -484,7 +506,8 @@ function attachHeadProp(ctx, f, spec){
       f.model.headWorld(head);
       const away = f.side === 'amy' ? -1 : 1;   // on the side of his head away from Amy
       prop.position.set(head.x + away * off[0], head.y + off[1] + Math.sin(t * 1.6) * 0.025, head.z + off[2]);
-      prop.rotation.set(0, away * (0.45 + Math.sin(t * 0.9) * 0.08), away * (0.22 + Math.sin(t * 1.1) * 0.05));
+      const yaw = prop.userData.faceYaw ?? away * 0.45;
+      prop.rotation.set(0, yaw + away * Math.sin(t * 0.9) * 0.08, away * (0.22 + Math.sin(t * 1.1) * 0.05));
       return true;
     });
   }).catch(() => {});
@@ -529,7 +552,7 @@ function giantMask(ctx, atk, def, dir, start, impact, recovery, opt){
       if(t < lungeAt){
         mask.scale.setScalar(Math.max(0.01, e) * pulse);
         mask.position.set(home.x + Math.sin(t * 1.7) * 0.05, home.y + e * 0.15 + Math.sin(t * 2.3) * 0.04, home.z);
-        mask.rotation.set(Math.sin(t * 1.3) * 0.05, -dir * 0.18, Math.sin(t * 1.1) * 0.04);
+        mask.rotation.set(Math.sin(t * 1.3) * 0.05, (mask.userData.faceYaw || 0) - dir * 0.18, Math.sin(t * 1.1) * 0.04);
       } else {
         const k = ease((t - lungeAt) / 0.22);
         mask.position.lerpVectors(new THREE.Vector3(home.x, home.y + 0.15, home.z), target, k);
