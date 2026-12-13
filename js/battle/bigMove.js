@@ -4,6 +4,7 @@
 // a manga-style eye close-up, and the move name slamming in.
 // Tap to skip. ~2.2 s (The Pattern is slower and heavier: ~2.8 s).
 import {state} from '../state.js';
+import {hasModel3d, portraitWithin} from './portrait3d.js';
 import {motionReduced} from '../settings.js';
 import {AudioManager} from '../audioManager.js';
 import {eyeStrip} from '../../data/eyeStrips.js';
@@ -121,13 +122,23 @@ function runParticles(canvas, theme){
 const seenThisBattle = new Set();
 export function resetBigMoveMemory(){ seenThisBattle.clear(); }
 
-export function playBigMove({who, side = 'enemy', moveName, characterName, subtitle = ''}, done){
+// 3D everywhere (Dec 13, Amber): a character with a 3D model shows the model in the cut-in (a rendered eye-level
+// strip and an action-pose figure, js/battle/portrait3d.js); painted art only for characters without one yet.
+export function playBigMove(args, done){
+  const who = args.who;
+  if(!hasModel3d(who)) return showBigMove(args, null, null, done);
+  const theme = BIG_MOVE_THEMES[who] || {};
+  const opts = {outfit: (who === 'amy') ? state.outfit : null, color: (theme.colors || ['#ff4060'])[0]};
+  Promise.all([portraitWithin(who, 'strip', opts, 1800), portraitWithin(who, 'full', opts, 1800)])
+    .then(([strip, full]) => showBigMove(args, strip, full, done));
+}
+function showBigMove({who, side = 'enemy', moveName, characterName, subtitle = ''}, strip3d, full3d, done){
   const key = `${side}|${who}|${moveName}`;
   const calm = motionReduced();
   const short = calm;
   seenThisBattle.add(key);
   const theme = BIG_MOVE_THEMES[who] || {colors: ['#ff4060', '#ffb0c0', '#1a0610'], motifs: ['🚩', '♥', '✕'], style: 'burst'};
-  const art = theme.art || TALK(who);
+  const art = full3d || theme.art || TALK(who);
   const face = theme.face ?? .17;
   const host = document.getElementById('fxLayer') || document.getElementById('stage');
   if(!host || !Element.prototype.animate){ done && done(); return; }
@@ -146,7 +157,7 @@ export function playBigMove({who, side = 'enemy', moveName, characterName, subti
   root.querySelector('.bm-name b').dataset.t = moveName;
   root.querySelector('.bm-art').src = art;
   // Amber's dedicated eye-strip close-up, when the character has one (Goddess Amy uses Amy's)
-  const stripUrl = eyeStrip(who === 'goddess' ? 'amy' : who, 'special');
+  const stripUrl = strip3d || eyeStrip(who === 'goddess' ? 'amy' : who, 'special');
   if(stripUrl){
     root.classList.add('has-strip');
     const box = document.createElement('div'); box.className = 'bm-stripbox';

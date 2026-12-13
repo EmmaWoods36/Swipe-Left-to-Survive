@@ -22,6 +22,7 @@ import {BESTIE_ENDINGS, playBestieEnding} from '../scenes/bestieEndings.js';
 import {playStoryEnding} from '../scenes/storyEnding.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from './ghosting.js';
+import {prewarm3d, portraitWithin} from './portrait3d.js';
 import {eyeStrip} from '../../data/eyeStrips.js';
 import {applyPrep} from '../prep.js';
 import {getLocationBg, getDaypartFromClock} from '../../data/locations.js';
@@ -141,19 +142,23 @@ export function startBattleRaw(id, {bgKey=null}={}){
   const prepLines = applyPrep(battle);   // what Amy's afternoon set up (friends, quiet time)
   if(hpSync.secondWind) prepLines.unshift(tx(`Second wind: Amy pulled herself up to ${state.amyHp}/${state.amyMaxHp} HP (fights never start below 40%).`,`セカンドウインド：エイミーはHP ${state.amyHp}/${state.amyMaxHp}まで持ち直した（戦闘開始時は最低40%）。`));
   else if(state.amyHp < state.amyMaxHp * .5) prepLines.unshift(tx(`⚠ Amy starts this fight at ${state.amyHp}/${state.amyMaxHp} HP. (Food heals; sleep restores half.)`,`⚠ エイミーはHP ${state.amyHp}/${state.amyMaxHp}でこの戦闘に入る。（食事で回復、睡眠で半分回復）`));
-  playVsIntro({
+  // 3D everywhere (Dec 13): the VS strips are the 3D models when they exist (2D strips only as the fallback);
+  // the big-move portraits render in the background meanwhile
+  const vsColor = (enemy.id==='algorithm'||enemy.id==='pattern') ? '#a14dff' : '#ff3f6c';
+  prewarm3d([['amy', 'full'], [enemy.id, 'full'], ...(enemy.id === 'pattern' ? [['goddess', 'full'], ['goddess', 'strip']] : [])], {outfit: state.outfit});
+  Promise.all([portraitWithin('amy', 'strip', {outfit: state.outfit, color: '#ff7cc7'}), portraitWithin(enemy.id, 'strip', {color: vsColor})]).then(([amyStrip3d, enemyStrip3d]) => { if(state.battle === battle) playVsIntro({
     playerName:tx('Amy','エイミー'), enemyName:state.lang==='ja'?enemy.jaName:enemy.name,
     enemySub:state.lang==='ja'?enemy.jaClassName:enemy.className,
     playerImg:Asset.portraits.amy, playerArt: renderedArt('amy', 'cutin') || undefined,
     enemyImg:enemyPortrait(enemy),
     enemyArt:`assets/sprites/clean/talk/${enemy.id}.png`,
     enemyFlip: false,  // VS is top/bottom now: talk art already faces left, toward Amy's side
-    playerStrip: eyeStrip('amy', 'vs'), enemyStrip: eyeStrip(enemy.id, 'vs'),
-    enemyColor: (enemy.id==='algorithm'||enemy.id==='pattern') ? '#a14dff' : '#ff3f6c'
+    playerStrip: amyStrip3d || eyeStrip('amy', 'vs'), enemyStrip: enemyStrip3d || eyeStrip(enemy.id, 'vs'),
+    enemyColor: vsColor
   }, ()=>{
     renderBattle();
     if(prepLines.length) setTimeout(()=>{ if(state.battle === battle){ setBattleLog(prepLines.join('  ·  ')); if(battle.delusionMult || battle.shield || battle.softenNextHit || battle.boostNext) popFx(tx('PREPARED','準備OK')); } }, 700);
-  });
+  }); });
 }
 
 export function startGreenFlagBattle(id){
@@ -443,6 +448,9 @@ function afterAmyAction(){
 // Enemy delusion values were tuned too high for the 100 cap: bosses could not be beaten.
 const DELUSION_RATE = 0.5;
 
+// Pronouns from the fighter's gender (Dec 13, Amber: Camila is a girl, but it said "he's back")
+function pron(e){ const g = e && e.gender; return g === 'female' ? {he:'she', He:'She', him:'her', his:'her', their:'her'} : g === 'boss' ? {he:'it', He:'It', him:'it', his:'its', their:'its'} : {he:'he', He:'He', him:'him', his:'his', their:'his'}; }
+const withPron = (text, e) => { const p = pron(e); return text.replace(/\{(he|He|him|his|their)\}/g, (_, k) => p[k]); };
 // ---------------- ghosting (red flags only in story mode) ----------------
 const enemyDisplayName = b => state.lang==='ja' ? (b.enemy.jaName||b.enemy.name) : b.enemy.name;
 const backToAmy = ()=>{ if(state.battle) (state.battle.goddess ? setGoddessActions() : setAmyActions()); };
@@ -462,7 +470,7 @@ function ghostTurn(b){
   if(b.ghost > 0){ setBattleLog(ghostLine('silence', enemyDisplayName(b), state.lang==='ja')); setActions([]); return setTimeout(backToAmy, 900); }
   const el = document.getElementById('enemyFighter');
   if(el && b.ghostRestore){ el.innerHTML = b.ghostRestore; b.ghostRestore = null; }
-  popFx(tx('He’s back.','戻ってきた。'));
+  popFx(tx(withPron('{He}’s back.', b.enemy),'戻ってきた。'));
   setBattleLog(ghostLine('back', enemyDisplayName(b), state.lang==='ja'));
   b.ghostReturn = true;                         // comes back swinging
   setTimeout(()=>{ if(state.battle === b) enemyTurn(); }, 1100);
@@ -524,12 +532,12 @@ const STORY_EVENTS = [
   {app:['Group Chat','グループトーク'], hl:['THE GROUP CHAT PULLED UP!','グルチャ参戦！'], tone:'good', icon:'💬', t:['The group chat is SCREAMING for Amy. Group Chat +20, Delusion −10.','グルチャがエイミーを全力応援。グルチャ+20、妄想−10。'], fx:()=>{ state.groupChat = clamp((state.groupChat||0)+20); state.delusion = Math.max(0,(state.delusion||0)-10); }},
   {app:['Unknown Number','不明な番号'], hl:['THE EX TEXTED!','元恋人から連絡！'], tone:'bad', icon:'📵', t:['“hey stranger” — Amy’s ex. Delusion +10.','「久しぶり」— エイミーの元恋人。妄想+10。'], fx:()=>{ state.delusion = clamp((state.delusion||0)+10); }},
   {app:['Uber Eats','Uber Eats'], hl:['FOOD’S HERE!','ごはん到着！'], tone:'good', icon:'🍜', t:['Amy’s comfort food arrived mid-fight. +15 HP.','戦闘中に癒しごはんが届いた。HP+15。'], fx:()=>{ state.amyHp = Math.min(state.amyMaxHp, state.amyHp+15); }},
-  {app:['Mom','ママ'], hl:['MOM’S CALLING!','ママから着信！'], tone:'wild', icon:'📞', t:['{E}’s mom is calling. He panics and drops his phone on his foot. −10 HP.','{E}の母から着信。慌ててスマホを足に落とす。HP−10。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-10); }},
-  {app:['The Waiter','店員'], hl:['THE CHECK!','お会計！'], tone:'bad', icon:'🧾', t:['The check lands in front of {E}. He suddenly has to “use the bathroom.” −12 HP.','伝票が{E}の前に。急に「トイレに行かなきゃ」。HP−12。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-12); }},
+  {app:['Mom','ママ'], hl:['MOM’S CALLING!','ママから着信！'], tone:'wild', icon:'📞', t:['{E}’s mom is calling. {He} panics and drops {his} phone on {his} foot. −10 HP.','{E}の母から着信。慌ててスマホを足に落とす。HP−10。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-10); }},
+  {app:['The Waiter','店員'], hl:['THE CHECK!','お会計！'], tone:'bad', icon:'🧾', t:['The check lands in front of {E}. {He} suddenly has to “use the bathroom.” −12 HP.','伝票が{E}の前に。急に「トイレに行かなきゃ」。HP−12。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-12); }},
   {app:['Messages','メッセージ'], hl:['LEFT ON READ!','既読スルー！'], tone:'wild', icon:'👀', t:['{E} left Amy on read. Honestly? Clarifying. Delusion −12.','{E}がエイミーを既読スルー。正直、目が覚めた。妄想−12。'], fx:()=>{ state.delusion = Math.max(0,(state.delusion||0)-12); }},
   {app:['Spotify','Spotify'], hl:['THE BREAKUP SONG!','失恋ソング！'], tone:'wild', icon:'🎵', t:['Shuffle plays Amy’s breakup song. Delusion +6, but now she’s mad: next hit +50%.','シャッフルで失恋ソング。妄想+6、でも怒りで次の一撃+50%。'], fx:b=>{ state.delusion = clamp((state.delusion||0)+6); b.boostNext = 1.5; }},
   {app:['Therapist','セラピスト'], hl:['THERAPY VOICE NOTE!','セラピーのボイスメモ！'], tone:'good', icon:'🛋️', t:['Voice note: “What would you tell a friend?” Delusion −20.','ボイスメモ：「友だちならなんて言う？」妄想−20。'], fx:()=>{ state.delusion = Math.max(0,(state.delusion||0)-20); }},
-  {app:['Instagram','Instagram'], hl:['EXPOSED!','バレた！'], tone:'wild', icon:'📸', t:['{E}’s OTHER situationship just posted him. Exposed: −15 HP.','{E}の“別の”曖昧な相手が彼を投稿。バレた：HP−15。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-15); }},
+  {app:['Instagram','Instagram'], hl:['EXPOSED!','バレた！'], tone:'wild', icon:'📸', t:['{E}’s OTHER situationship just posted {him}. Exposed: −15 HP.','{E}の“別の”曖昧な相手が{E}を投稿。バレた：HP−15。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-15); }},
   {app:['Landlord','大家'], hl:['RENT IS DUE!','家賃の期限！'], tone:'bad', icon:'🏠', t:['Rent is due. Everybody takes 6.','家賃の期限。全員6ダメージ。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-6); state.amyHp = Math.max(1, state.amyHp-6); }},
   {app:['Astrology App','星占いアプリ'], hl:['MERCURY RETROGRADE!','水星逆行！'], tone:'wild', icon:'🪐', t:['Mercury retrograde: {E} sent “u up?” to {their} boss. −10 HP.','水星逆行：{E}が上司に「起きてる？」と誤爆。HP−10。'], fx:b=>{ b.enemyHp = Math.max(0, b.enemyHp-10); }}
 ];
@@ -538,7 +546,7 @@ function storyLifeEvent(back){
   const e = STORY_EVENTS[Math.floor(Math.random()*STORY_EVENTS.length)];
   e.fx(b);
   const name = callName(b.enemy, state.lang);   // "Derrick" in the joke, not the all-caps battle title
-  const text = tx(...e.t).replace(/\{E\}/g, name).replace(/\{their\}/g, b.enemy.gender === 'female' ? 'her' : b.enemy.gender === 'boss' ? 'its' : 'his');
+  const text = withPron(tx(...e.t).replace(/\{E\}/g, name), b.enemy);
   setBattleLog(text); updateBattleUi();
   showLifeNotification({icon:e.icon, app:tx(...e.app), text, hl:tx(...e.hl), tone:e.tone}, ()=>{
     if(!state.battle) return;

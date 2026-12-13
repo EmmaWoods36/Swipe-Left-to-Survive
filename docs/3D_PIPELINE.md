@@ -176,6 +176,16 @@ deep leg poses (no cloth sim); sleeves bunch when her arms cross; low necklines 
 trousers (two legs) are not handled yet; the 2D paper doll can't show 3D-only pieces (they show in the Studio and
 in battle).
 
+## 3D everywhere except conversation sprites (Dec 13)
+
+`js/battle/portrait3d.js` renders any character with an approved model into the images the cut-in screens use:
+`strip` (eye-level close-up on a slanted ribbon, framed from the measured tip of the nose in the rest pose;
+`STRIP_FRAME` overrides, e.g. the Pattern's head and shoulders), `full` (action pose, transparent) and `bust`.
+Used by the VS intro (story and Versus), big-move cut-ins, friend cut-ins (story and Versus) and both boss
+cinematics; each waits ~2 s at most, then falls back to the painted art (characters with no model yet).
+Rendered strips register their facing/slant in `STRIP_META` (data/eyeStrips.js). Malik is built and approved
+(Dec 13, Malik.zip). Still 2D for lack of a model: Eli, Sabrina, Val, the Coworker and 15 red flags.
+
 ## Not done yet
 
 - 3D closet *screen* (waits for Amy's base body + separate clothing parts).

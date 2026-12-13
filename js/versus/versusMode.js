@@ -20,6 +20,7 @@ import {renderedArt, renderedPoseFor} from '../../data/renderedSprites.js';
 import {hasClearedGame, hasFought, hasGreenForm, hasBeaten} from '../profile.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from '../battle/ghosting.js';
 import {eyeStrip} from '../../data/eyeStrips.js';
+import {portraitWithin} from '../battle/portrait3d.js';
 import {findMatch, cancelSearch, blockPeer} from '../online/matchmaking.js';
 import {mountChat, unmountChat, chatNote} from '../online/chat.js';
 import {myId, isLocalNet} from '../online/net.js';
@@ -199,13 +200,17 @@ export function startVersus(id1, id2, events = true, cpu = 1, online = null){
   updateUi();
   log(`${fname(f1)} ${L('vs', '対')} ${fname(f2)} · ${online ? `${L('Online', 'オンライン')} · ${online.theirTag}` : `CPU ${L(lv.en, lv.ja)}`}`);
   setActions([]);
+  // 3D everywhere (Dec 13): fighters with a 3D model flash in as the model; painted strips only as the fallback
+  const vsBase = f => f.base || f.id;
+  Promise.all([portraitWithin(vsBase(f1), 'strip', {outfit: vsBase(f1) === 'amy' ? state.outfit : null, color: f1.color || '#ff7cc7'}),
+               portraitWithin(vsBase(f2), 'strip', {outfit: vsBase(f2) === 'amy' ? state.outfit : null, color: f2.color || '#ff3f6c'})]).then(([s1, s2]) => { if(!V) return;
   playVsIntro({playerName: fname(f1), enemyName: fname(f2), enemySub: online ? online.theirTag : f2.className ? L(f2.className, f2.jaClassName) : f2.id === 'amy' ? L('Main Character', '主人公') : (f2.group === 'red' ? 'Red Flag' : f2.group === 'friend' ? L('Bestie', '親友') : L('Green Flag', 'グリーンフラッグ')),
     playerImg: fighterArt(f1), playerArt: f1.group === 'red' ? `assets/sprites/clean/talk/${f1.id}.png` : (!f1.base && renderedArt(f1.id, 'cutin')) || fighterArt(f1),
     enemyImg: fighterArt(f2), enemyArt: f2.group === 'red' ? `assets/sprites/clean/talk/${f2.id}.png` : (!f2.base && renderedArt(f2.id, 'cutin')) || fighterArt(f2),
     // same facing rule as the fight itself, so the two always face each other
     playerFlip: (f1.group === 'red' || f1.group === 'boss') && !renderedArt(f1.id), enemyFlip: f2.group !== 'red' && f2.group !== 'boss',   // player 2 faces left: red-flag talk art already does, everyone else's art faces right
-    playerStrip: eyeStrip(f1.id, 'vs'), enemyStrip: eyeStrip(f2.id, 'vs'), playerSub: online ? L('You', 'あなた') : L('Player 1', 'プレイヤー1'),
-    enemyColor: f2.color || '#ff3f6c'}, () => (online && !online.host) ? remoteTurn() : playerTurn());   // online: the host moves first
+    playerStrip: s1 || eyeStrip(f1.id, 'vs'), enemyStrip: s2 || eyeStrip(f2.id, 'vs'), playerSub: online ? L('You', 'あなた') : L('Player 1', 'プレイヤー1'),
+    enemyColor: f2.color || '#ff3f6c'}, () => (online && !online.host) ? remoteTurn() : playerTurn()); });   // online: the host moves first
 }
 
 function log(msg){ const el = document.getElementById('battleLog'); if(el) el.textContent = msg; }
@@ -241,7 +246,9 @@ function callSupport(i){
   if(me.supports <= 0) return;
   V.busy = true; setActions([]); me.supports--;
   const sup = pickSupport(me), side = i === 0 ? 'amy' : 'enemy';
-  playSupportCutin({name: sup.name, art: sup.art, strip: eyeStrip(sup.id, 'vs'), side: i === 0 ? 'player' : 'enemy',
+  // 3D everywhere (Dec 13): the friend's cut-in is their 3D model when they have one
+  portraitWithin(sup.id, 'strip', {color: sup.wingman ? '#ff4d7a' : '#4aa8ff'}, 1500).then(strip3d => { if(!V) return;
+  playSupportCutin({name: sup.name, art: sup.art, strip: strip3d || eyeStrip(sup.id, 'vs'), side: i === 0 ? 'player' : 'enemy',
     title: sup.wingman ? L('Wingman', 'ウィングマン') : L('Support Summon', 'サポート召喚')}, () => {
     if(!V) return;
     const poses = !sup.wingman && supportPoses(sup.id);
@@ -260,6 +267,7 @@ function callSupport(i){
         showLifeNotification({icon: mo.icon, app: sup.shortName, hl: L(...mo.hl), text, tone: 'wild'}, () => after(i));
       }, 260);
     }, 1400);
+  });
   });
 }
 

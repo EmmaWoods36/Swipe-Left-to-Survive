@@ -4,6 +4,7 @@
 // Tap moves to the next shot; Skip ends the scene.
 import {state} from '../state.js';
 import {AudioManager} from '../audioManager.js';
+import {portraitWithin} from '../battle/portrait3d.js';
 
 const ART = 'assets/cutins/bosses/clean/';
 const AMY = 'assets/sprites/clean/fullbody/amy.png';
@@ -13,6 +14,19 @@ const BG = {
   dream: 'assets/backgrounds/dream_world_pattern.png'
 };
 const L = (en, ja) => state.lang === 'ja' ? ja : en;
+// 3D everywhere (Dec 13, Amber): the characters in these scenes are their 3D models, rendered just before the
+// scene plays (js/battle/portrait3d.js); the painted art stays only as the fallback.
+let P3 = {};
+const pic = (k, fallback) => P3[k] || fallback;
+async function prepare3d(id){
+  const want = id === 'algorithm'
+    ? {algoBust: ['algorithm', 'bust'], algoFull: ['algorithm', 'full'], algoAlt: ['algorithm', 'full', ['signature', 0.5]], amyBust: ['amy', 'bust']}
+    : {patFull: ['pattern', 'full'], patAlt: ['pattern', 'full', ['signature', 0.5]], amyBust: ['amy', 'bust']};
+  const color = id === 'algorithm' ? '#b04dff' : '#ff2a4f';
+  const keys = Object.keys(want);
+  const urls = await Promise.all(keys.map(k => { const [who, kind, pose] = want[k]; return portraitWithin(who, kind, {outfit: who === 'amy' ? state.outfit : null, color: who === 'amy' ? '#ff7cc7' : color, pose}, 4000); }));
+  P3 = {}; keys.forEach((k, i) => { if(urls[i]) P3[k] = urls[i]; });
+}
 
 // ---------- particles ----------
 export function startParticles(canvas, mode){
@@ -123,7 +137,7 @@ const SCENES = {
       speaker: ['LoveLoop', 'LOVELOOP'], text: ['Your dissatisfaction is still engagement.', 'あなたの不満も、エンゲージメントの一種です。'],
       run(s){
         animate(s.bg, [{transform: 'scale(1.05)', filter: 'brightness(.5) hue-rotate(0deg)'}, {transform: 'scale(1.12)', filter: 'brightness(.45) hue-rotate(-25deg)'}], 3400);
-        const face = layer(s.art, ART + 'algorithm_neon_cyberpunk_avatar_with_glitch_effects.webp', 'center big');
+        const face = layer(s.art, pic('algoBust', ART + 'algorithm_neon_cyberpunk_avatar_with_glitch_effects.webp'), 'center big');
         animate(face, [{opacity: 0, transform: 'translate(-50%,-50%) scale(1.35)'}, {opacity: 1, transform: 'translate(-50%,-50%) scale(1.05)'}], 3200);
         rgbSplit(face, 900);
         const glitch = () => { if(!face.isConnected) return; rgbSplit(face, 250); setTimeout(glitch, 500 + Math.random() * 700); };
@@ -133,20 +147,22 @@ const SCENES = {
       speaker: ['Amy', 'エイミー'], text: ['Oh. So you are the problem.', 'ああ。問題はそっちなんだ。'],
       run(s){
         animate(s.bg, [{filter: 'brightness(.45) blur(0px)'}, {filter: 'brightness(.35) blur(6px)'}], 600);
-        const amy = layer(s.art, AMY, 'amy-close');
-        animate(amy, [{opacity: 0, transform: 'translateX(-30%) scale(1.6)'}, {opacity: 1, transform: 'translateX(0) scale(1.75)'}], 1000);
+        // 3D Amy: her head-and-shoulders render, centred (the painted full-body art was framed by scaling it up)
+        const amy = P3.amyBust ? layer(s.art, P3.amyBust, 'center big') : layer(s.art, AMY, 'amy-close');
+        if(P3.amyBust) animate(amy, [{opacity: 0, transform: 'translate(-80%,-50%) scale(1.05)'}, {opacity: 1, transform: 'translate(-50%,-50%) scale(1.1)'}], 1000);
+        else animate(amy, [{opacity: 0, transform: 'translateX(-30%) scale(1.6)'}, {opacity: 1, transform: 'translateX(0) scale(1.75)'}], 1000);
       }},
     {bg: BG.glitch, ms: 3000,
       speaker: ['THE ALGORITHM', 'アルゴリズム'], text: ['Correction: I am the system.', '訂正します。私はシステムです。'],
       run(s){
-        const boss = layer(s.art, ART + 'algorithm_digital_sorcerer_of_love_and_chaos.webp', 'center huge');
+        const boss = layer(s.art, pic('algoFull', ART + 'algorithm_digital_sorcerer_of_love_and_chaos.webp'), 'center huge');
         animate(boss, [{opacity: 0, transform: 'translate(10%,-50%) scale(1.5)'}, {opacity: 1, transform: 'translate(-50%,-50%) scale(1.1)'}], 420, {easing: 'cubic-bezier(.6,0,.2,1.4)'});
         setTimeout(() => { flash(s.root, '#fff', 380); shake(s.root, 20, 600); rgbSplit(boss, 700); try{ AudioManager.playSfx('damage'); }catch(e){} }, 380);
         animate(boss, [{transform: 'translate(-50%,-50%) scale(1.1)'}, {transform: 'translate(-50%,-50%) scale(1.18)'}], 2600, {delay: 420});
       }},
     {bg: BG.glitch, ms: 2600, title: true,
       run(s){
-        const reap = layer(s.art, ART + 'algorithm_digital_reaper_of_hearts.webp', 'center huge dim');
+        const reap = layer(s.art, pic('algoAlt', ART + 'algorithm_digital_reaper_of_hearts.webp'), 'center huge dim');
         animate(reap, [{opacity: 0, transform: 'translate(-50%,-50%) scale(1.3)'}, {opacity: .55, transform: 'translate(-50%,-50%) scale(1.15)'}], 2400);
         titleCard(s.root, L('THE ALGORITHM', 'アルゴリズム'), L('FINAL BOSS · LOVELOOP', 'ラスボス・LOVELOOP'), 'algo');
         flash(s.root, '#b04dff', 500); shake(s.root, 10, 400);
@@ -171,22 +187,23 @@ const SCENES = {
       speaker: ['THE PATTERN', 'パターン'], text: ['You know me.', 'あなたは私を知っている。'],
       run(s){
         animate(s.bg, [{filter: 'brightness(.6)'}, {filter: 'brightness(.35)'}], 1200);
-        const spirit = layer(s.art, ART + 'pattern_shadowy_spirit_with_heart_chains.webp', 'center huge');
+        const spirit = layer(s.art, pic('patFull', ART + 'pattern_shadowy_spirit_with_heart_chains.webp'), 'center huge');
         animate(spirit, [{opacity: 0, transform: 'translate(-50%,-30%) scale(1.0)', filter: 'blur(14px) brightness(.4)'},
           {opacity: 1, transform: 'translate(-50%,-50%) scale(1.12)', filter: 'blur(0) brightness(1)'}], 3200);
-        const sway = layer(s.art, ART + 'pattern_ethereal_figure_with_glowing_chains_and_mist.webp', 'center huge ghost');
+        const sway = layer(s.art, pic('patAlt', ART + 'pattern_ethereal_figure_with_glowing_chains_and_mist.webp'), 'center huge ghost');
         animate(sway, [{opacity: 0, transform: 'translate(-58%,-50%) scale(1.3)'}, {opacity: .3, transform: 'translate(-42%,-50%) scale(1.3)'}, {opacity: 0, transform: 'translate(-50%,-50%) scale(1.4)'}], 3600, {easing: 'ease-in-out'});
       }},
     {bg: BG.dream, ms: 2800,
       speaker: ['Amy', 'エイミー'], text: ['I do. That is the problem.', '知ってる。だから問題なんだ。'],
       run(s){
         animate(s.bg, [{filter: 'brightness(.35) blur(0px)'}, {filter: 'brightness(.25) blur(6px)'}], 600);
-        const amy = layer(s.art, AMY, 'amy-close');
-        animate(amy, [{opacity: 0, transform: 'scale(1.9)', filter: 'brightness(.4)'}, {opacity: 1, transform: 'scale(1.75)', filter: 'brightness(1)'}], 1400);
+        const amy = P3.amyBust ? layer(s.art, P3.amyBust, 'center big') : layer(s.art, AMY, 'amy-close');
+        if(P3.amyBust) animate(amy, [{opacity: 0, transform: 'translate(-50%,-50%) scale(1.25)', filter: 'brightness(.4)'}, {opacity: 1, transform: 'translate(-50%,-50%) scale(1.1)', filter: 'brightness(1)'}], 1400);
+        else animate(amy, [{opacity: 0, transform: 'scale(1.9)', filter: 'brightness(.4)'}, {opacity: 1, transform: 'scale(1.75)', filter: 'brightness(1)'}], 1400);
       }},
     {bg: BG.dream, ms: 3000, title: true,
       run(s){
-        const heart = layer(s.art, ART + 'pattern_dark_heart_of_chains_and_smoke.webp', 'center huge');
+        const heart = layer(s.art, pic('patAlt', ART + 'pattern_dark_heart_of_chains_and_smoke.webp'), 'center huge');   // (the painting has a figure in it: the 3D Pattern instead)
         animate(heart, [{opacity: 0, transform: 'translate(-50%,-50%) scale(1.4)'}, {opacity: .8, transform: 'translate(-50%,-50%) scale(1.2)'}], 1400);
         const beat = () => { if(!heart.isConnected) return; flash(s.root, 'rgba(255,20,60,.35)', 380); animate(heart, [{transform: 'translate(-50%,-50%) scale(1.26)'}, {transform: 'translate(-50%,-50%) scale(1.2)'}], 380, {easing: 'ease-out'}); setTimeout(beat, 900); };
         setTimeout(beat, 700);
@@ -196,6 +213,10 @@ const SCENES = {
 };
 
 export function playBossCinematic(id, onDone){
+  // the 3D renders first (a few seconds at most; the painted art if they can't be made)
+  prepare3d(id).catch(() => { P3 = {}; }).then(() => playBossCinematic2(id, onDone));
+}
+function playBossCinematic2(id, onDone){
   const shots = SCENES[id];
   const stage = document.getElementById('stage');
   if(!shots || !stage || !Element.prototype.animate){ onDone && onDone(); return; }

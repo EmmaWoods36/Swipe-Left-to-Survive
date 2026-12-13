@@ -36,6 +36,7 @@ CAST = {
     'jade':          ('Jade',      'hip',     'bag'),
     'chloe':         ('Chloe',     'relaxed', 'phone_pink'),
     'love_bomber':   ('Adrian',    'relaxed', 'heart_bomb'),
+    'malik':         ('Malik',     'relaxed', None),        # Dec 13: Amber's Tripo model (Malik.zip)
     'simone_brooks': ('Simone',    'relaxed', 'clipboard'),
     'camila_reyes':  ('Camila',    'hip',     'phone_rose'),
     'ivy_mercer':    ('Ivy',       'relaxed', 'notebook'),
