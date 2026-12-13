@@ -12,6 +12,15 @@ import {GLTFLoader} from '../vendor/addons/GLTFLoader.js';
 import {MeshoptDecoder} from '../vendor/addons/meshopt_decoder.module.js';
 import * as SkeletonUtils from '../vendor/addons/SkeletonUtils.js';
 
+// body masks (tools/body_mask.py), fetched once per piece
+const _masks = new Map();
+function loadMask(url){
+  if(!_masks.has(url)) _masks.set(url, fetch(url).then(r => { if(!r.ok) throw new Error(url); return r.json(); }).then(j => ({
+    prims: j.prims.map(p => ({verts: p.verts, tris: p.tris, bits: Uint8Array.from(atob(p.hide), c => c.charCodeAt(0))}))
+  })));
+  return _masks.get(url);
+}
+
 // ---------- device quality (also used by stage3d for the 2D cards) ----------
 export const QUALITY = (() => {
   const nav = typeof navigator !== 'undefined' ? navigator : {};
@@ -250,7 +259,7 @@ export class ModelFighter {
 
   // Modular closet parts (hair, tops, shoes...). Skinned parts are re-bound to this
   // body's skeleton by bone name; rigid parts (earrings, bags) attach to a named bone.
-  equipPart(slot, partGltf, {hides = [], bone = null, pose = null} = {}){
+  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null} = {}){
     this.unequip(slot);
     const part = SkeletonUtils.clone(partGltf.scene);
     const bones = {};
@@ -282,8 +291,34 @@ export class ModelFighter {
       const lift = pose.liftY || 0; this.root.position.y += lift;
       poseFix = {rot, lift};
     }
-    this.parts[slot] = {obj: part, hidden, poseFix};
+    this.parts[slot] = {obj: part, hidden, poseFix, mask: null};
+    // mask: the body triangles this piece covers (tools/body_mask.py). Hidden while it's worn, so her skin and
+    // bandeau stay under her clothes instead of poking through when she moves.
+    if(mask){
+      const rec = this.parts[slot];
+      loadMask(mask).then(m => { if(this.parts[slot] === rec){ rec.mask = m; this._applyMasks(); } }).catch(() => {});
+    }
     return part;
+  }
+  // Rebuild the body's triangle lists without every triangle covered by a worn piece. Each body primitive keeps its
+  // own copy of the geometry on first use (clones share geometry) and its full index list to restore from.
+  _applyMasks(){
+    const masks = Object.values(this.parts).map(p => p.mask).filter(Boolean);
+    const inPart = new Set(); Object.values(this.parts).forEach(p => p.obj.traverse(o => inPart.add(o)));
+    this.root.traverse(o => {
+      if(!o.isSkinnedMesh || inPart.has(o) || !o.geometry.index) return;
+      const ud = o.userData;
+      if(!ud.fullIndex){
+        if(!masks.length) return;
+        o.geometry = o.geometry.clone(); ud.fullIndex = o.geometry.index.array.slice();
+      }
+      const full = ud.fullIndex, nt = full.length / 3, nv = o.geometry.attributes.position.count;
+      const hide = new Uint8Array(nt);
+      for(const m of masks) for(const pr of m.prims) if(pr.verts === nv && pr.tris === nt) for(let t = 0; t < nt; t++) if(pr.bits[t >> 3] & (1 << (t & 7))) hide[t] = 1;
+      let k = 0; const out = new full.constructor(full.length);
+      for(let t = 0; t < nt; t++) if(!hide[t]){ out[k++] = full[3 * t]; out[k++] = full[3 * t + 1]; out[k++] = full[3 * t + 2]; }
+      o.geometry.setIndex(new THREE.BufferAttribute(out.slice(0, k), 1));
+    });
   }
   unequip(slot){
     const p = this.parts[slot]; if(!p) return;
@@ -291,6 +326,7 @@ export class ModelFighter {
     p.hidden.forEach(o => o.visible = true);
     if(p.poseFix && p.poseFix.lift) this.root.position.y -= p.poseFix.lift;
     delete this.parts[slot];
+    if(p.mask) this._applyMasks();
   }
 
   update(dt){

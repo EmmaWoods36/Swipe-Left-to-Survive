@@ -217,3 +217,12 @@ composed after the animation every frame (`equipPart` / `update` in js/battle/mo
 reaches the floor with it, floats without it.
 Not in yet: the beige handbag (needs a hand socket + finger-grip override and stowing in duo poses/combat), the
 pencil skirt's optional pose corrections, and the optional pants coverage mask.
+
+## Dec 13: body masks (skin stays under the clothes)
+`tools/body_mask.py <garment source.glb> <parts/id.mask.json>`: in the shared bind pose, every body vertex of
+amy_dressup_v2.glb casts five rays (normal + four 25-degree tilts); covered only if all five hit the garment within
+18 cm; the covered set is shrunk one ring so hems/necklines/cuffs never open a gap. Output is a per-primitive
+triangle bitset (matched in the game by vertex/triangle count). `mask:` on each CLOSET_PARTS entry;
+`equipPart` fetches it and `_applyMasks` rebuilds the body index from the union of worn masks (the body mesh gets its
+own geometry copy first). Sources for every piece: run it on the uncompressed Blender GLB, not the built part.
+Checked in the Studio moe pose: brown pencil skirt, satin bow blouse and purple satin gown no longer show skin patches.
