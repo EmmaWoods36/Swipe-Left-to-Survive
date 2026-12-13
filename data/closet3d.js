@@ -84,7 +84,7 @@ export const CLOSET_PARTS = {
   amy3d_shoes_goddess_gold_boots: {glb: 'assets/3d/characters/amy/parts/amy3d_shoes_goddess_gold_boots.glb', mask: 'assets/3d/characters/amy/parts/amy3d_shoes_goddess_gold_boots.mask.json'},
   amy3d_bottom_regular_belted_jeans: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_regular_belted_jeans.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_regular_belted_jeans.mask.json'},
   amy3d_hat_goddess_crown: {glb: 'assets/3d/characters/amy/parts/amy3d_hat_goddess_crown.glb', mask: 'assets/3d/characters/amy/parts/amy3d_hat_goddess_crown.mask.json'},
-  amy3d_goddess_sleeve_drapes: {glb: 'assets/3d/characters/amy/parts/amy3d_goddess_sleeve_drapes.glb', mask: 'assets/3d/characters/amy/parts/amy3d_goddess_sleeve_drapes.mask.json'},
+  amy3d_goddess_sleeve_drapes: {glb: 'assets/3d/characters/amy/parts/amy3d_goddess_sleeve_drapes.glb', mask: 'assets/3d/characters/amy/parts/amy3d_goddess_sleeve_drapes.mask.json', flutter: 0.035},
   amy3d_top_regular_pink_top: {glb: 'assets/3d/characters/amy/parts/amy3d_top_regular_pink_top.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_regular_pink_top.mask.json'},
   amy3d_top_goddess_jeweled_bodice: {glb: 'assets/3d/characters/amy/parts/amy3d_top_goddess_jeweled_bodice.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_goddess_jeweled_bodice.mask.json'},
 };

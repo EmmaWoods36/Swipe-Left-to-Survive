@@ -259,7 +259,7 @@ export class ModelFighter {
 
   // Modular closet parts (hair, tops, shoes...). Skinned parts are re-bound to this
   // body's skeleton by bone name; rigid parts (earrings, bags) attach to a named bone.
-  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null} = {}){
+  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0} = {}){
     this.unequip(slot);
     const part = SkeletonUtils.clone(partGltf.scene);
     const bones = {};
@@ -295,7 +295,7 @@ export class ModelFighter {
     // eased to 1 while that clip plays (see update). Seat_* targets stay at 0: the game has no matching seat motion.
     const moe = [];
     part.traverse(o => { const d = o.morphTargetDictionary; if(o.isMesh && d) for(const k in d) if(/^Moe_/.test(k)) moe.push([o, d[k]]); });
-    this.parts[slot] = {obj: part, hidden, poseFix, mask: null, moe, moeW: 0};
+    this.parts[slot] = {obj: part, hidden, poseFix, mask: null, moe, moeW: 0, flutter: flutter ? this._flutter(part, flutter) : null};
     // mask: the body triangles this piece covers (tools/body_mask.py). Hidden while it's worn, so her skin and
     // bandeau stay under her clothes instead of poking through when she moves.
     if(mask){
@@ -303,6 +303,45 @@ export class ModelFighter {
       loadMask(mask).then(m => { if(this.parts[slot] === rec){ rec.mask = m; this._applyMasks(); } }).catch(() => {});
     }
     return part;
+  }
+  // flutter: loose fabric that hangs from a limb (the Goddess arm drapes) sways and ripples instead of riding the
+  // arm like a board. Per vertex, aFlow runs 0 at the anchor (top of each drape, split by which arm it follows) to 1 at
+  // the tip; the vertex shader adds a travelling wave after skinning, growing with aFlow^2. amp is in metres.
+  _flutter(part, amp){
+    const u = {value: new THREE.Vector3(Math.random() * 10, 0, 0)};
+    const rootScale = new THREE.Vector3(); this.root.updateMatrixWorld(true); this.root.getWorldScale(rootScale);
+    part.traverse(o => {
+      if(!o.isSkinnedMesh) return;
+      const g = o.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      if(!g.attributes.aFlow){
+        const side = new Int8Array(pos.count), lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+        for(let i = 0; i < pos.count; i++){
+          let best = 0, bw = -1; for(let k = 0; k < 4; k++){ const w = sw.getComponent(i, k); if(w > bw){ bw = w; best = si.getComponent(i, k); } }
+          const name = (o.skeleton.bones[best] && o.skeleton.bones[best].name) || '';
+          const sd = /Right/.test(name) ? 1 : 0; side[i] = sd;
+          const y = pos.getY(i); if(y < lo[sd]) lo[sd] = y; if(y > hi[sd]) hi[sd] = y;
+        }
+        const flow = new Float32Array(pos.count);
+        for(let i = 0; i < pos.count; i++){ const sd = side[i], span = (hi[sd] - lo[sd]) || 1; const t = (hi[sd] - pos.getY(i)) / span; flow[i] = Math.max(0, Math.min(1, (t - 0.12) / 0.88)); }
+        g.setAttribute('aFlow', new THREE.BufferAttribute(flow, 1));
+      }
+      // metres -> this mesh's local units (gltfpack quantizes positions and scales the node)
+      o.updateMatrixWorld(true); const ms = new THREE.Vector3(); o.getWorldScale(ms);
+      const localAmp = amp * rootScale.x / (ms.x || 1);
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for(const m of mats){
+        m.onBeforeCompile = sh => {
+          sh.uniforms.uFlutter = u;
+          sh.vertexShader = 'attribute float aFlow;\nuniform vec3 uFlutter;\n' + sh.vertexShader.replace('#include <skinning_vertex>',
+            '#include <skinning_vertex>\n  { float f = aFlow * aFlow; float t = uFlutter.x;\n' +
+            '    transformed += vec3(sin(t * 1.7 + aFlow * 3.4) + 0.35 * sin(t * 3.1 + aFlow * 6.0), 0.18 * sin(t * 2.3 + aFlow * 4.0), 0.7 * cos(t * 1.3 + aFlow * 2.6)) * uFlutter.y * f; }');
+        };
+        m.customProgramCacheKey = () => 'flutter';
+        m.needsUpdate = true;
+      }
+      u.value.y = localAmp;
+    });
+    return u;
   }
   // Rebuild the body's triangle lists without every triangle covered by a worn piece. Each body primitive keeps its
   // own copy of the geometry on first use (clones share geometry) and its full index list to restore from.
@@ -337,6 +376,7 @@ export class ModelFighter {
     this.mixer.update(dt);
     const inMoe = !!(this.current && this.current.getClip && this.current.getClip().name === 'Pose');
     for(const p of Object.values(this.parts)){
+      if(p.flutter) p.flutter.value.x += dt;
       if(p.moe && p.moe.length){
         const t = inMoe ? 1 : 0;
         if(p.moeW !== t){ p.moeW = t > p.moeW ? Math.min(t, p.moeW + dt * 4) : Math.max(t, p.moeW - dt * 4); for(const [o, i] of p.moe) o.morphTargetInfluences[i] = p.moeW; }
