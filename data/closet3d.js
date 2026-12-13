@@ -80,6 +80,9 @@ export const CLOSET_PARTS = {
   // Dec 13: Amy's own outfits, piece by piece (ChatGPT Part B)
   amy3d_shoes_regular_pink_boots: {glb: 'assets/3d/characters/amy/parts/amy3d_shoes_regular_pink_boots.glb', mask: 'assets/3d/characters/amy/parts/amy3d_shoes_regular_pink_boots.mask.json'},
   amy3d_shoes_goddess_gold_boots: {glb: 'assets/3d/characters/amy/parts/amy3d_shoes_goddess_gold_boots.glb', mask: 'assets/3d/characters/amy/parts/amy3d_shoes_goddess_gold_boots.mask.json'},
+  amy3d_bottom_regular_belted_jeans: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_regular_belted_jeans.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_regular_belted_jeans.mask.json'},
+  amy3d_hat_goddess_crown: {glb: 'assets/3d/characters/amy/parts/amy3d_hat_goddess_crown.glb', mask: 'assets/3d/characters/amy/parts/amy3d_hat_goddess_crown.mask.json'},
+  amy3d_goddess_sleeve_drapes: {glb: 'assets/3d/characters/amy/parts/amy3d_goddess_sleeve_drapes.glb', mask: 'assets/3d/characters/amy/parts/amy3d_goddess_sleeve_drapes.mask.json'},
 };
 // The dress-up base is bald, so if her current hairstyle has no 3D piece yet she keeps this one.
 export const BASE_HAIR = 'amy_hair_001';

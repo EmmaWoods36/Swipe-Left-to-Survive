@@ -231,3 +231,9 @@ Checked in the Studio moe pose: brown pencil skirt, satin bow blouse and purple 
 varsity set, pink cargo pants). Rebuilt (`--compress`, `--morphs` for the two with corrective shape keys) and
 re-masked. Moe_* shape keys (Moe_Drape, Moe_Clearance) are driven by models3d.js: eased to 1 while the clip named
 "Pose" plays, back to 0 otherwise (checked: 0 idle, 1 in the pose, 0 after). Seat_* stay 0 (no matching seat motion).
+
+## Dec 13: ChatGPT batch (11 zips): replacements for the red sequin halter + mini (round discs), both pink varsity
+jackets (repainted; vertex colours COLOR_0 kept), lavender sweatpants (hip seam), preppy socks & Mary Janes, track
+sneakers, brown trousers, black jacket & tee, satin bow blouse, velour joggers. New: Amy's belted ripped jeans
+(regular, closet from the start), Goddess crown (hats) and Goddess arm drapes (goddess), both unlocked by the Pattern.
+All rebuilt with build_amy_piece --compress (--morphs for the mini) and re-masked. The checkpoint zip was proofs only.

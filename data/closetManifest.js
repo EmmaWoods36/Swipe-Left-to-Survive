@@ -2761,7 +2761,49 @@ export const CLOSET_ITEMS = [
     "unlock": "pattern",
     "shopVisible": false,
     "only3d": true
-  }
+  },
+  {
+    "id": "amy3d_bottom_regular_belted_jeans",
+    "category": "bottoms",
+    "name": "Amy's Belted Ripped Jeans",
+    "ja": "エイミーのベルト付きダメージジーンズ",
+    "price": 0,
+    "thumb": "assets/dressup/3d/bottom_regular_belted_jeans.png",
+    "overlay": null,
+    "renderLayer": 15,
+    "ownedByDefault": false,
+    "ownedFromStart": true,
+    "shopVisible": false,
+    "only3d": true
+  },
+  {
+    "id": "amy3d_hat_goddess_crown",
+    "category": "hats",
+    "name": "Goddess Crown",
+    "ja": "女神のクラウン",
+    "price": 0,
+    "thumb": "assets/dressup/3d/hat_goddess_crown.png",
+    "overlay": null,
+    "renderLayer": 30,
+    "ownedByDefault": false,
+    "unlock": "pattern",
+    "shopVisible": false,
+    "only3d": true
+  },
+  {
+    "id": "amy3d_goddess_sleeve_drapes",
+    "category": "goddess",
+    "name": "Goddess Arm Drapes",
+    "ja": "女神のアームドレープ",
+    "price": 0,
+    "thumb": "assets/dressup/3d/goddess_sleeve_drapes.png",
+    "overlay": null,
+    "renderLayer": 22,
+    "ownedByDefault": false,
+    "unlock": "pattern",
+    "shopVisible": false,
+    "only3d": true
+  },
 ];
 
 // Starter pieces: one affordable early look (Amber's hoops, a puff, ribbons, a basic
