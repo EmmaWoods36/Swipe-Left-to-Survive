@@ -15,6 +15,7 @@ import {measureFigure} from '../battle/stage3d.js';
 import {createModelFighter, loadGLB} from '../battle/models3d.js';
 import {studioModelFor} from '../../data/characterModels.js';
 import {partsForOutfit, missing3d, dressedEntry} from '../../data/closet3d.js';
+import {DUO_POSES, applyDuo, duoLayout, snapshotBase, endDuo} from './duoPoses.js';
 import {renderedArt} from '../../data/renderedSprites.js';
 import {drawnHeightCm, heightCm} from '../../data/characterHeights.js';
 import {LOCATION_BACKGROUNDS} from '../../data/locations.js';
@@ -81,7 +82,7 @@ let routes = {};
 export function configurePhoto(handlers){ routes = handlers || {}; }
 
 let S = null;   // active studio
-const opts = {place: 'beach', time: 'sunset', companion: 'solo', pose: 'chill', frame: 'full', amy3d: true, orbit: 0};
+const opts = {duo: 'none', place: 'beach', time: 'sunset', companion: 'solo', pose: 'chill', frame: 'full', amy3d: true, orbit: 0};
 
 function bgUrl(place, time){
   const set = LOCATION_BACKGROUNDS[place] || {};
@@ -136,6 +137,7 @@ export function showDateFitStudio(){
     const dt = Math.min(clock.getDelta(), 0.05);
     if(S.amy && S.amy.model) S.amy.model.update(dt);
     if(S.comp && S.comp.model) S.comp.model.update(dt);
+    if(opts.duo !== 'none' && S.amy && S.amy.model && S.comp && S.comp.model) applyDuo(opts.duo, S.amy.model, S.comp.model, performance.now() / 1000);
     frameCamera(dt);
     renderer.render(scene, camera);
   };
@@ -188,7 +190,12 @@ function buildTabs(t){
   }else if(t === 'pose'){
     const can = S && S.amy && S.amy.model;
     o.innerHTML = `<div class="chips">${POSES.map(p => `<button class="chip ${p[0] === opts.pose ? 'on' : ''}" data-q="${p[0]}" ${can ? '' : 'disabled'}>${L(p[1], p[2])}</button>`).join('')}</div>${can ? '' : `<p class="studio-note">${L('Poses work with 3D Amy.','ポーズは3Dエイミーで使えます。')}</p>`}`;
-    o.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { opts.pose = b.dataset.q; applyPose(); buildTabs('pose'); });
+    // poses for two (Amber, Dec 12): only when the person with her is 3D too
+    const two = can && S.comp && S.comp.model;
+    if(two) o.innerHTML += `<p class="studio-note"><b>${L('Together','ふたりで')}</b></p><div class="chips">${DUO_POSES.map(p => `<button class="chip ${p[0] === opts.duo ? 'on' : ''}" data-d="${p[0]}">${L(p[1], p[2])}</button>`).join('')}</div>`;
+    else if(can && opts.companion !== 'solo') o.innerHTML += `<p class="studio-note">${L('Poses for two need a 3D partner.','ふたりのポーズは3Dの相手と使えます。')}</p>`;
+    o.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { opts.pose = b.dataset.q; setDuo('none'); applyPose(); buildTabs('pose'); });
+    o.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { setDuo(b.dataset.d); buildTabs('pose'); });
   }else{
     o.innerHTML = `<div class="chips">${chips(FRAMES, frameFor())}</div>${PARTIAL[opts.companion] ? `<p class="studio-note">${L('Waist-up with this person (their art stops at the hip).','この人とは上半身まで（絵が腰までのため）。')}</p>` : ''}<label class="studio-slide">↔ <input type="range" min="-110" max="110" value="${Math.round(opts.orbit * 100)}" id="stOrbit"></label><p class="studio-note">${L('Tip: drag the picture to turn the camera.','ヒント：画面をドラッグするとカメラが回る。')}</p>`;
     o.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { opts.frame = b.dataset.k; buildTabs('cam'); });
@@ -321,7 +328,7 @@ function setCompanion(){
   if(!S) return;
   const c = opts.companion;
   if(S.amy){ S.amy.obj.position.x = placeOf('amy'); if(S.amy.model) S.amy.model.yawGroup.rotation.y = c === 'solo' ? 0.15 : 0.45; }
-  if(c === 'solo'){ swapSlot('comp', null); updateTag(); return; }
+  if(c === 'solo'){ opts.duo = 'none'; swapSlot('comp', null); setDuo('none'); updateTag(); return; }
   const want = c;
   const entry = studioModelFor(c);
   if(entry){
@@ -329,6 +336,8 @@ function setCompanion(){
       if(!S || opts.companion !== want){ m.dispose(); return; }
       m.yawGroup.rotation.y = -0.45; m.group.position.x = placeOf('comp');
       swapSlot('comp', {model: m, obj: m.group, h: m.heightUnits}); m.pose('victory', 1);
+      if(opts.duo !== 'none') setDuo(opts.duo);   // keep the pose for two with the new partner
+      if(tab === 'pose') buildTabs('pose');
     }).catch(() => {});
   }else{
     const shows = PARTIAL[c]?.shows || 1;
@@ -342,8 +351,20 @@ function setCompanion(){
   updateTag();
 }
 
+// Poses for two: the base pose both hold while their arms reach for each other, or back to side by side
+function setDuo(key){
+  opts.duo = key;
+  const a = S && S.amy && S.amy.model, c = S && S.comp && S.comp.model;
+  const L_ = duoLayout(key);
+  if(L_ && a && c){ a.pose(L_.base, 0.3); c.pose(L_.base, 0.3); snapshotBase(a); snapshotBase(c); return; }
+  opts.duo = 'none'; endDuo(a); endDuo(c);
+  if(a){ a.group.position.set(placeOf('amy'), 0, 0); a.yawGroup.rotation.y = opts.companion === 'solo' ? 0.15 : 0.45; applyPose(); }
+  if(c){ c.group.position.set(placeOf('comp'), 0, 0); c.yawGroup.rotation.y = -0.45; c.pose('victory', 1); }
+}
+
 function applyPose(){
   if(!S || !S.amy || !S.amy.model) return;
+  if(opts.duo !== 'none'){ const l = duoLayout(opts.duo); if(l){ S.amy.model.pose(l.base, 0.3); snapshotBase(S.amy.model); } return; }   // a pose for two sets her pose
   const p = POSES.find(x => x[0] === opts.pose) || POSES[0];
   S.amy.model.pose(p[3], p[4]);
 }
