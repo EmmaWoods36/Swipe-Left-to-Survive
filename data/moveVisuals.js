@@ -105,8 +105,9 @@ export const MOVE_VISUALS = {
   // baked into him. The mask floats at the side of his head (his 2D art) and flies at Amy on his moves.
   normal_fake: {
     'Good Guy Mask': {clip: 'cast', markers: {impact: 0.32, recovery: 0.9}, prop: {file: 'evan_mask', mode: 'throw', anchor: 'hand', size: 0.42}, vfx: {impact: '#d24bff'}, camera: 'push'},
-    // his special: a giant mask rises behind him in dark purple power, then lunges at Amy (vfx3d.js giantMask)
-    'Advanced Threat Reveal': {clip: 'signature', markers: {impact: 1.5, recovery: 2.2}, giantMask: {size: 2.0}, vfx: {impact: '#8f3dff'}},
+    // his special: a giant mask rises behind him in dark purple power and floats over to Amy (vfx3d.js giantMask).
+    // He doesn't pose for it (Amber Dec 13): 'kick' is his small Dismiss wave, like it's nothing.
+    'Advanced Threat Reveal': {clip: 'kick', markers: {impact: 2.3, recovery: 2.9}, giantMask: {size: 2.0}, vfx: {impact: '#8f3dff'}},
     'My Ex Was Crazy': {clip: 'punch', markers: {impact: 0.22}, prop: {file: 'evan_mask', mode: 'throw', anchor: 'hand', size: 0.34, count: 2}, vfx: {impact: '#d24bff'}},
     'Brutal Honesty': {clip: 'cast', markers: {impact: 0.3}, prop: {file: 'evan_mask', mode: 'throw', anchor: 'hand', size: 0.38}, vfx: {impact: '#ff2e3e'}, camera: 'shake'},
     "You're Overthinking It": {clip: 'cast', markers: {impact: 0.3}, prop: {file: 'evan_mask', mode: 'orbit', anchor: 'target', size: 0.3, count: 3}, vfx: {impact: '#d24bff'}},

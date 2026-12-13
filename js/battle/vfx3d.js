@@ -543,31 +543,39 @@ function giantMask(ctx, atk, def, dir, start, impact, recovery, opt){
     const pm = new THREE.PointsMaterial({map: soft, size: 0.13, color: new THREE.Color('#b26bff'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
     const pts = new THREE.Points(pg, pm); pts.frustumCulled = false; pts.renderOrder = 5; ctx.scene.add(pts);
     const life = new Float32Array(N).map(() => Math.random());
-    const rise = 0.45, lungeAt = start + impact - 0.22, end = start + impact + 0.6;
-    let t = -start * 0, burst = false;
+    // Amber Dec 13: the mask FLOATS over to her (an unhurried, eerie drift), looms in her face, then bursts on impact
+    const rise = 0.45, floatDur = 1.15, lungeAt = start + impact - floatDur, end = start + impact + 0.6;
+    target.y = fighterHeight(ctx, def) * 0.72; target.z += 0.35;   // looms at her face height, in front of her
+    const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+    let t = 0, burst = false;
+    // wall-clock time, not summed frame time: Amy's hit reaction is a timer at the impact marker, so on a slow
+    // device (dropped frames) the mask would otherwise still be mid-float when she flinches
+    const t0 = performance.now();
     if(!ctx.reduced) setTimeout(() => { ctx.cam.shake = Math.max(ctx.cam.shake, 0.12); }, 250);
     ctx.addFx(dt => {
-      t += dt;
+      const tn = (performance.now() - t0) / 1000; dt = Math.max(0, tn - t); t = tn;
       const e = ease(t / rise), pulse = 1 + Math.sin(t * 9) * 0.03;
       if(t < lungeAt){
         mask.scale.setScalar(Math.max(0.01, e) * pulse);
         mask.position.set(home.x + Math.sin(t * 1.7) * 0.05, home.y + e * 0.15 + Math.sin(t * 2.3) * 0.04, home.z);
         mask.rotation.set(Math.sin(t * 1.3) * 0.05, (mask.userData.faceYaw || 0) - dir * 0.18, Math.sin(t * 1.1) * 0.04);
       } else {
-        const k = ease((t - lungeAt) / 0.22);
+        const u = (t - lungeAt) / floatDur, k = smooth(u);
         mask.position.lerpVectors(new THREE.Vector3(home.x, home.y + 0.15, home.z), target, k);
-        mask.scale.setScalar(1 - 0.55 * k);
-        if(k >= 1 && !burst){ burst = true; ctx.burst(def.baseX, 0x8f3dff); ctx.burst(def.baseX, 0xff2e3e); if(!ctx.reduced) ctx.cam.shake = Math.max(ctx.cam.shake, 0.3); }
+        mask.position.y += Math.sin(k * Math.PI) * 0.35 + Math.sin(t * 2.3) * 0.04;     // a lazy arc, still bobbing
+        mask.scale.setScalar((1 - 0.4 * k) * pulse * (u > 0.85 ? 1 + (u - 0.85) * 0.8 : 1));   // swells as it reaches her
+        mask.rotation.set(Math.sin(t * 1.3) * 0.05, (mask.userData.faceYaw || 0) - dir * 0.18 * (1 - k), Math.sin(t * 1.1) * 0.06 * (1 - k));
+        if(u >= 1 && !burst){ burst = true; ctx.burst(def.baseX, 0x8f3dff); ctx.burst(def.baseX, 0xff2e3e); if(!ctx.reduced) ctx.cam.shake = Math.max(ctx.cam.shake, 0.3); }
       }
       mm.emissiveIntensity = 1 + Math.min(1, t / rise) * (1.4 + Math.sin(t * 12) * 0.4);
-      const fadeOut = burst ? Math.max(0, 1 - (t - lungeAt - 0.22) / 0.35) : 1;
+      const fadeOut = burst ? Math.max(0, 1 - (t - lungeAt - floatDur) / 0.35) : 1;
       fade(mask, fadeOut);
       halo.position.set(mask.position.x, mask.position.y, mask.position.z - 0.2); halo.scale.setScalar(size * 2.2 * mask.scale.x * (1 + Math.sin(t * 5) * 0.06));
       haloMat.opacity = Math.min(0.85, e) * fadeOut * (0.75 + Math.sin(t * 7) * 0.15);
       for(const s of smoke){
-        const r = s.r + (t * s.sp0) * 0.9; s.a += dt * 0.6;
-        s.sp.position.set(home.x + Math.cos(s.a) * r * 1.3, home.y + 0.2 + Math.sin(s.a) * r * 0.9 + t * 0.15, home.z - 0.3 - s.d * 0.3);
-        s.sp.scale.setScalar((0.9 + t * 0.9) * size * 0.5);
+        const r = s.r + (Math.min(t, 1.2) * s.sp0) * 0.9; s.a += dt * 0.6;
+        s.sp.position.set(mask.position.x + Math.cos(s.a) * r * 1.3, mask.position.y + 0.2 + Math.sin(s.a) * r * 0.9 + Math.min(t, 1) * 0.15, mask.position.z - 0.3 - s.d * 0.3);   // the smoke trails along with it
+        s.sp.scale.setScalar((0.9 + Math.min(t, 1.2) * 0.9) * size * 0.5 * Math.max(0.55, mask.scale.x));
         s.m.opacity = Math.min(0.7, e * 0.8) * (burst ? fadeOut : 1);
       }
       for(let i = 0; i < N; i++){
