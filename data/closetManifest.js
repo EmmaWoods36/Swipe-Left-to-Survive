@@ -2139,7 +2139,8 @@ export const CLOSET_ITEMS = [
     "ownedByDefault": false,
     "shopVisible": true
   },
-  // Dec 13: the 3D collection (Amber's Tripo outfits, fitted to Amy by tools/fit_amy_garment.py). 3D only: the 2D
+  // Dec 13: the 3D collection (Amber's Tripo outfits, fitted to Amy by tools/fit_amy_garment.py). Off the shop shelf
+  // (Amber: the auto-fits don't look right; Shun is refitting them in Blender -> tools/build_amy_piece.py). 3D only: the 2D
   // paper doll has no layer for them (overlay null); Amy wears them in the Photo Studio and in battle.
   {
     "id": "amy3d_top_knit_crop",
@@ -2151,7 +2152,7 @@ export const CLOSET_ITEMS = [
     "overlay": null,
     "renderLayer": 20,
     "ownedByDefault": false,
-    "shopVisible": true,
+    "shopVisible": false,
     "only3d": true
   },
   {
@@ -2164,7 +2165,7 @@ export const CLOSET_ITEMS = [
     "overlay": null,
     "renderLayer": 15,
     "ownedByDefault": false,
-    "shopVisible": true,
+    "shopVisible": false,
     "only3d": true
   },
   {
@@ -2177,7 +2178,7 @@ export const CLOSET_ITEMS = [
     "overlay": null,
     "renderLayer": 18,
     "ownedByDefault": false,
-    "shopVisible": true,
+    "shopVisible": false,
     "only3d": true
   },
   {
@@ -2190,7 +2191,7 @@ export const CLOSET_ITEMS = [
     "overlay": null,
     "renderLayer": 18,
     "ownedByDefault": false,
-    "shopVisible": true,
+    "shopVisible": false,
     "only3d": true
   }
 ];
