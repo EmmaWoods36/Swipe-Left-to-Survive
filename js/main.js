@@ -66,8 +66,10 @@ function boot(){
     AudioManager.resume();
     document.removeEventListener('click', _resumeAudio);
     document.removeEventListener('keydown', _resumeAudio);
+    document.removeEventListener('touchend', _resumeAudio);
   };
   document.addEventListener('click', _resumeAudio);
+  document.addEventListener('touchend', _resumeAudio);   // iPhone: the first touch is what unlocks sound
   document.addEventListener('keydown', _resumeAudio);
   const r = routes();
   configureScreens(r);

@@ -108,10 +108,20 @@ const AudioManager = {
    * @param {string} trackName - Key from TRACKS
    * @param {number} fadeTime - Fade duration in seconds (default 1.5)
    */
+  // iPhone / iPad Safari can't be relied on to play Ogg Vorbis: every track also ships as AAC (.m4a), and the
+  // browser gets whichever it can play (Dec 13: Amber heard no music)
+  _url(url) {
+    if (this._canOgg === undefined) {
+      const a = document.createElement('audio');
+      this._canOgg = !!(a.canPlayType && a.canPlayType('audio/ogg; codecs="vorbis"').replace(/no/, ''));
+    }
+    return this._canOgg ? url : url.replace(/\.ogg$/, '.m4a');
+  },
+
   playMusic(trackName, fadeTime = 1.5) {
     if (!this._initialized) this.init();
 
-    const trackUrl = this.TRACKS[trackName];
+    const trackUrl = this.TRACKS[trackName] && this._url(this.TRACKS[trackName]);
     if (!trackUrl) {
       console.warn(`Unknown music track: ${trackName}`);
       return;
@@ -229,7 +239,9 @@ const AudioManager = {
       this._sfxContext.resume();
     }
     if (this._musicAudio && this._musicAudio.paused && this._currentTrack) {
-      this._musicAudio.play().catch(() => {});
+      // the browser blocked it until this first tap: start it now and fade it IN (it used to start at volume 0
+      // and stay silent until the next area's track)
+      this._musicAudio.play().then(() => this._fadeMusic(this._isMuted ? 0 : this._musicVolume, 1.2)).catch(() => {});
     }
   },
 
