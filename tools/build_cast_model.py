@@ -284,6 +284,11 @@ MX = os.path.join(ROOT, 'assets/3d/anim/mixamo') + '/'
 if CID in AMY_FAMILY:
     import mixamo_retarget as MR
     MOE, MOEOFF = MR.pose_of(arm_obj, MX + 'Female_Standing_Pose.fbx', 1)
+    # Amber: the moe pose is a picture / victory pose, NOT how she stands mid-fight. In battle she idles
+    # in a ready stance (BATTLE_IDLE, real Mixamo motion); the moe pose is her Studio "Chill" pose ('Pose').
+    BATTLE_IDLE = os.environ.get('AMY_BATTLE_IDLE', 'Offensive_Idle.fbx')
+    IDLE_KEYS = MR.clip_frames(arm_obj, MX + BATTLE_IDLE)
+    READY, READYOFF = IDLE_KEYS[0][1], IDLE_KEYS[0][2]
     bpy.context.view_layer.objects.active = arm_obj
     # The hand-keyed moves are still built on the neutral stance (BASE): the moe pose has her pelvis
     # cocked, and a move that resets only some bones on top of it would tip her over. Each move starts and
@@ -464,8 +469,8 @@ def key_pose(frame, pose, off=(0, 0, 0)):
     pb[B('Hips')].keyframe_insert('location', frame=frame)
 
 def action(name, keys):
-    if CID in AMY_FAMILY:   # moves start and end in her moe pose
-        keys = [(f, MOE, MOEOFF) if p_ is BASE else (f, p_, o_) for f, p_, o_ in keys]
+    if CID in AMY_FAMILY:   # moves start and end in her battle-ready stance
+        keys = [(f, READY, READYOFF) if p_ is BASE else (f, p_, o_) for f, p_, o_ in keys]
     act = bpy.data.actions.new(name)
     arm_obj.animation_data_create(); arm_obj.animation_data.action = act
     for f, pose, off in keys: key_pose(f, pose, off)
@@ -486,8 +491,9 @@ def palm(side, out=-0.08, front=0.9, up=0.05):
 
 # Idle: weight on one hip, breathing, a little sway; 4 s loop (Amy: her moe pose, breathing)
 if CID in AMY_FAMILY:
-    action('Idle', [(1, MOE, MOEOFF), (32, breathe(sway(MOE, 1.0), 1), add(MOEOFF, (0, 0, 0.002 * h))),
-                    (64, sway(MOE, -0.6), MOEOFF), (96, breathe(MOE, 0.7), add(MOEOFF, (0, 0, 0.0015 * h))), (120, MOE, MOEOFF)])
+    action('Idle', IDLE_KEYS)                                   # battle: ready stance, real motion, loops
+    action('Pose', [(1, MOE, MOEOFF), (32, breathe(sway(MOE, 1.0), 1), add(MOEOFF, (0, 0, 0.002 * h))),
+                    (64, sway(MOE, -0.6), MOEOFF), (96, breathe(MOE, 0.7), add(MOEOFF, (0, 0, 0.0015 * h))), (120, MOE, MOEOFF)])   # Studio
 else: action('Idle', [(1, BASE, BASEOFF), (32, breathe(sway(BASE, 1.2), 1), add(BASEOFF, (0.002 * h, 0, 0.002 * h))),
                 (64, sway(BASE, -0.6), add(BASEOFF, (-0.001 * h, 0, 0))), (96, breathe(BASE, 0.7), add(BASEOFF, (0, 0, 0.0015 * h))), (120, BASE, BASEOFF)])
 
@@ -593,7 +599,7 @@ if CID in AMY_FAMILY:
         if name in ('Punch', 'Kick', 'Hit'):
             keys = [(1, BASE, BASEOFF)] + [(f + 4, p_, o_) for f, p_, o_ in keys] + [(last + 14, BASE, BASEOFF)]   # out of and back to her pose
         elif name == 'Victory':
-            keys = keys + [(last + 14, BASE, BASEOFF)]          # lands, then settles into her moe pose and holds it
+            keys = keys + [(last + 14, MOE, MOEOFF)]            # lands, then settles into her moe pose and holds it (a victory pose)
         drop(name)
         bpy.ops.object.mode_set(mode='POSE')
         action(name, keys)

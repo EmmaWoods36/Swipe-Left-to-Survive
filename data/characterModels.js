@@ -35,7 +35,8 @@ const CLIPS = {idle: 'Idle', punch: 'Punch', kick: 'Kick', cast: 'Special', sign
 const CAST_CLIPS = {idle: 'Idle', punch: 'Blast', kick: 'Dismiss', cast: 'Cast', throw: 'Throw', signature: 'Flourish', ultimate: 'Flourish', transform: 'Flourish', guard: 'Guard', hit_reaction: 'Hit', victory: 'Victory', defeat: 'Defeat'};
 // Amy (and Goddess Amy): the same set, plus her own straight Punch, a REAL Kick (Kick of Discernment stays a
 // kick, Amber's call) and the held "main character" Transform pose.
-const AMY_CLIPS = {...CAST_CLIPS, punch: 'Punch', kick: 'Kick', transform: 'Transform'};
+// 'pose' = her moe picture pose (Studio "Chill" and where her victory ends); in battle she idles in a ready stance.
+const AMY_CLIPS = {...CAST_CLIPS, punch: 'Punch', kick: 'Kick', transform: 'Transform', pose: 'Pose'};
 
 // Dec 12: Amber's approved eight (rebuilt the same day with tools/build_cast_model.py: their own moves, a
 // prop in the left hand, arms down when standing) (Jade, Chloe, Adrian Vale, Simone Brooks, Camila Reyes, Ivy Mercer, The Pattern,

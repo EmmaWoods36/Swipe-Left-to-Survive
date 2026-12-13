@@ -59,7 +59,7 @@ const GUESS = {
   transform: /transform|power.?up|charge|ascend/i
 };
 // fallbacks when a model lacks a clip: signature -> cast -> punch, etc.
-const FALLBACK = {throw: ['cast', 'punch'], signature: ['cast', 'punch'], ultimate: ['signature', 'cast', 'punch'], kick: ['punch'], cast: ['punch'], dodge: ['guard', 'hit_reaction'], guard: ['hit_reaction'], run: ['walk'], transform: ['cast', 'victory']};
+const FALLBACK = {pose: ['idle'], throw: ['cast', 'punch'], signature: ['cast', 'punch'], ultimate: ['signature', 'cast', 'punch'], kick: ['punch'], cast: ['punch'], dodge: ['guard', 'hit_reaction'], guard: ['hit_reaction'], run: ['walk'], transform: ['cast', 'victory']};
 const LOOPING = new Set(['idle', 'walk', 'run', 'talk']);
 const HOLD = new Set(['defeat', 'victory']);
 

@@ -420,10 +420,10 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         }
       }
       else if(f.pending) fitCard(f, f.pending);
-      if(f.ghost3d){   // drifts, bobs and turns a little, three-quarters on so both eyes read
+      if(f.ghost3d){   // Amber: side profile only, facing the person it left on read; it just bobs
         f.ghost3d.position.y = f.ghost3d.userData.baseY + Math.sin(t * 2.1) * 0.07;
-        f.ghost3d.rotation.y = (f.side === 'amy' ? 0.8 : -0.8) + Math.sin(t * 0.9) * 0.18;
-        f.ghost3d.rotation.z = Math.sin(t * 1.3) * 0.05;
+        f.ghost3d.rotation.y = f.side === 'amy' ? Math.PI / 2 : -Math.PI / 2;
+        f.ghost3d.rotation.z = Math.sin(t * 1.3) * 0.04;
       }
       f.lunge *= Math.pow(f.heavy ? 0.03 : 0.0015, dt); f.knock *= Math.pow(f.heavy ? 0.02 : 0.002, dt); f.flash *= Math.pow(0.001, dt);
       const dir = f.side === 'amy' ? 1 : -1;
