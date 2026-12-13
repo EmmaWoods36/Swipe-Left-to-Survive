@@ -192,3 +192,10 @@ Malik's model is built and approved (Malik.zip).
 - Move visuals for the rest of the red flags, friends and green flags (they keep today's 2D effects).
 - Blink / lip-sync, reduced-motion toggle on the title screen (it's in the HUD), real-phone performance test.
 - Paid mesh generation: none spent (handoff: needs Amber's approval).
+
+## Dec 13: ChatGPT weight pass (SLTS2_Approved_Eight_and_Amy_Weight_Pass.zip)
+Rebuilt with `tools/build_cast_model.py` from the zip's GLBs: jade, simone_brooks, camila_reyes, ivy_mercer,
+algorithm, pattern, amy (01), amy_dressup_v2 (02), goddess_amy (04). Chloe and Adrian rebuilt byte-identical
+(the zip says they were unchanged), so the build is deterministic. Diff against the previous game files: only
+JOINTS_0/WEIGHTS_0 changed (positions, normals, textures, clips identical). Sources are not committed (270 MB).
+The 21-model review roster (SLTS2_Review_Roster_With_Latest_Hair.zip) is NOT in the game yet: awaiting Amber.
