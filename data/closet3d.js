@@ -54,6 +54,7 @@ export const CLOSET_PARTS = {
   amy3d_top_pink_varsity_pleats_layered_jacket: {glb: 'assets/3d/characters/amy/parts/amy3d_top_pink_varsity_pleats_layered_jacket.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_pink_varsity_pleats_layered_jacket.mask.json'},
   amy3d_top_pink_velour_tracksuit_hoodie: {glb: 'assets/3d/characters/amy/parts/amy3d_top_pink_velour_tracksuit_hoodie.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_pink_velour_tracksuit_hoodie.mask.json'},
   amy3d_top_red_draped_halter: {glb: 'assets/3d/characters/amy/parts/amy3d_top_red_draped_halter.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_red_draped_halter.mask.json'},
+  amy3d_top_red_shimmer_halter: {glb: 'assets/3d/characters/amy/parts/amy3d_top_red_shimmer_halter.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_red_shimmer_halter.mask.json'},
   amy3d_top_satin_bow_blouse: {glb: 'assets/3d/characters/amy/parts/amy3d_top_satin_bow_blouse.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_satin_bow_blouse.mask.json'},
   amy3d_top_school_cardigan_top: {glb: 'assets/3d/characters/amy/parts/amy3d_top_school_cardigan_top.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_school_cardigan_top.mask.json'},
   amy3d_bottom_black_leather_harness_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_black_leather_harness_skirt.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_black_leather_harness_skirt.mask.json'},
@@ -67,6 +68,7 @@ export const CLOSET_PARTS = {
   amy3d_bottom_pink_varsity_pleats_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_pink_varsity_pleats_skirt.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_pink_varsity_pleats_skirt.mask.json'},
   amy3d_bottom_pink_velour_tracksuit_joggers: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_pink_velour_tracksuit_joggers.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_pink_velour_tracksuit_joggers.mask.json'},
   amy3d_bottom_red_tie_mini_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_red_tie_mini_skirt.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_red_tie_mini_skirt.mask.json'},
+  amy3d_bottom_red_shimmer_mini: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_red_shimmer_mini.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_red_shimmer_mini.mask.json'},
   amy3d_bottom_school_pleated_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_school_pleated_skirt.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_school_pleated_skirt.mask.json'},
   amy3d_dress_cream_knit: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_cream_knit.glb', mask: 'assets/3d/characters/amy/parts/amy3d_dress_cream_knit.mask.json'},
   amy3d_dress_lolita_pink_long: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_lolita_pink_long.glb', mask: 'assets/3d/characters/amy/parts/amy3d_dress_lolita_pink_long.mask.json'},
@@ -83,6 +85,8 @@ export const CLOSET_PARTS = {
   amy3d_bottom_regular_belted_jeans: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_regular_belted_jeans.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_regular_belted_jeans.mask.json'},
   amy3d_hat_goddess_crown: {glb: 'assets/3d/characters/amy/parts/amy3d_hat_goddess_crown.glb', mask: 'assets/3d/characters/amy/parts/amy3d_hat_goddess_crown.mask.json'},
   amy3d_goddess_sleeve_drapes: {glb: 'assets/3d/characters/amy/parts/amy3d_goddess_sleeve_drapes.glb', mask: 'assets/3d/characters/amy/parts/amy3d_goddess_sleeve_drapes.mask.json'},
+  amy3d_top_regular_pink_top: {glb: 'assets/3d/characters/amy/parts/amy3d_top_regular_pink_top.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_regular_pink_top.mask.json'},
+  amy3d_top_goddess_jeweled_bodice: {glb: 'assets/3d/characters/amy/parts/amy3d_top_goddess_jeweled_bodice.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_goddess_jeweled_bodice.mask.json'},
 };
 // The dress-up base is bald, so if her current hairstyle has no 3D piece yet she keeps this one.
 export const BASE_HAIR = 'amy_hair_001';
