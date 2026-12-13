@@ -13,7 +13,7 @@ import {playBossCutscene} from '../scenes/bossScenes.js';
 import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatScene} from '../scenes/redFlagScenes.js';
 import {playGoddessRise} from './goddessRise.js';
 import {AudioManager} from '../audioManager.js';
-import {mountStage3D,stage3d} from './stage3d.js';
+import {mountStage3D,stage3d,preloadFighters} from './stage3d.js';
 import {playBigMove, resetBigMoveMemory} from './bigMove.js';
 import {renderedArt, renderedPoseFor, hasRenderedPoses} from '../../data/renderedSprites.js';
 import {playToxicGameOver} from '../scenes/toxicGameOver.js';
@@ -141,7 +141,9 @@ export function startBattleRaw(id, {bgKey=null}={}){
   const prepLines = applyPrep(battle);   // what Amy's afternoon set up (friends, quiet time)
   if(hpSync.secondWind) prepLines.unshift(tx(`Second wind: Amy pulled herself up to ${state.amyHp}/${state.amyMaxHp} HP (fights never start below 40%).`,`セカンドウインド：エイミーはHP ${state.amyHp}/${state.amyMaxHp}まで持ち直した（戦闘開始時は最低40%）。`));
   else if(state.amyHp < state.amyMaxHp * .5) prepLines.unshift(tx(`⚠ Amy starts this fight at ${state.amyHp}/${state.amyMaxHp} HP. (Food heals; sleep restores half.)`,`⚠ エイミーはHP ${state.amyHp}/${state.amyMaxHp}でこの戦闘に入る。（食事で回復、睡眠で半分回復）`));
+  const modelsLoading = preloadFighters(['amy', enemy.id, ...(enemy.id === 'pattern' ? ['goddess_amy'] : [])], state.outfit);
   playVsIntro({
+    hold: modelsLoading,
     playerName:tx('Amy','エイミー'), enemyName:state.lang==='ja'?enemy.jaName:enemy.name,
     enemySub:state.lang==='ja'?enemy.jaClassName:enemy.className,
     playerImg:Asset.portraits.amy, playerArt: renderedArt('amy', 'cutin') || undefined,

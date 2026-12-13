@@ -11,7 +11,7 @@ import {renderHealthBar, hpForBars} from '../battle/healthBars.js';
 import {popFx, playVsIntro, screenShake, showLifeNotification, playSupportCutin} from '../battle/vfx.js';
 import {FRIENDS} from '../../data/characters.js';
 import {SUPPORT_MOMENTS, WINGMAN_MOMENTS, pickMoment} from '../../data/supportMoments.js';
-import {mountStage3D, stage3d, disposeStage3D} from '../battle/stage3d.js';
+import {mountStage3D, stage3d, disposeStage3D, preloadFighters} from '../battle/stage3d.js';
 import {playBigMove, resetBigMoveMemory} from '../battle/bigMove.js';
 import {AudioManager} from '../audioManager.js';
 import {drawnHeightCm} from '../../data/characterHeights.js';
@@ -199,7 +199,7 @@ export function startVersus(id1, id2, events = true, cpu = 1, online = null){
   updateUi();
   log(`${fname(f1)} ${L('vs', '対')} ${fname(f2)} · ${online ? `${L('Online', 'オンライン')} · ${online.theirTag}` : `CPU ${L(lv.en, lv.ja)}`}`);
   setActions([]);
-  playVsIntro({playerName: fname(f1), enemyName: fname(f2), enemySub: online ? online.theirTag : f2.className ? L(f2.className, f2.jaClassName) : f2.id === 'amy' ? L('Main Character', '主人公') : (f2.group === 'red' ? 'Red Flag' : f2.group === 'friend' ? L('Bestie', '親友') : L('Green Flag', 'グリーンフラッグ')),
+  playVsIntro({hold: preloadFighters([f1.base || f1.id, f2.base || f2.id], state.outfit), playerName: fname(f1), enemyName: fname(f2), enemySub: online ? online.theirTag : f2.className ? L(f2.className, f2.jaClassName) : f2.id === 'amy' ? L('Main Character', '主人公') : (f2.group === 'red' ? 'Red Flag' : f2.group === 'friend' ? L('Bestie', '親友') : L('Green Flag', 'グリーンフラッグ')),
     playerImg: fighterArt(f1), playerArt: f1.group === 'red' ? `assets/sprites/clean/talk/${f1.id}.png` : (!f1.base && renderedArt(f1.id, 'cutin')) || fighterArt(f1),
     enemyImg: fighterArt(f2), enemyArt: f2.group === 'red' ? `assets/sprites/clean/talk/${f2.id}.png` : (!f2.base && renderedArt(f2.id, 'cutin')) || fighterArt(f2),
     // same facing rule as the fight itself, so the two always face each other

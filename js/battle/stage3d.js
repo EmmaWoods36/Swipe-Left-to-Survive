@@ -734,6 +734,20 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   return S;
 }
 
+// Load the fighters' 3D models (and Amy's closet pieces) ahead of the fight, so they're cached by the time the
+// stage builds them: the VS screen waits on this (Amber, Dec 13: keep VS up until they're fully loaded).
+// Resolves when everything has loaded or failed; never rejects.
+export function preloadFighters(ids, amyOutfit = null){
+  const jobs = [];
+  for(const id of ids){
+    let entry = modelFor(id); if(!entry) continue;
+    if(id === 'amy') entry = dressedEntry(entry, amyOutfit);
+    jobs.push(loadGLB(entry.glb));
+    if(id === 'amy' && entry.parts) for(const {part} of partsForOutfit(amyOutfit, {hairBaked: !!entry.hairBaked})) jobs.push(loadGLB(part.glb));
+  }
+  jobs.push(loadGLB('assets/3d/vfx/ghost.glb'));
+  return Promise.allSettled(jobs);
+}
 export function disposeStage3D(){
   if(!S) return;
   cancelAnimationFrame(S.raf());

@@ -403,7 +403,7 @@ function fitArt(img, box, target){
 // VS screen: player 1 slides in across the TOP half, player 2 across the BOTTOM half, using
 // Amber's eye-strip cut-ins (player 1 mirrored, so the two face each other). A fighter with
 // no strip yet shows their art framed on the head in that half.
-export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', playerSub='', playerImg, playerArt, enemyImg, enemyArt, enemyColor='#ff3f6c', playerFlip=false, enemyFlip=false, playerStrip=null, enemyStrip=null}, done){
+export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', playerSub='', playerImg, playerArt, enemyImg, enemyArt, enemyColor='#ff3f6c', playerFlip=false, enemyFlip=false, playerStrip=null, enemyStrip=null, hold=null}, done){
   const layer = fx();
   layer.innerHTML = '';
   const wrap = document.createElement('div');
@@ -428,8 +428,13 @@ export function playVsIntro({playerName='Amy', enemyName='Enemy', enemySub='', p
   let ended = false;
   const end = ()=>{ if(ended) return; ended = true; wrap.classList.add('out'); setTimeout(()=>{ wrap.remove(); done&&done(); }, 380); };
   setTimeout(()=>{ wrap.classList.add('slam'); screenShake(); try{ AudioManager.playSfx('attack'); }catch(e){} }, 820);
-  setTimeout(end, 3200);   // long enough for the strips' slow pan
-  wrap.addEventListener('click', end);
+  // `hold`: the fighters' 3D models loading. The VS screen stays up until they're in (Amber, Dec 13), so the
+  // fight opens with everyone already there; a tap skips only once they are. Never more than 12 s.
+  let loaded = !hold, wantEnd = false;
+  const tryEnd = ()=>{ wantEnd = true; if(loaded) end(); };
+  if(hold){ Promise.race([hold, new Promise(r => setTimeout(r, 12000))]).then(()=>{ loaded = true; if(wantEnd) end(); }); }
+  setTimeout(tryEnd, 3200);   // long enough for the strips' slow pan
+  wrap.addEventListener('click', tryEnd);
 }
 
 // Cut-in flash: the character's eye strip whooshes across the screen (left to right for

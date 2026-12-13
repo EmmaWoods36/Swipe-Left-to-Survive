@@ -182,6 +182,8 @@ The fighting and posing is 3D; the cut-ins (VS screen, big moves, friend summons
 conversation sprites stay Amber's 2D art, on purpose. On the battlefield a character with a 3D model never shows
 as 2D: the card stays hidden while the model loads (during the VS screen), the 3D ghost is preloaded, and with a
 Goddess model 3D Amy holds until the 3D Goddess swaps in. The 2D card only appears if a model fails to load.
+The models start loading when the battle starts (`preloadFighters`), and the VS screen stays up until they're in
+(at least 3.2 s, at most 12 s; a tap skips only once they're loaded), so the fight opens with both fighters there.
 Malik's model is built and approved (Malik.zip).
 
 ## Not done yet
