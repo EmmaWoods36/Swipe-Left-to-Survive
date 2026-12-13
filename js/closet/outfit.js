@@ -1,10 +1,21 @@
 import {CLOSET_ITEMS} from '../../data/closetManifest.js';
 
+// the profile (js/profile.js, kept across New Games) remembers who was ever beaten. Read directly so this file
+// doesn't pull in state.js (the wardrobe tests run it outside a browser).
+function everBeaten(id){
+  try{ const p = JSON.parse(globalThis.localStorage?.getItem('slts_profile_v1') || 'null'); return !!(p && Array.isArray(p.beaten) && p.beaten.includes(id)); }
+  catch(e){ return false; }
+}
+
 const slots = {hair:'hair',tops:'top',bottoms:'bottom',dresses:'dress',full_outfits:'full',swimwear:'swim',outerwear:'outerwear',shoes:'shoes'};
 export function outfitItems(outfit){
   return Object.values(outfit || {}).flat().filter(item => item?.id);
 }
 export function ownsItem(state,item){
+  // Amy's own outfit pieces: regular ones are hers from the start, Goddess ones once the Pattern is beaten
+  // (this save, or any earlier clear: the profile remembers it across New Games)
+  if(item.unlock === 'pattern') return !!(state.defeated?.has?.('pattern') || everBeaten('pattern'));
+  if(item.ownedFromStart) return true;
   return !!(item.ownedByDefault || state.ownedClothes?.includes(item.id));
 }
 export function initializeWardrobe(state){

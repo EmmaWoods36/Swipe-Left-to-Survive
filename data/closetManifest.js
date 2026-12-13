@@ -32,7 +32,7 @@ export const CLOSET_CATEGORIES = [
   {
     "id": "dresses",
     "label": "Dresses",
-    "ja": "ドレス"
+    "ja": "ワンピース"
   },
   {
     "id": "full_outfits",
@@ -2172,7 +2172,7 @@ export const CLOSET_ITEMS = [
     "id": "amy3d_dress_red_ruched",
     "category": "dresses",
     "name": "Red Satin Ruched Halter Mini Dress",
-    "ja": "赤サテンのギャザー・ホルターミニドレス",
+    "ja": "赤サテンのギャザー・ホルターミニワンピース",
     "price": 4800,
     "thumb": "assets/dressup/3d/dress_red_ruched.png",
     "overlay": null,
@@ -2200,7 +2200,7 @@ export const CLOSET_ITEMS = [
     "id": "amy3d_dress_gothic_01",
     "category": "dresses",
     "name": "Gothic Lace Bell-Sleeve Dress with Chains",
-    "ja": "チェーン付きゴシックレースのベルスリーブドレス",
+    "ja": "チェーン付きゴシックレースのベルスリーブワンピース",
     "price": 5200,
     "thumb": "assets/dressup/3d/dress_gothic_01.png",
     "overlay": null,
@@ -2213,7 +2213,7 @@ export const CLOSET_ITEMS = [
     "id": "amy3d_dress_gothic_02",
     "category": "dresses",
     "name": "Off-Shoulder Tiered Gothic Dress",
-    "ja": "オフショルダーのティアードゴシックドレス",
+    "ja": "オフショルダーのティアードゴシックワンピース",
     "price": 4800,
     "thumb": "assets/dressup/3d/dress_gothic_02.png",
     "overlay": null,
@@ -2226,7 +2226,7 @@ export const CLOSET_ITEMS = [
     "id": "amy3d_dress_gothic_03",
     "category": "dresses",
     "name": "Gothic Lace Corset Dress with Train",
-    "ja": "トレーン付きゴシックレースのコルセットドレス",
+    "ja": "トレーン付きゴシックレースのコルセットワンピース",
     "price": 5600,
     "thumb": "assets/dressup/3d/dress_gothic_03.png",
     "overlay": null,
@@ -2239,7 +2239,7 @@ export const CLOSET_ITEMS = [
     "id": "amy3d_dress_lolita_bw",
     "category": "dresses",
     "name": "Black & White Puff-Sleeve Lolita Dress",
-    "ja": "白黒パフスリーブのロリータドレス",
+    "ja": "白黒パフスリーブのロリータワンピース",
     "price": 4200,
     "thumb": "assets/dressup/3d/dress_lolita_bw.png",
     "overlay": null,
@@ -2252,7 +2252,7 @@ export const CLOSET_ITEMS = [
     "id": "amy3d_dress_lolita_pink",
     "category": "dresses",
     "name": "Pink Tiered Bow Lolita Dress",
-    "ja": "ピンクのリボン付きティアードロリータドレス",
+    "ja": "ピンクのリボン付きティアードロリータワンピース",
     "price": 4400,
     "thumb": "assets/dressup/3d/dress_lolita_pink.png",
     "overlay": null,
@@ -2618,7 +2618,7 @@ export const CLOSET_ITEMS = [
     "id": "amy3d_dress_cream_knit",
     "category": "dresses",
     "name": "Cream Off-Shoulder Knit Dress",
-    "ja": "クリームのオフショルダーニットドレス",
+    "ja": "クリームのオフショルダーニットワンピース",
     "price": 3600,
     "thumb": "assets/dressup/3d/dress_cream_knit.png",
     "overlay": null,
@@ -2631,7 +2631,7 @@ export const CLOSET_ITEMS = [
     "id": "amy3d_dress_lolita_pink_long",
     "category": "dresses",
     "name": "Long Pink Tiered Lolita Gown",
-    "ja": "ロングのピンク・ティアードロリータドレス",
+    "ja": "ロングのピンク・ティアードロリータワンピース",
     "price": 8500,
     "thumb": "assets/dressup/3d/dress_lolita_pink_long.png",
     "overlay": null,
@@ -2729,6 +2729,37 @@ export const CLOSET_ITEMS = [
     "renderLayer": 12,
     "ownedByDefault": false,
     "shopVisible": true,
+    "only3d": true
+  },
+  // Dec 13: Amy's own outfits as closet pieces (ChatGPT Part B). Never in the shop. Regular pieces are hers from the
+  // start (not auto-equipped); Goddess pieces unlock once the Pattern is beaten, in this save or any earlier one
+  // (js/closet/outfit.js ownsItem). Wearing them is only clothes: the Goddess transformation stays a battle thing.
+  {
+    "id": "amy3d_shoes_regular_pink_boots",
+    "category": "shoes",
+    "name": "Amy's Pink Heeled Ankle Boots",
+    "ja": "エイミーのピンクのヒールアンクルブーツ",
+    "price": 0,
+    "thumb": "assets/dressup/3d/shoes_regular_pink_boots.png",
+    "overlay": null,
+    "renderLayer": 12,
+    "ownedByDefault": false,
+    "ownedFromStart": true,
+    "shopVisible": false,
+    "only3d": true
+  },
+  {
+    "id": "amy3d_shoes_goddess_gold_boots",
+    "category": "shoes",
+    "name": "Goddess Gold Jeweled Boots",
+    "ja": "女神のゴールドジュエルブーツ",
+    "price": 0,
+    "thumb": "assets/dressup/3d/shoes_goddess_gold_boots.png",
+    "overlay": null,
+    "renderLayer": 12,
+    "ownedByDefault": false,
+    "unlock": "pattern",
+    "shopVisible": false,
     "only3d": true
   }
 ];
