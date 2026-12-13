@@ -452,7 +452,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         f.glow.material.opacity = 0.16 + Math.sin(t * 2.4 + (f.side === 'amy' ? 0 : 1)) * 0.05;   // faint: on a real floor a bright disc reads as a stage spotlight
         // the fighter's colored light is for the unlit 2D card's floor glow; at full strength it washes a lit
         // 3D model out (3D Amy read pale lavender), so a model only gets a touch of it, plus the hit flash
-        f.light.intensity = 1.2 + f.flash * 14;
+        f.light.intensity = 1.2 + Math.min(1, f.flash) * 4;   // was flash * 14: big hits blew the model out to a pale silhouette
         continue;
       }
       if(f.feet !== undefined){ f.card.position.y = f.feet * K; f.rim.position.y = f.feet * K; }

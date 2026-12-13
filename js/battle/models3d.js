@@ -395,7 +395,9 @@ export class ModelFighter {
     for(const m of this.materials){
       if(m.emissive && m.userData.baseEmissive){
         m.emissive.copy(m.userData.baseEmissive);
-        if(this.flash > 0.01) m.emissive.add(new THREE.Color(this.flash * 0.55, this.flash * 0.5, this.flash * 0.55));
+        // UAT Dec 13: a full-strength white flash turned both fighters into pale silhouettes on big hits.
+        // A short, capped, warm tint reads as "hit" and keeps the fighter (and their reaction) visible.
+        if(this.flash > 0.01){ const k = Math.min(1, this.flash) * 0.26; m.emissive.add(new THREE.Color(k, k * 0.86, k * 0.92)); }
       }
       if(this.opacity < 1){ if(!m.userData.faded){ m.userData.baseTransparent = m.transparent; m.userData.faded = true; } m.transparent = true; m.opacity = this.opacity; }
       else if(m.userData.faded){ m.opacity = 1; m.transparent = m.userData.baseTransparent; m.userData.faded = false; }   // faded back in (3D supports)

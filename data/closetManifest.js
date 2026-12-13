@@ -2771,6 +2771,7 @@ export const CLOSET_ITEMS = [
     "renderLayer": 12,
     "ownedByDefault": false,
     "ownedFromStart": true,
+    "supersededBy": "amy_shoes_011",
     "shopVisible": false,
     "only3d": true
   },
@@ -2799,6 +2800,7 @@ export const CLOSET_ITEMS = [
     "renderLayer": 15,
     "ownedByDefault": false,
     "ownedFromStart": true,
+    "supersededBy": "amy_bottoms_001",
     "shopVisible": false,
     "only3d": true
   },
@@ -2841,6 +2843,7 @@ export const CLOSET_ITEMS = [
     "renderLayer": 20,
     "ownedByDefault": false,
     "ownedFromStart": true,
+    "supersededBy": "amy_tops_009",
     "shopVisible": false,
     "only3d": true
   },

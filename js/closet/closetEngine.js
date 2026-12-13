@@ -4,7 +4,7 @@ import {clearStage,button,renderHud,screenLayer} from '../screens.js';
 import {setBackground,imageWithFallback} from '../assets.js';
 import {CLOSET_CATEGORIES,CLOSET_ITEMS} from '../../data/closetManifest.js';
 import {renderPaperDoll} from './paperDoll.js';
-import {initializeWardrobe,ownsItem,equipItem,purchaseItem,outfitItems} from './outfit.js';
+import {initializeWardrobe,ownsItem,equipItem,unequipItem,canRemove,purchaseItem,outfitItems} from './outfit.js';
 import {wardrobeVisible} from '../../data/closet3d.js';
 import {AudioManager} from '../audioManager.js';
 
@@ -76,9 +76,15 @@ function renderItems(){
     const title=document.createElement('b');title.textContent=state.lang==='ja'?item.ja:item.name;card.append(title);
     const cost=document.createElement('small');cost.textContent=owned?tx('Owned','所有済み'):`${item.starter?tx('Starter · ','スターター · '):''}${item.price.toLocaleString()} SLF`;card.append(cost);
     if(mode==='closet'){
-      const removable=state.outfit.accessories?.some(i=>i.id===item.id);
-      const wear=button(removable?tx('Remove','外す'):equipped.has(item.id)?tx('Wearing','着用中'):tx('Wear','着る'),()=>{state.outfit=equipItem(state.outfit,item);saveGame();renderDoll();renderItems();});
-      wear.setAttribute('aria-pressed',String(equipped.has(item.id)));card.append(wear);
+      // On = "Wearing · Remove" (one click takes it off); off = "Wear". Accessories already toggled; slot pieces now
+      // come off too (hair stays: there's always a hairstyle).
+      const on=equipped.has(item.id), isAcc=state.outfit.accessories?.some(i=>i.id===item.id), removable=on&&(isAcc||canRemove(item));
+      const wear=button(removable?tx('✓ Wearing · Remove','✓ 着用中・外す'):on?tx('✓ Wearing','✓ 着用中'):tx('Wear','着る'),()=>{
+        state.outfit=(on&&!isAcc&&canRemove(item))?unequipItem(state.outfit,item):equipItem(state.outfit,item);saveGame();renderDoll();renderItems();
+        status(on&&removable?tx(`Took off: ${item.name}`,`外した：${item.ja}`):'');
+      });
+      if(removable) wear.title=tx('Click to take it off','クリックで外す');
+      wear.setAttribute('aria-pressed',String(on));card.append(wear);
     }else{
       card.append(button(mode==='fittingRoom'?tx('Try on','試着'):tx('Fitting room','試着室'),()=>{if(mode==='boutique')showFittingRoom(item);else{preview=equipItem(preview,item);renderDoll();renderItems();renderActions();}}));
       if(!owned){const buy=button(tx(`Buy · ${TIME_COSTS.shopping/60} hr`,`買う · ${TIME_COSTS.shopping/60}時間`),()=>buyItem(item),'primary');buy.disabled=state.funds<item.price;buy.title=tx(`Costs ${item.price} SLF and ${TIME_COSTS.shopping/60} hours`,`${item.price} SLFと${TIME_COSTS.shopping/60}時間かかる`);card.append(buy);}

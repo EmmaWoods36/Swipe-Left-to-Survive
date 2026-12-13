@@ -268,7 +268,9 @@ export function flingEffect(path, {from = 'enemy', to = from === 'amy' ? 'enemy'
   const mid = {x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - r.height * 0.05};
   const frames = self
     ? [at(b, 0.4, 0, 0), at(b, 1.04, 0, 1, arrive), at(b, 1.1, 0, 0.9, 0.7), at(b, 1.22, 0, 0)]
-    : [at(a, 0.28, -10, 0), at(a, 0.42, -8, 1, 0.08), at(mid, 0.72, -3, 1, arrive * 0.6), at(b, 0.95, 0, 1, arrive), at(b, 1.1, 2, 0.95, 0.6), at({x: b.x + (b.x - a.x) * 0.04, y: b.y}, 1.2, 4, 0)];
+    // lands big, blooms, then CLEARS the target quickly so you can see them react (UAT Dec 13: Adrian's heart bomb
+    // sat over Amy until she read as a pale silhouette)
+    : [at(a, 0.28, -10, 0), at(a, 0.42, -8, 1, 0.08), at(mid, 0.72, -3, 1, arrive * 0.6), at(b, 0.95, 0, 1, arrive), at({x: b.x, y: b.y - size * 0.12}, 1.3, 2, 0.5, arrive + 0.14), at({x: b.x + (b.x - a.x) * 0.04, y: b.y - size * 0.2}, 1.45, 4, 0, arrive + 0.3), at({x: b.x, y: b.y - size * 0.2}, 1.45, 4, 0)];
   const timing = {duration: T, easing: 'cubic-bezier(.22,.7,.3,1)', fill: 'both'};   // 'both': trail copies stay hidden while they wait to start
   art('move-fx-art').animate(frames, timing);
   if(!self && !reduced) [1, 2, 3].forEach(k => art('move-fx-art ghost').animate(frames.map(f => ({...f, opacity: f.opacity * (0.42 - k * 0.11)})), {...timing, delay: k * 32}));
@@ -282,7 +284,7 @@ function impactAt(p, color, size, reduced){
   box.style.left = p.x + 'px'; box.style.top = p.y + 'px'; box.style.setProperty('--fx', color);
   host.append(box);
   const part = (cls, w) => { const e = document.createElement('i'); e.className = cls; if(w){ e.style.width = e.style.height = w + 'px'; } box.append(e); return e; };
-  part('fx-flash', size * 0.9).animate([{transform: 'translate(-50%,-50%) scale(.2)', opacity: 0.95}, {transform: 'translate(-50%,-50%) scale(1.5)', opacity: 0}], {duration: 380, easing: 'ease-out', fill: 'forwards'});
+  part('fx-flash', size * 0.6).animate([{transform: 'translate(-50%,-50%) scale(.2)', opacity: reduced ? 0.45 : 0.7}, {transform: 'translate(-50%,-50%) scale(1.6)', opacity: 0}], {duration: 300, easing: 'ease-out', fill: 'forwards'});   // a contained pop, not a full-body whiteout
   part('fx-ring', size * 0.45).animate([{transform: 'translate(-50%,-50%) scale(.3)', opacity: 1}, {transform: 'translate(-50%,-50%) scale(2.4)', opacity: 0}], {duration: 460, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'forwards'});
   if(!reduced) for(let i = 0; i < 14; i++){
     const deg = Math.random() * 360, d = size * (0.26 + Math.random() * 0.34);

@@ -1,4 +1,5 @@
 import {state,clamp,autosave} from '../state.js';
+import {tuningFor} from '../../data/battleTuning.js';
 import {markRomance} from '../profile.js';
 import {callName} from '../../data/callNames.js';
 import {tx} from '../localization.js';
@@ -7,7 +8,7 @@ import {setBackground,imageWithFallback,Asset} from '../assets.js';
 import {RED_FLAGS,STORY_ORDER,GIRL_RED_FLAGS,GHOST_PRONE} from '../../data/redFlags.js';
 import {GREEN_FLAGS} from '../../data/greenFlags.js';
 import {syncAmyHp,enemyBarCount,hpForBars,renderHealthBar} from './healthBars.js';
-import {popFx,playVsIntro,playSpecialCutin,screenShake,getCutinPath,showLifeNotification,playMoveFx,enemyVfxPath,moveColor} from './vfx.js';
+import {moveCallout,popFx,playVsIntro,playSpecialCutin,screenShake,getCutinPath,showLifeNotification,playMoveFx,enemyVfxPath,moveColor} from './vfx.js';
 import {supportMenu,useSupport} from './supports.js';
 import {playBossCutscene} from '../scenes/bossScenes.js';
 import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatScene} from '../scenes/redFlagScenes.js';
@@ -122,6 +123,24 @@ export function startBattle(id){
 
 const SERIOUS_FIGHTS = new Set(['body_bag', 'normal_fake', 'dark_humor']);
 
+// ---- pacing: Amy's Finisher meter and the enemy's big-move warning (data/battleTuning.js) ----
+// Every fight starts both meters empty (a retry is a new fight object, so it resets too).
+function freshPacing(enemyId){
+  const t = tuningFor(enemyId);
+  return {finisher: 0, finisherSteps: t.finisherSteps, enemyCharge: 0, enemySteps: t.enemySteps, enemyPrimed: null, amyTurns: 0};
+}
+// one step per COMPLETED eligible turn (regular attack, Check Receipts, calling a friend); never from the finisher
+function chargeFinisher(b){
+  if(!b || b.goddess || (b.enemy && b.enemy.id === 'pattern')) return;   // Goddess / Pattern have their own rules
+  b.amyTurns = (b.amyTurns || 0) + 1;
+  const steps = b.finisherSteps || 3, before = b.finisher || 0;
+  b.finisher = Math.min(steps, before + 1);
+  updateBattleUi();
+  if(b.finisher >= steps && before < steps) setTimeout(()=>{ if(state.battle === b) popFx(tx('✦ FINISHER READY ✦','✦ フィニッシャー準備完了 ✦')); }, 650);
+}
+const finisherReady = b => !!b && (b.finisher || 0) >= (b.finisherSteps || 3);
+const pips = (n, of) => '◆'.repeat(Math.min(n, of)) + '◇'.repeat(Math.max(0, of - n));
+
 export function startBattleRaw(id, {bgKey=null}={}){
   resetBigMoveMemory();
   markFought(id);   // Versus mode: anyone you've fought becomes playable
@@ -139,7 +158,8 @@ export function startBattleRaw(id, {bgKey=null}={}){
   const enemyMaxHp = hpForBars(enemyBars);
   const battle = {
     type:'redFlag', enemy, enemyBars, enemyMaxHp, enemyHp:enemyMaxHp, turn:'amy', patternClarity:0, bgKey,
-    log: message => setBattleLog(message)
+    log: message => setBattleLog(message),
+    ...freshPacing(id)
   };
   state.battle = battle;
   const prepLines = applyPrep(battle);   // what Amy's afternoon set up (friends, quiet time)
@@ -169,7 +189,7 @@ export function startGreenFlagBattle(id){
   // load the apartment for a location-only key like the Beachside Café and could land over it)
   clearStage(); if(!getLocationBg(gf.bg, getDaypartFromClock(state.clockMinutes))) setBackground(gf.bg || 'beach');
   const bars = gf.bars || 3;
-  state.battle = {type:'greenFlag', enemy:gf, enemyBars:bars, enemyMaxHp:hpForBars(bars), enemyHp:hpForBars(bars), turn:'amy', log:setBattleLog};
+  state.battle = {type:'greenFlag', enemy:gf, enemyBars:bars, enemyMaxHp:hpForBars(bars), enemyHp:hpForBars(bars), turn:'amy', log:setBattleLog, ...freshPacing(gf.id)};
   renderBattle({green:true});
   setBattleLog(tx(`${gf.name} appears. Amy’s usual moves suddenly feel extremely unserious.`,`${gf.jaName}が現れた。エイミーのいつもの技が急にすごく場違いに感じる。`));
 }
@@ -232,11 +252,24 @@ function updateBattleUi(){
   if(card){
     const d = Math.round(state.delusion||0);
     card.insertAdjacentHTML('beforeend', `<div class="delusion-meter${d>=70?' danger':''}" title="${tx('At 100, Amy talks herself into him and the fight is lost.','100になると、エイミーは自分を言いくるめてしまい負けになる。')}"><span>${tx('Delusion','妄想')}</span><div><i style="width:${Math.min(100,d)}%"></i></div><b>${d}</b></div>`);
+    // Finisher meter (Versus Hype look): regular Amy, not Goddess / The Pattern
+    if(!b.goddess && b.enemy.id !== 'pattern' && b.finisherSteps){
+      const n = b.finisher || 0, of = b.finisherSteps, full = n >= of;
+      card.insertAdjacentHTML('beforeend', `<div class="hype-meter finisher-meter${full ? ' full' : ''}" title="${tx('Fills one step per completed attack, Check Receipts or friend call. Girl, Stand Up! spends all of it.','攻撃・証拠確認・友だち呼び出しを1回終えるごとに1段階。「立ち上がれ！」で全部使う。')}"><span>${tx('Finisher','フィニッシャー')}</span><div><i style="width:${Math.round(n / of * 100)}%"></i></div><b>${full ? tx('READY ★','準備完了 ★') : `${pips(n, of)} ${n}/${of}`}</b></div>`);
+    }
     // The Pattern: before Amy transforms, every attack helps her remember herself. Show it.
     if(b.enemy.id === 'pattern' && !b.patternTransformed){
       const c = Math.round(b.patternClarity || 0), hits = Math.round(c / PATTERN_STEP);
       card.insertAdjacentHTML('beforeend', `<div class="transform-meter" title="${tx('Each attack fills this. The last step only comes after The Pattern puts her down.','攻撃するたびに溜まる。最後の一歩は、パターンに倒されたあとにだけ来る。')}"><span>✨ ${tx('Remembering herself','自分を思い出す')}</span><div><i style="width:${c}%"></i></div><b>${hits}/8</b></div>`);
     }
+  }
+  // the enemy's big move builds up where Amy can see it
+  const ecard = document.getElementById('enemyHpCard');
+  const special = ecard && (b.enemy.moves || []).find(m => m.type === 'special' && !m.ghost);
+  if(special && !(b.enemy.id === 'pattern' && !b.patternTransformed) && b.enemySteps){
+    const n = b.enemyPrimed ? b.enemySteps : (b.enemyCharge || 0), primed = !!b.enemyPrimed;
+    const nm = state.lang === 'ja' ? (special.jaName || special.name) : special.name;
+    ecard.insertAdjacentHTML('beforeend', `<div class="hype-meter enemy-big${primed ? ' full warn' : ''}"><span>${primed ? '⚠' : ''} ${nm}</span><div><i style="width:${Math.round(n / b.enemySteps * 100)}%"></i></div><b>${primed ? tx('NEXT TURN','次のターン') : `${n}/${b.enemySteps}`}</b></div>`);
   }
   renderHud();
 }
@@ -270,7 +303,9 @@ function setAmyActions(){
     // Against The Pattern this only works once Amy has transformed — say so instead of promising damage
     (b && b.enemy.id === 'pattern' && !b.patternTransformed)
       ? {label:tx('Girl, Stand Up!','立ち上がれ！'), sub:tx(`Locked · she has to remember herself first (${Math.round((b.patternClarity||0)/PATTERN_STEP)}/8)`,`ロック中・まず自分を思い出す（${Math.round((b.patternClarity||0)/PATTERN_STEP)}/8）`), className:'primary', disabled:true, onClick:()=>{}}
-      : {label:tx('Girl, Stand Up!','立ち上がれ！'), sub:tx(`Big move · ${stand} dmg`,`必殺技・${stand}ダメージ`), className:'primary', onClick:()=>amyAttack({name:'Girl, Stand Up!',damage:stand,type:'special'})},
+      : finisherReady(b)
+        ? {label:tx('★ Girl, Stand Up! · READY','★ 立ち上がれ！・準備完了'), sub:tx(`Finisher ${pips(b.finisherSteps, b.finisherSteps)} · ${stand} dmg · uses the whole meter`,`フィニッシャー ${pips(b.finisherSteps, b.finisherSteps)}・${stand}ダメージ・ゲージを全部使う`), className:'primary ready', onClick:()=>{ b.finisher = 0; amyAttack({name:'Girl, Stand Up!',damage:stand,type:'special'}); }}
+        : {label:tx('🔒 Girl, Stand Up!','🔒 立ち上がれ！'), sub:tx(`Finisher ${pips(b ? b.finisher||0 : 0, b ? b.finisherSteps||3 : 3)} · ${(b ? b.finisherSteps||3 : 3) - (b ? b.finisher||0 : 0)} more turn${(b ? b.finisherSteps||3 : 3) - (b ? b.finisher||0 : 0) === 1 ? '' : 's'} of attacks, receipts or friends`,`フィニッシャー ${pips(b ? b.finisher||0 : 0, b ? b.finisherSteps||3 : 3)}・あと${(b ? b.finisherSteps||3 : 3) - (b ? b.finisher||0 : 0)}ターン（攻撃・証拠・友だち）`), className:'primary', disabled:true, onClick:()=>{}},
     ...(isMandatoryPrologue ? [] : [{label:tx('Block / Leave','ブロックして離れる'), sub:tx('End the date now · no win, no loss','今すぐ終わらせる・勝ちも負けもなし'), className:'danger wide', onClick:escapeBattle}])
   ];
   setActions(actions);
@@ -287,6 +322,7 @@ function setSupportActions(){
     useSupport(x.id, b, ok=>{
       if(!state.battle) return;
       if(ok === false) return setSupportActions();      // meter too low: stay on the menu
+      chargeFinisher(b);                                // calling a friend is a full turn: it builds the Finisher meter
       updateBattleUi();
       if(b.enemyHp <= 0) return winBattle();           // a friend's hit can finish the fight
       afterAmyAction();
@@ -379,6 +415,7 @@ function amyAttack(move){
     playMoveFx('amy', state.lang==='ja' ? ({'Boundary Slash':'境界線スラッシュ','Phone Punch':'スマホパンチ','Kick of Discernment':'見極めキック','Check Receipts':'証拠確認','Girl, Stand Up!':'立ち上がれ！'}[move.name] || move.name) : move.name, {vfxPath: move.vfx || null, color: moveColor('amy', move.name, '#ff7cc7')}); screenShake(); stage3d.attack('amy', move.name); updateBattleUi();
     const mn = state.lang==='ja' ? ({'Boundary Slash':'境界線スラッシュ','Phone Punch':'スマホパンチ','Kick of Discernment':'見極めキック','Check Receipts':'証拠確認','Girl, Stand Up!':'立ち上がれ！'}[move.name] || move.name) : move.name;
     if(damage > 0 && !patternLine) setBattleLog(tx(`Amy · ${mn} → −${damage} HP`,`エイミー・${mn} → −${damage} HP`));
+    if(move.type !== 'special') chargeFinisher(b);   // a completed regular turn builds the Finisher meter
     if(b.enemyHp <= 0) return winBattle();
     if(b.enemy.id === 'pattern' && b.patternClarity >= 100 && !b.patternTransformed){
       return unlockPatternTransform();
@@ -477,11 +514,31 @@ function ghostTurn(b){
   setTimeout(()=>{ if(state.battle === b) enemyTurn(); }, 1100);
 }
 
+// Enemy move choice. Red flags pick at random among their own regular moves, so each date keeps its own rotation;
+// their big move (type 'special') builds up over enemySteps turns, is announced one turn ahead, then fires.
+// The Pattern's first phase keeps its scripted, unannounced pressure (it has to put Amy on her knees).
+function pickEnemyMove(b){
+  const moves = b.enemy.moves || [];
+  const special = moves.find(m => m.type === 'special' && !m.ghost);
+  const scripted = b.enemy.id === 'pattern' && !b.patternTransformed;
+  if(scripted || !special) return moves[Math.floor(Math.random() * moves.length)];
+  if(b.enemyPrimed){ const m = b.enemyPrimed; b.enemyPrimed = null; b.enemyCharge = 0; return m; }
+  const normals = moves.filter(m => m !== special);
+  const m = normals[Math.floor(Math.random() * normals.length)] || special;
+  b.enemyCharge = Math.min(b.enemySteps || 3, (b.enemyCharge || 0) + 1);
+  if(b.enemyCharge >= (b.enemySteps || 3)){
+    b.enemyPrimed = special;   // warn now; it lands on his next turn
+    const nm = state.lang === 'ja' ? (special.jaName || special.name) : special.name, who = state.lang === 'ja' ? (b.enemy.jaName || b.enemy.name) : b.enemy.name;
+    b.primeLine = tx(`⚠ ${who} is winding up ${nm} — it lands next turn. Call a friend, clear your Delusion, or end this first.`,`⚠ ${who}が「${nm}」の準備中 — 次のターンに来る。友だちを呼ぶ、妄想を減らす、それとも先に終わらせる？`);
+  }
+  return m;
+}
+
 function enemyTurn(){
   const b=state.battle; if(!b) return;
   if(b.ghost) return ghostTurn(b);
   if(!b.ghostReturn && canGhost(b) && Math.random() < (GHOST_PRONE.has(b.enemy.id) ? .24 : .13)) return startGhost(b);
-  let atk = b.enemy.moves[Math.floor(Math.random()*b.enemy.moves.length)];
+  let atk = pickEnemyMove(b);
   if(atk.ghost){                                   // a move that IS ghosting (Ghost Mode, Ghosting King)
     if(!b.ghostReturn && canGhost(b)){ popFx(state.lang==='ja'?(atk.jaName||atk.name):atk.name); return startGhost(b); }
     atk = b.enemy.moves.find(x => !x.ghost && x.type !== 'special') || b.enemy.moves[0];
@@ -512,14 +569,16 @@ function enemyTurn(){
     const moveName = state.lang==='ja'?(atk.jaName||atk.name):atk.name;
     playMoveFx('enemy', moveName, {vfxPath: enemyVfxPath(b.enemy.id, atk.name), color: moveColor(b.enemy.id, atk.name, b.type==='greenFlag' ? '#4ee875' : '#ff4f6d')}); screenShake(); stage3d.attack('enemy', atk.name); setTimeout(()=>amyPose('hurt', 700), 160);
     setBattleLog(`${atk.text || `${b.enemy.name} attacked.`}  (${tx('Amy','エイミー')} −${Math.max(0,dmg)} HP)`);
+    if(b.primeLine){ const line = b.primeLine; b.primeLine = null; setTimeout(()=>{ if(state.battle === b){ setBattleLog(line); popFx(tx('⚠ BIG MOVE NEXT TURN','⚠ 次のターンに大技')); } }, 900); }
     updateBattleUi();
     if(knockedDown){ setTimeout(()=>popFx(tx('Down… not out.','倒れても……終わらない。')), 500); setBattleLog(tx('Amy hits her knees. The Pattern waits for her to stay down. She doesn’t.','エイミーは膝をつく。パターンは彼女が立ち上がらないのを待つ。でも彼女は立ち上がる。')); }
     if(state.amyHp<=0 || state.delusion>=100) return gameOver(state.amyHp>0 ? 'delusion' : 'hp');
     setActions([]);
-    const back = ()=>{ if(state.battle) (state.battle.goddess ? setGoddessActions() : setAmyActions()); };
+    // readable hand-back after the enemy's move: a small cue over Amy once her hit reaction has played
+    const back = ()=>{ if(state.battle){ (state.battle.goddess ? setGoddessActions() : setAmyActions()); moveCallout(tx('Your turn','あなたのターン'), 'amy', '#7fd3ff'); } };
     // life happens mid-fight (not during The Pattern: that one stays serious)
     if(b.enemy.id !== 'pattern' && Math.random() < .38) setTimeout(()=>storyLifeEvent(back), 700);
-    else setTimeout(back, 600);
+    else setTimeout(back, atk.type === 'special' ? 1300 : 800);
   };
   if(atk.type==='special') stage3d.special('enemy', atk.name);
   if(atk.type==='special') playBigMove({who: b.enemy.id, side:'enemy', moveName: state.lang==='ja'?(atk.jaName||atk.name):atk.name,

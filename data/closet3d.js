@@ -29,6 +29,11 @@ export const CLOSET_PARTS = {
   amy_hair_001: {glb: 'assets/3d/characters/amy/parts/amy_hair_001_afro.glb'},
   // Dec 12: her cardigan, separated and rebuilt by Shun (source/dec12/05_...); tools/build_amy_piece.py
   amy_outerwear_001: {glb: 'assets/3d/characters/amy/parts/amy_cardigan_v1.glb', canonical: true},
+  // her everyday top, jeans and boots are baked into regular Amy; on the dress-up base (e.g. after she takes the
+  // cardigan off) the 2D defaults are shown with her own 3D pieces
+  amy_tops_009: {glb: 'assets/3d/characters/amy/parts/amy3d_top_regular_pink_top.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_regular_pink_top.mask.json', canonical: true},
+  amy_bottoms_001: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_regular_belted_jeans.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_regular_belted_jeans.mask.json', canonical: true},
+  amy_shoes_011: {glb: 'assets/3d/characters/amy/parts/amy3d_shoes_regular_pink_boots.glb', mask: 'assets/3d/characters/amy/parts/amy3d_shoes_regular_pink_boots.mask.json', canonical: true},
   // Dec 13: first auto-fitted (tools/fit_amy_garment.py), now the Blender fits from the latest wardrobe handoff
   amy3d_top_knit_crop:     {glb: 'assets/3d/characters/amy/parts/amy3d_top_knit_crop.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_knit_crop.mask.json'},
   amy3d_bottom_knit_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_knit_skirt.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_knit_skirt.mask.json'},
@@ -97,7 +102,8 @@ export const BASE_HAIR = 'amy_hair_001';
 export const SHOW_2D_ONLY_CLOTHES = false;
 export function hasPiece3d(id){ return !!(CLOSET_PARTS[id] && CLOSET_PARTS[id].glb); }
 // Whether an item shows in the shop / closet lists
-export function wardrobeVisible(item){ return SHOW_2D_ONLY_CLOTHES || hasPiece3d(item.id); }
+// supersededBy: a duplicate of another closet item (Amy's regular 3D top/jeans/boots ARE her default pieces now)
+export function wardrobeVisible(item){ return !item.supersededBy && (SHOW_2D_ONLY_CLOTHES || hasPiece3d(item.id)); }
 
 export const CLOSET_SLOTS = ['hair', 'top', 'bottom', 'dress', 'full', 'swim', 'outerwear', 'shoes', 'accessories'];
 
@@ -112,8 +118,11 @@ export function wearsNonCanonical3d(outfit){
 }
 // The model to show for Amy in this outfit: regular Amy (everyday outfit baked in) unless she's wearing
 // something else from the 3D closet, then the dress-up base that the pieces go on
+// (also when she has deliberately taken off a piece regular Amy has baked in: outfit.removed, set by the closet)
+const BAKED_SLOTS = ['outerwear', 'top', 'bottom', 'shoes'];
+export function removedBaked(outfit){ const r = outfit && outfit.removed; return !!r && BAKED_SLOTS.some(s => r[s]); }
 export function dressedEntry(entry, outfit){
-  if(!entry || !entry.dressUp || !DEV_MODELS[entry.dressUp] || !wearsNonCanonical3d(outfit)) return entry;
+  if(!entry || !entry.dressUp || !DEV_MODELS[entry.dressUp] || !(wearsNonCanonical3d(outfit) || removedBaked(outfit))) return entry;
   return {...entry, ...DEV_MODELS[entry.dressUp], dressUp: null};
 }
 
@@ -131,6 +140,11 @@ export function partsForOutfit(outfit, {keepHair = true, hairBaked = false} = {}
       if(part && part.glb) out.push({slot: slot === 'accessories' ? `acc:${item.category || i}` : slot, item, part});
     });
   }
+  // her everyday look has the pink top under the cardigan even when the save's top slot is empty (the default
+  // full-outfit/jeans order leaves it empty): show it unless she took her top off on purpose or wears a dress
+  const rm = outfit.removed || {};
+  if(!outfit.top && !outfit.dress && !outfit.full && !outfit.swim && !rm.top && CLOSET_PARTS.amy_tops_009)
+    out.push({slot: 'top', item: {id: 'amy_tops_009'}, part: CLOSET_PARTS.amy_tops_009, stand_in: true});
   if(keepHair && !out.some(p => p.slot === 'hair') && CLOSET_PARTS[BASE_HAIR])
     out.push({slot: 'hair', item: {id: BASE_HAIR}, part: CLOSET_PARTS[BASE_HAIR], stand_in: true});
   return out;

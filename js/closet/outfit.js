@@ -22,7 +22,7 @@ export function initializeWardrobe(state){
   state.outfit ||= {accessories:[]};
   // Preserve clothes from older saves before replacing an equipped item.
   state.ownedClothes = [...new Set([...(state.ownedClothes || []),...outfitItems(state.outfit).map(i=>i.id)])];
-  if(!outfitItems(state.outfit).length){
+  if(!outfitItems(state.outfit).length && !Object.keys(state.outfit.removed || {}).length){   // a fresh/old save, not a deliberate strip-down
     for(const item of CLOSET_ITEMS.filter(i=>i.ownedByDefault)) state.outfit = equipItem(state.outfit,item);
   }
   if(!state.outfit.hair){
@@ -30,9 +30,22 @@ export function initializeWardrobe(state){
     if(hair) state.outfit = equipItem(state.outfit,hair);
   }
 }
+// Taking a slot piece off on purpose (UAT Dec 13: clicking "Wearing" on the cardigan did nothing). The slot is
+// emptied AND remembered in outfit.removed, so 3D Amy uses the modular dress-up base instead of regular Amy (whose
+// everyday cardigan, top, jeans and boots are baked in), and an old save that simply never set a slot isn't
+// mistaken for a deliberate removal. Hair can't be taken off (the base under it is bald).
+export function slotOf(item){ return slots[item && item.category]; }
+export function canRemove(item){ const s = slotOf(item); return !!s && s !== 'hair'; }
+export function unequipItem(outfit,item){
+  const slot = slotOf(item); if(!slot || slot === 'hair') return outfit;
+  const next = {...outfit,accessories:[...(outfit.accessories || [])],removed:{...(outfit.removed || {})}};
+  if(next[slot] && next[slot].id === item.id){ next[slot] = null; next.removed[slot] = true; }
+  return next;
+}
 export function equipItem(outfit,item){
   const next = {...outfit,accessories:[...(outfit.accessories || [])]};
   const slot = slots[item.category];
+  if(slot && next.removed && next.removed[slot]){ next.removed = {...next.removed}; delete next.removed[slot]; }
   if(!slot){
     const selected = next.accessories.some(i=>i.id===item.id);
     next.accessories = next.accessories.filter(i=>i.category!==item.category);
