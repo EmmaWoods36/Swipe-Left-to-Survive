@@ -19,7 +19,7 @@ export const DUO_POSES = [
 
 // where they stand (x, in studio units) and how they turn (yaw); a = Amy (left), c = companion (right)
 const LAYOUT = {
-  hands:     {a: -0.3,  c: 0.3,  ay: 0.3,  cy: -0.3,  base: 'idle'},
+  hands:     {a: -0.27, c: 0.27, ay: 0.22, cy: -0.22, base: 'idle'},
   hug:       {a: -0.17, c: 0.17, ay: 1.3,  cy: -1.3,  base: 'idle'},
   five:      {a: -0.4,  c: 0.4,  ay: 0.45, cy: -0.45, base: 'idle'},
   lean:      {a: -0.2,  c: 0.21, ay: 0.25, cy: -0.15, base: 'idle'},
@@ -170,6 +170,24 @@ function frameOf(m){
 // half the shoulder span: the yardstick for how wide/deep a body is
 const shoulderHalf = B => wp(B.LeftArm).distanceTo(wp(B.RightArm)) / 2;
 
+// Whole-body language, so it isn't only the arms that move (Amber, Dec 12: "still looks stiff"):
+// lean the upper body toward `dir` (spread over the three spine bones), tilt the head toward it, lift a shoulder.
+function leanToward(B, dir, deg){
+  const d = dir.clone().setY(0); if(d.lengthSq() < 1e-6) return; d.normalize();
+  const axis = V().crossVectors(UP, d).normalize();   // turning about UP×d tips the top of the body toward d
+  const r = THREE.MathUtils.degToRad(deg);
+  [[B.Spine, 0.4], [B.Spine1, 0.3], [B.Spine2, 0.3]].forEach(([b, k]) => b && turnBone(b, axis, r * k));
+}
+function tiltHead(B, face, dir, rad){
+  const sideways = V().crossVectors(face, UP);          // turning about `face` tips the head toward face×UP
+  turnBone(B.Head, face.clone().normalize(), rad * (Math.sign(sideways.dot(dir)) || 1));
+}
+function shrug(B, side, rad){
+  const sh = B[side + 'Shoulder'], arm = B[side + 'Arm']; if(!sh || !arm) return;
+  const axis = V().crossVectors(wp(arm).sub(wp(sh)), UP); if(axis.lengthSq() < 1e-8) return;
+  turnBone(sh, axis.normalize(), rad);
+}
+
 // which hand is on the other person's side
 function nearSide(B, otherX){
   const l = B.LeftHand && wp(B.LeftHand).x, r = B.RightHand && wp(B.RightHand).x;
@@ -233,6 +251,8 @@ export function applyDuo(key, a, c, t){
   if(key === 'hands'){
     // Side by side, inner arms hanging a little toward each other; palms together, fingers down and curled
     // round each other's hand. Amy's hand is the nearer one (in front), the way photos read.
+    // leaning in to each other a little, heads tipped together
+    leanToward(A, V().set(cx - ax, 0, 0), 3); leanToward(C, V().set(ax - cx, 0, 0), 3);
     // The clasp hangs where BOTH can reach with a soft elbow: the higher of the two lowest points.
     const sa = wp(A[aN + 'Arm']), sc = wp(C[cN + 'Arm']);
     const mid = (sa.x + sc.x) / 2;
@@ -248,25 +268,29 @@ export function applyDuo(key, a, c, t){
     const fingers = down.clone().add(fwd.clone().multiplyScalar(0.35));
     placePalm(a, A, aN, contact, {fwd: fingers, palmN: toC, pole: back.clone().add(toC.clone().negate()).add(down), curl: 20, gap: 0.011});
     placePalm(c, C, cN, contact, {fwd: fingers, palmN: toC.clone().negate(), pole: back.clone().add(toC).add(down), curl: 20, gap: 0.011});
+    tiltHead(A, frameOf(a).face, toC, 0.12); tiltHead(C, frameOf(c).face, toC.clone().negate(), 0.08);
   }
   else if(key === 'five'){
     // Palms meet flat and upright about head height, between them; elbows bent and pointing down-and-out.
+    // The body goes with the arm: both lean in toward the slap and the raised shoulder lifts.
+    leanToward(A, V().set(cx - ax, 0, 0), 6); leanToward(C, V().set(ax - cx, 0, 0), 6);
+    shrug(A, aN, 0.14); shrug(C, cN, 0.14);
     const sa = wp(A[aN + 'Arm']), sc = wp(C[cN + 'Arm']);
     // an upside-down V: they stand apart enough that each arm angles up on its own side, and the hands meet in
     // the gap between their heads at about forehead height
-    // Arms nearly straight (84% of their length), so the height comes from each one's real arm: the lower of the
+    // Arms nearly straight (79% of their length; more and the hands leave the picture), so the height comes from each one's real arm: the lower of the
     // two reachable heights, so the shorter one isn't left on tiptoe.
     const mx = (sa.x + sc.x) / 2;
     const reachY = (B, side, sh) => {
       const L = wp(B[side + 'Arm']).distanceTo(wp(B[side + 'ForeArm'])) + wp(B[side + 'ForeArm']).distanceTo(wp(B[side + 'Hand']));
-      const dx = Math.abs(mx - sh.x), r = L * 0.84;
+      const dx = Math.abs(mx - sh.x), r = L * 0.79;
       return sh.y + Math.sqrt(Math.max(0.01, r * r - dx * dx)) + palmOf(B, side).len * 0.28;
     };
     const contact = V().set(mx, Math.min(reachY(A, aN, sa), reachY(C, cN, sc)), (sa.z + sc.z) / 2 + 0.1);
     const toC = V().set(Math.sign(cx - ax) || 1, 0, 0);
     const up = (away) => UP.clone().add(away.multiplyScalar(0.12));   // fingers up, tipped a touch outward
-    placePalm(a, A, aN, contact, {fwd: up(toC.clone().negate()), palmN: toC, pole: down.clone().add(toC.clone().negate().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 4, gap: 0.01});
-    placePalm(c, C, cN, contact, {fwd: up(toC.clone()), palmN: toC.clone().negate(), pole: down.clone().add(toC.clone().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 4, gap: 0.01});
+    placePalm(a, A, aN, contact, {fwd: up(toC.clone().negate()), palmN: toC, pole: down.clone().add(toC.clone().negate().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 9, gap: 0.01});
+    placePalm(c, C, cN, contact, {fwd: up(toC.clone()), palmN: toC.clone().negate(), pole: down.clone().add(toC.clone().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 9, gap: 0.01});
     // looking at each other, chins up a little toward the hands
     for(const [S, sgn] of [[A, 1], [C, -1]]){ turnBone(S.Head, UP, sgn * 0.3); turnBone(S.Head, V().set(1, 0, 0), -0.12); }
   }
@@ -276,6 +300,12 @@ export function applyDuo(key, a, c, t){
     // outside the other body (the elbows of the arms-over hugger are the widest point of the picture) and
     // every hand lands on the back's surface, so no arm cuts through anyone.
     const aTall = wp(A.Head).y >= wp(C.Head).y;
+    // the whole body hugs: both lean in, shoulders rise toward the ears as the arms wrap (more for the one whose
+    // arms go over), heads tip onto each other
+    for(const [S, m, om, over] of [[A, a, c, aTall], [C, c, a, !aTall]]){
+      leanToward(S, frameOf(m).face, 5);
+      shrug(S, 'Left', over ? 0.16 : 0.08); shrug(S, 'Right', over ? 0.16 : 0.08);
+    }
     for(const [S, O, m, om, over] of [[A, C, a, c, aTall], [C, A, c, a, !aTall]]){
       const me = frameOf(m), them = frameOf(om);
       const sw = shoulderHalf(O);
@@ -295,6 +325,7 @@ export function applyDuo(key, a, c, t){
       // cheek by the other's cheek, face toward the camera
       turnBone(S.Neck, UP, -Math.atan2(me.face.x, me.face.z) * 0.2);
       turnBone(S.Head, UP, -Math.atan2(me.face.x, me.face.z) * 0.35);
+      tiltHead(S, me.face, wp(O.Head).sub(wp(S.Head)), 0.14);
     }
   }
   else if(key === 'lean'){
