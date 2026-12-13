@@ -49,17 +49,17 @@ export const CHARACTER_MODELS = {
   // everyday outfit (cardigan, pink top, jeans, pink boots) baked in, so she wears no closet parts; once the
   // closet has her in anything else in 3D, fights and the Studio switch to the dress-up base + those pieces
   // (dressUp). 'review' = preview with ?model=amy:amy (and goddess_amy:goddess_amy) until Amber approves.
-  amy: {name: "Amy", group: 'hero', status: 'review', glb: 'assets/3d/characters/amy/model.glb', reference: 'assets/3d/references/amy/front.png', pilot: true, clips: AMY_CLIPS, dressUp: 'amy_dressup_v2'},
-  goddess_amy: {name: "Goddess Amy", group: 'transformation', status: 'review', glb: 'assets/3d/characters/goddess_amy/model.glb', reference: 'assets/3d/references/goddess_amy/front.png', pilot: true, clips: AMY_CLIPS},
+  amy: {name: "Amy", group: 'hero', status: 'approved', glb: 'assets/3d/characters/amy/model.glb', reference: 'assets/3d/references/amy/front.png', pilot: true, clips: AMY_CLIPS, dressUp: 'amy_dressup_v2'},
+  goddess_amy: {name: "Goddess Amy", group: 'transformation', status: 'approved', glb: 'assets/3d/characters/goddess_amy/model.glb', reference: 'assets/3d/references/goddess_amy/front.png', pilot: true, clips: AMY_CLIPS},
   malik: {name: "Malik", group: 'friends', status: 'pending', glb: 'assets/3d/characters/malik/model.glb', reference: 'assets/3d/references/malik/front.png', pilot: true},
-  min: {name: "Min", group: 'friends', status: 'review', glb: 'assets/3d/characters/min/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
-  jade: {name: "Jade", group: 'friends', status: 'review', glb: 'assets/3d/characters/jade/model.glb', clips: CAST_CLIPS, props: true},
-  chloe: {name: "Chloe", group: 'friends', status: 'review', glb: 'assets/3d/characters/chloe/model.glb', clips: CAST_CLIPS, props: true},
-  mia: {name: "Mia", group: 'friends', status: 'review', glb: 'assets/3d/characters/mia/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
-  xavier: {name: "Xavier", group: 'green_flags', status: 'review', glb: 'assets/3d/characters/xavier/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
-  james: {name: "James", group: 'green_flags', status: 'review', glb: 'assets/3d/characters/james/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
-  andrew: {name: "Andrew", group: 'green_flags', status: 'review', glb: 'assets/3d/characters/andrew/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
-  christy: {name: "Christy", group: 'green_flags', status: 'review', glb: 'assets/3d/characters/christy/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
+  min: {name: "Min", group: 'friends', status: 'approved', glb: 'assets/3d/characters/min/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
+  jade: {name: "Jade", group: 'friends', status: 'approved', glb: 'assets/3d/characters/jade/model.glb', clips: CAST_CLIPS, props: true},
+  chloe: {name: "Chloe", group: 'friends', status: 'approved', glb: 'assets/3d/characters/chloe/model.glb', clips: CAST_CLIPS, props: true},
+  mia: {name: "Mia", group: 'friends', status: 'approved', glb: 'assets/3d/characters/mia/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
+  xavier: {name: "Xavier", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/xavier/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
+  james: {name: "James", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/james/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
+  andrew: {name: "Andrew", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/andrew/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
+  christy: {name: "Christy", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/christy/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   two_am: {name: "Jay / The 2 A.M. Summoner", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/two_am/model.glb'},
   preference: {name: "Connor / The Preference Paladin", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/preference/model.glb'},
   house_date: {name: "Terrence / House Date Economist", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/house_date/model.glb'},
@@ -76,13 +76,13 @@ export const CHARACTER_MODELS = {
   nico_boundary_pusher: {name: "Nico Hart", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/nico_boundary_pusher/model.glb'},
   blake_disruptor: {name: "Blake Sterling", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/blake_disruptor/model.glb'},
   julian_softboi_savior: {name: "Julian Cross", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/julian_softboi_savior/model.glb'},
-  love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'review', glb: 'assets/3d/characters/love_bomber/model.glb', clips: CAST_CLIPS, props: true},
+  love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/love_bomber/model.glb', clips: CAST_CLIPS, props: true},
   normal_fake: {name: "Evan / Guy Who Seems Normal", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/normal_fake/model.glb'},
-  ivy_mercer: {name: "Ivy Mercer", group: 'red_flags', status: 'review', glb: 'assets/3d/characters/ivy_mercer/model.glb', clips: CAST_CLIPS, props: true},
-  simone_brooks: {name: "Simone Brooks", group: 'red_flags', status: 'review', glb: 'assets/3d/characters/simone_brooks/model.glb', clips: CAST_CLIPS, props: true},
-  camila_reyes: {name: "Camila Reyes", group: 'red_flags', status: 'review', glb: 'assets/3d/characters/camila_reyes/model.glb', clips: CAST_CLIPS, props: true},
-  algorithm: {name: "The Algorithm", group: 'boss', status: 'review', glb: 'assets/3d/characters/algorithm/model.glb', reference: 'assets/3d/references/algorithm/front.png', clips: CAST_CLIPS, props: true},
-  pattern: {name: "The Pattern", group: 'boss', status: 'review', glb: 'assets/3d/characters/pattern/model.glb', reference: 'assets/3d/references/pattern/front.png', pilot: true, clips: CAST_CLIPS, props: true},
+  ivy_mercer: {name: "Ivy Mercer", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/ivy_mercer/model.glb', clips: CAST_CLIPS, props: true},
+  simone_brooks: {name: "Simone Brooks", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/simone_brooks/model.glb', clips: CAST_CLIPS, props: true},
+  camila_reyes: {name: "Camila Reyes", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/camila_reyes/model.glb', clips: CAST_CLIPS, props: true},
+  algorithm: {name: "The Algorithm", group: 'boss', status: 'approved', glb: 'assets/3d/characters/algorithm/model.glb', reference: 'assets/3d/references/algorithm/front.png', clips: CAST_CLIPS, props: true},
+  pattern: {name: "The Pattern", group: 'boss', status: 'approved', glb: 'assets/3d/characters/pattern/model.glb', reference: 'assets/3d/references/pattern/front.png', pilot: true, clips: CAST_CLIPS, props: true},
   eli: {name: "Eli", group: 'npc', status: 'pending', glb: 'assets/3d/characters/eli/model.glb', proposedHeightCm: 175},
   sabrina: {name: "Sabrina", group: 'npc', status: 'pending', glb: 'assets/3d/characters/sabrina/model.glb', proposedHeightCm: 165},
   val: {name: "Val", group: 'npc', status: 'pending', glb: 'assets/3d/characters/val/model.glb', proposedHeightCm: 168},
@@ -154,6 +154,7 @@ export function studioModelFor(id){
   return d && DEV_MODELS[d] ? {...DEV_MODELS[d], id, draft: true} : null;
 }
 
+// Dec 12 (Amber): every character with a built model is approved: 3D everywhere except conversation sprites.
 // The model entry a fight should use for this character, or null (= keep 2D art)
 export function modelFor(id){
   if(!id) return null;

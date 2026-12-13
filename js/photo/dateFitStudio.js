@@ -66,7 +66,7 @@ const PLACES = [
 ];
 const TIMES = [['day', 'Day', '昼'], ['sunset', 'Sunset', '夕方'], ['night', 'Night', '夜']];
 const POSES = [
-  ['chill', 'Chill', 'リラックス', 'idle', 0.5], ['yay', 'Yay!', 'イェイ！', 'victory', 1],
+  ['chill', 'Chill', 'リラックス', 'idle', 0.5], ['yay', 'Yay!', 'イェイ！', 'victory', 0.3],   // 0.3: mid-jump, arms up (her Victory ends back in her moe pose)
   ['main', 'Main character', '主人公', 'transform', 1], ['power', 'Power pose', 'パワーポーズ', 'special', 0.35],
   ['shy', 'Shy', '照れ', 'guard', 0.4], ['kick', 'Kick', 'キック', 'attack2', 0.45]
 ];
@@ -80,7 +80,7 @@ let routes = {};
 export function configurePhoto(handlers){ routes = handlers || {}; }
 
 let S = null;   // active studio
-const opts = {place: 'beach', time: 'sunset', companion: 'solo', pose: 'yay', frame: 'full', amy3d: true, orbit: 0};
+const opts = {place: 'beach', time: 'sunset', companion: 'solo', pose: 'chill', frame: 'full', amy3d: true, orbit: 0};
 
 function bgUrl(place, time){
   const set = LOCATION_BACKGROUNDS[place] || {};

@@ -539,7 +539,22 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         width: 0.05 + Math.random() * 0.05, tint: i % 3});
     }
     scene.add(swirls); const pts = swirls;
-    extras.push({side, glitch, strikeUrl, feet: ()=>feet, ensurePlaced: ()=>{ if(!placed) placed = place(); return placed; }, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1});
+    const ex = {side, glitch, strikeUrl, feet: ()=>feet, ensurePlaced: ()=>{ if(!placed) placed = place(); return placed; }, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1};
+    extras.push(ex);
+    // Amber (Dec 12): supports (and Versus wingmen) appear as their 3D models when they have one; the 2D
+    // pose art is only the fallback. The aura, floor glow and swirls stay the same around the model.
+    const mEntry = friendId && modelFor(friendId);
+    if(mEntry){
+      ex.modelLoading = true; m.visible = glow.visible = false;
+      createModelFighter(mEntry, {heightUnits: drawnHeightCm(friendId) / 100 * UNITS, bodyUnits: heightCm(friendId) / 100 * UNITS, side}).then(md => {
+        if(!S || !extras.includes(ex)){ md.dispose(); return; }
+        ex.model = md; ex.modelLoading = false; md.opacity = 0;
+        // the swirls wrap the model's height, not the 2D art's
+        m.scale.set(md.heightUnits * 0.62, md.heightUnits, 1);
+        scene.add(md.group); md.play('cast', {force: true});
+        addModelLights();
+      }).catch(() => { ex.modelLoading = false; m.visible = glow.visible = true; });   // 2D art if the model fails
+    }
     cam.focusTarget = (side === 'enemy' ? ENEMY_X : AMY_X) * 0.45; cam.zoomTarget = 1.0;
     setTimeout(()=>{ cam.focusTarget = 0; cam.zoomTarget = 0; }, 1700);
   }
@@ -547,7 +562,8 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     const e = extras[extras.length - 1]; if(!e) return;
     e.strike = 0;
     // support poses: the friend switches to their second casting pose as they strike
-    if(e.strikeUrl){ const t2 = tex(e.strikeUrl); e.m.material.map = t2; e.glow.material.map = t2; e.m.material.needsUpdate = e.glow.material.needsUpdate = true; }
+    if(e.model) e.model.play('throw', {force: true});   // 3D friend: their own throw / blast
+    else if(e.strikeUrl){ const t2 = tex(e.strikeUrl); e.m.material.map = t2; e.glow.material.map = t2; e.m.material.needsUpdate = e.glow.material.needsUpdate = true; }
     const target = e.side === 'enemy' ? amy : enemy;
     setTimeout(()=>{ target.flash = 1.2; target.knock = 1.2; cam.shake = 0.2; burst(target.baseX, e.side === 'enemy' ? 0xff6080 : 0x7cc4ff); }, 220);
   }
@@ -586,7 +602,8 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   function tickExtras(dt){
     for(let i=extras.length-1;i>=0;i--){
       const e = extras[i]; e.life += dt; const k = e.life / e.dur;
-      if(e.ensurePlaced && !e.ensurePlaced()){ e.m.material.opacity = 0; continue; }   // wait for the art to load
+      if(e.modelLoading){ e.life = Math.min(e.life, 0.05); continue; }                      // wait for the 3D friend
+      if(!e.model && e.ensurePlaced && !e.ensurePlaced()){ e.m.material.opacity = 0; continue; }   // wait for the art to load
       const vis = Math.min(Math.min(1, e.life / 0.35), Math.max(0, (e.dur - e.life) / 0.45));
       let dx = 0;
       if(e.strike >= 0){ e.strike += dt / 0.55; dx = Math.sin(Math.min(1, e.strike) * Math.PI) * (e.side === 'enemy' ? (AMY_X - e.cx + 1.6) : (ENEMY_X - e.cx - 1.6)); if(e.strike >= 1) e.strike = -1; }
@@ -599,6 +616,11 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         e.m.material.opacity = vis * on;
       } else e.m.material.opacity = vis;
       e.m.position.set(e.cx + dx + gx, rise + bob, e.cz);
+      if(e.model){
+        e.model.opacity = e.glitch ? e.m.material.opacity : vis;
+        e.model.group.position.set(e.cx + dx + gx, rise - e.feet() + bob, e.cz);
+        e.model.update(dt);
+      }
       const flick = 0.55 + Math.sin(e.life * 23) * 0.12 + Math.sin(e.life * 37) * 0.08;
       e.glow.material.opacity = vis * flick; e.glow.position.set(e.cx + dx, rise + bob - 0.05, e.cz - 0.02);
       e.aura.material.opacity = 0.75 * vis * (0.85 + Math.sin(e.life * 6) * 0.15); e.aura.position.x = e.cx + dx;
@@ -628,6 +650,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
       });
       if(k >= 1){
+        if(e.model){ scene.remove(e.model.group); e.model.dispose(); e.model = null; }
         for(const o of [e.m, e.glow, e.aura, e.floorGlow]){ scene.remove(o); o.material.dispose(); if(o.geometry) o.geometry.dispose(); }
         scene.remove(e.pts); e.pts.children.forEach(c => c.geometry.dispose()); e.pts.children[0] && e.pts.children[0].material.dispose();
         extras.splice(i, 1);

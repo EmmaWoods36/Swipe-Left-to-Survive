@@ -288,7 +288,8 @@ export class ModelFighter {
         m.emissive.copy(m.userData.baseEmissive);
         if(this.flash > 0.01) m.emissive.add(new THREE.Color(this.flash * 0.55, this.flash * 0.5, this.flash * 0.55));
       }
-      if(this.opacity < 1){ m.transparent = true; m.opacity = this.opacity; }
+      if(this.opacity < 1){ if(!m.userData.faded){ m.userData.baseTransparent = m.transparent; m.userData.faded = true; } m.transparent = true; m.opacity = this.opacity; }
+      else if(m.userData.faded){ m.opacity = 1; m.transparent = m.userData.baseTransparent; m.userData.faded = false; }   // faded back in (3D supports)
     }
   }
 

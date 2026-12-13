@@ -276,6 +276,19 @@ else:
     BASE = P(R_SOFT, L_KEEP, LEFT_REST, RIGHT_REST, CONTRA, Head=rot('Head', (Y, 4), (X, -2)))
     BASEOFF = HIPOFF
 
+# Amy (Dec 12, Amber): her standing pose is the "moe" pose from Mixamo (Female Standing Pose, the one on
+# Calamity War's select screen); every hand-keyed move starts and ends in it. Her Punch, Kick, Hit and
+# Victory are real Mixamo motion (below, after the clips).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+MX = os.path.join(ROOT, 'assets/3d/anim/mixamo') + '/'
+if CID in AMY_FAMILY:
+    import mixamo_retarget as MR
+    MOE, MOEOFF = MR.pose_of(arm_obj, MX + 'Female_Standing_Pose.fbx', 1)
+    bpy.context.view_layer.objects.active = arm_obj
+    # The hand-keyed moves are still built on the neutral stance (BASE): the moe pose has her pelvis
+    # cocked, and a move that resets only some bones on top of it would tip her over. Each move starts and
+    # ends in the moe pose instead (action() swaps those keys), and her Idle is the moe pose itself.
+
 def breathe(pose, k=1.0):
     return P(pose, Spine1=pose.get('Spine1', Quaternion()) @ rot('Spine1', (X, -1.6 * k)),
              Spine2=pose.get('Spine2', Quaternion()) @ rot('Spine2', (X, -2.2 * k)),
@@ -451,6 +464,8 @@ def key_pose(frame, pose, off=(0, 0, 0)):
     pb[B('Hips')].keyframe_insert('location', frame=frame)
 
 def action(name, keys):
+    if CID in AMY_FAMILY:   # moves start and end in her moe pose
+        keys = [(f, MOE, MOEOFF) if p_ is BASE else (f, p_, o_) for f, p_, o_ in keys]
     act = bpy.data.actions.new(name)
     arm_obj.animation_data_create(); arm_obj.animation_data.action = act
     for f, pose, off in keys: key_pose(f, pose, off)
@@ -469,8 +484,11 @@ LEFT_FREE = not PROP
 def palm(side, out=-0.08, front=0.9, up=0.05):
     return P(R_OPEN if side == 'Right' else L_OPEN, reach(side, out, front, up, DOWN, hand_dir=FINGERS_UP(side), thumb_to=mid(side)))
 
-# Idle: weight on one hip, breathing, a little sway; 4 s loop
-action('Idle', [(1, BASE, BASEOFF), (32, breathe(sway(BASE, 1.2), 1), add(BASEOFF, (0.002 * h, 0, 0.002 * h))),
+# Idle: weight on one hip, breathing, a little sway; 4 s loop (Amy: her moe pose, breathing)
+if CID in AMY_FAMILY:
+    action('Idle', [(1, MOE, MOEOFF), (32, breathe(sway(MOE, 1.0), 1), add(MOEOFF, (0, 0, 0.002 * h))),
+                    (64, sway(MOE, -0.6), MOEOFF), (96, breathe(MOE, 0.7), add(MOEOFF, (0, 0, 0.0015 * h))), (120, MOE, MOEOFF)])
+else: action('Idle', [(1, BASE, BASEOFF), (32, breathe(sway(BASE, 1.2), 1), add(BASEOFF, (0.002 * h, 0, 0.002 * h))),
                 (64, sway(BASE, -0.6), add(BASEOFF, (-0.001 * h, 0, 0))), (96, breathe(BASE, 0.7), add(BASEOFF, (0, 0, 0.0015 * h))), (120, BASE, BASEOFF)])
 
 # Blast: hand drawn back by the ear, then an open palm shoved forward, held, recovered
@@ -557,6 +575,31 @@ if CID in AMY_FAMILY:
               reach('Left', 0.62, 0.22, 0.12, DOWN, hand_dir=Vector((0.6, -0.3, 0.7)), thumb_to=FRONT),
               Head=rot('Head', (X, -16)), Spine2=rot('Spine2', (X, -6)), LeftUpLeg=rot('LeftUpLeg', (Y, -5)), RightUpLeg=rot('RightUpLeg', (Y, 5)))
     action('Transform', [(1, BASE, BASEOFF), (20, mainc, (0, 0, 0.02 * h)), (45, P(mainc, Head=rot('Head', (X, -18))), (0, 0, 0.0))])
+
+    # Real motion from Mixamo for these (replaces the hand-keyed versions above)
+    def drop(name):
+        ad = arm_obj.animation_data
+        for tr in list(ad.nla_tracks):
+            if tr.name == name: ad.nla_tracks.remove(tr)
+        if name in bpy.data.actions: bpy.data.actions.remove(bpy.data.actions[name])
+    MOCAP = [('Punch', 'Punching.fbx', 0.3, 1.25), ('Kick', 'Side_Kick.fbx', 0.4, 1.6), ('Hit', 'Reaction.fbx', 0.15, 1.15),
+             ('Victory', 'Joyful_Jump.fbx', None, None)]
+    # (Mixamo's "Defeated" is a standing head-shake, so her Defeat stays the drop to her knees)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for name, fbx, a_, b_ in MOCAP:
+        keys = MR.clip_frames(arm_obj, MX + fbx, a_, b_)
+        bpy.context.view_layer.objects.active = arm_obj
+        last = keys[-1][0]
+        if name in ('Punch', 'Kick', 'Hit'):
+            keys = [(1, BASE, BASEOFF)] + [(f + 4, p_, o_) for f, p_, o_ in keys] + [(last + 14, BASE, BASEOFF)]   # out of and back to her pose
+        elif name == 'Victory':
+            keys = keys + [(last + 14, BASE, BASEOFF)]          # lands, then settles into her moe pose and holds it
+        drop(name)
+        bpy.ops.object.mode_set(mode='POSE')
+        action(name, keys)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        print('mocap', name, fbx, len(keys), 'keys')
+    bpy.ops.object.mode_set(mode='POSE')
 
 bpy.ops.object.mode_set(mode='OBJECT')
 
