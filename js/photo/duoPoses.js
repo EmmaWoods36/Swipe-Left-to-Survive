@@ -21,22 +21,25 @@ export const DUO_POSES = [
 const LAYOUT = {
   hands:     {a: -0.3,  c: 0.3,  ay: 0.3,  cy: -0.3,  base: 'idle'},
   hug:       {a: -0.17, c: 0.17, ay: 1.3,  cy: -1.3,  base: 'idle'},
-  five:      {a: -0.33, c: 0.33, ay: 0.55, cy: -0.55, base: 'idle'},
+  five:      {a: -0.4,  c: 0.4,  ay: 0.45, cy: -0.45, base: 'idle'},
   lean:      {a: -0.2,  c: 0.21, ay: 0.25, cy: -0.15, base: 'idle'},
   waist:     {a: -0.2,  c: 0.2,  ay: 0.2,  cy: -0.2,  base: 'idle'},
   shoulders: {a: -0.21, c: 0.21, ay: 0.2,  cy: -0.2,  base: 'idle'},
   jump:      {a: -0.34, c: 0.34, ay: 0.3,  cy: -0.3,  base: 'idle'}
 };
 export function duoLayout(key){ return LAYOUT[key] || null; }
-export function endDuo(model){ if(model){ model._duoBase = null; showProps(model, true); } }
+export function endDuo(model){ if(model){ model._duoBase = null; showProps(model, true); if(model._duoZ0 !== undefined){ model.group.position.z = model._duoZ0; delete model._duoZ0; } } }
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
 
 function bonesOf(model){
   if(model._duoBones) return model._duoBones;
-  const b = {};
-  model.root.traverse(o => { if(o.isBone) b[o.name.replace(/^mixamorig:?/, '')] = o; });
+  // The body's own bones: the ones its skinned body mesh is bound to. A closet part (Amy's cardigan) can carry
+  // a spare copy of the rig that drives nothing; posing that copy moved nothing on screen.
+  const b = {}, live = new Set();
+  model.root.traverse(o => { if(o.isSkinnedMesh && o.skeleton) o.skeleton.bones.forEach(x => live.add(x)); });
+  model.root.traverse(o => { if(!o.isBone) return; const k = o.name.replace(/^mixamorig:?/, ''); if(!b[k] || (live.has(o) && !live.has(b[k]))) b[k] = o; });
   return (model._duoBones = b);
 }
 const wp = (o, out = V()) => o.getWorldPosition(out);
@@ -124,6 +127,49 @@ function openHand(model, B, side, amount = 0.8){
   B[side + 'Hand'] && B[side + 'Hand'].updateMatrixWorld(true);
 }
 
+// Where the palm is (between the wrist and the middle knuckle), and how long the hand is.
+function palmOf(B, side){
+  const h = wp(B[side + 'Hand']), k = wp(B[side + 'HandMiddle1']);
+  return {centre: h.clone().lerp(k, 0.55), len: h.distanceTo(k) * 1.9};
+}
+// Bend every finger joint toward the palm (`palm` = the way the palm faces), `deg` per joint; thumb gets half.
+function curlHand(B, side, palm, deg){
+  const n = palm.clone().normalize();
+  for(const f of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']){
+    const k = f === 'Thumb' ? 0.5 : 1;
+    for(const i of [1, 2, 3]){
+      const b = B[side + 'Hand' + f + i], nx = B[side + 'Hand' + f + (i + 1)] || (b && b.children[0]);
+      if(!b || !nx) continue;
+      const dir = wp(nx).sub(wp(b)).normalize();
+      const axis = V().crossVectors(dir, n); if(axis.lengthSq() < 1e-6) continue;
+      // turning `dir` about dir×n carries it toward n: the fingertips close onto the palm side
+      turnBone(b, axis.normalize(), THREE.MathUtils.degToRad(deg * k));
+    }
+  }
+}
+// Put the PALM (not the wrist) on `contact`: elbow toward `pole`, fingers along `fwd`, palm facing `palmN`,
+// fingers relaxed open then curled by `curl` degrees. Two passes: aim, measure where the palm landed, correct.
+function placePalm(model, B, side, contact, {fwd, palmN, pole, curl = 6, gap = 0.012}){
+  const n = palmN.clone().normalize();
+  let tgt = contact.clone();
+  for(let pass = 0; pass < 2; pass++){
+    armTo(B, side, tgt, pole);
+    handFlat(B, side, fwd, n);
+    const off = palmOf(B, side).centre.sub(wp(B[side + 'Hand']));
+    tgt = contact.clone().sub(n.clone().multiplyScalar(gap)).sub(off);
+  }
+  openHand(model, B, side, 1);
+  if(curl) curlHand(B, side, n, curl);
+}
+// A body's frame from its yaw: which way it faces, its own left, its back.
+function frameOf(m){
+  const y = m.yawGroup.rotation.y;
+  const face = V().set(Math.sin(y), 0, Math.cos(y));
+  return {face, left: V().crossVectors(UP, face), back: face.clone().negate()};
+}
+// half the shoulder span: the yardstick for how wide/deep a body is
+const shoulderHalf = B => wp(B.LeftArm).distanceTo(wp(B.RightArm)) / 2;
+
 // which hand is on the other person's side
 function nearSide(B, otherX){
   const l = B.LeftHand && wp(B.LeftHand).x, r = B.RightHand && wp(B.RightHand).x;
@@ -153,7 +199,8 @@ export function applyDuo(key, a, c, t){
   restoreBase(a); restoreBase(c);
   showProps(a, !BOTH_HANDS.has(key)); showProps(c, !BOTH_HANDS.has(key));
   for(const [m, x, y] of [[a, L.a, L.ay], [c, L.c, L.cy]]){
-    m.group.position.x = x; m.yawGroup.rotation.y = y;
+    if(m._duoZ0 === undefined) m._duoZ0 = m.group.position.z;
+    m.group.position.x = x; m.group.position.z = m._duoZ0; m.yawGroup.rotation.y = y;
     m.group.position.y = 0;
   }
   if(key === 'jump'){   // both bounce, a beat apart
@@ -163,50 +210,91 @@ export function applyDuo(key, a, c, t){
   a.group.updateMatrixWorld(true); c.group.updateMatrixWorld(true);
   const A = bonesOf(a), C = bonesOf(c);
   if(!A.Spine || !C.Spine) return;
+  if(key === 'hug'){
+    // chest to chest: each body's depth is ~0.68 of its half shoulder span either side of the spine;
+    // each steps a touch to their own right so heads go past each other, cheek by cheek
+    const fa = frameOf(a), fc = frameOf(c);
+    const da = shoulderHalf(A) * 0.68, dc = shoulderHalf(C) * 0.68;
+    const pa = wp(A.Spine2 || A.Spine1), pc = wp(C.Spine2 || C.Spine1);
+    const want = (da + dc) * 0.92;                       // a squeeze, not a gap
+    const mid = pa.clone().add(pc).multiplyScalar(0.5);
+    const axis = pc.clone().sub(pa).setY(0).normalize();
+    const nA = mid.clone().sub(axis.clone().multiplyScalar(want / 2)).sub(fa.left.clone().multiplyScalar(0.03));
+    const nC = mid.clone().add(axis.clone().multiplyScalar(want / 2)).sub(fc.left.clone().multiplyScalar(0.03));
+    a.group.position.x += nA.x - pa.x; a.group.position.z = nA.z - pa.z + a.group.position.z;
+    c.group.position.x += nC.x - pc.x; c.group.position.z = nC.z - pc.z + c.group.position.z;
+    a.group.updateMatrixWorld(true); c.group.updateMatrixWorld(true);
+  }
   const ax = center(A).x, cx = center(C).x;
   const aN = nearSide(A, cx), cN = nearSide(C, ax);
   const fwd = V().set(0, 0, 1), back = V().set(0, 0, -1), down = V().set(0, -1, 0);
   const out = (x) => V().set(Math.sign(x) || 1, 0, 0);
 
   if(key === 'hands'){
-    const ha = wp(A[aN + 'Hand']), hc = wp(C[cN + 'Hand']);
-    const y = Math.min(wp(A.Hips).y, wp(C.Hips).y) * 0.92;
-    const mid = V().set((ha.x + hc.x) / 2, y, Math.max(ha.z, hc.z) + 0.06);
-    armTo(A, aN, mid.clone().add(V().set(-0.025, 0, 0)), back.clone().add(down));
-    armTo(C, cN, mid.clone().add(V().set(0.025, 0, 0)), back.clone().add(down));
+    // Side by side, inner arms hanging a little toward each other; palms together, fingers down and curled
+    // round each other's hand. Amy's hand is the nearer one (in front), the way photos read.
+    // The clasp hangs where BOTH can reach with a soft elbow: the higher of the two lowest points.
+    const sa = wp(A[aN + 'Arm']), sc = wp(C[cN + 'Arm']);
+    const mid = (sa.x + sc.x) / 2;
+    const lowest = (B, side, sh) => {
+      const arm = wp(B[side + 'Arm']).distanceTo(wp(B[side + 'ForeArm'])) + wp(B[side + 'ForeArm']).distanceTo(wp(B[side + 'Hand']));
+      const r = arm * 0.95 + palmOf(B, side).len * 0.3, dx = Math.abs(mid - sh.x);
+      return sh.y - Math.sqrt(Math.max(0.01, r * r - dx * dx));
+    };
+    const contact = V().set(mid, Math.max(lowest(A, aN, sa), lowest(C, cN, sc)), Math.max(sa.z, sc.z) + 0.05);
+    const toC = V().set(Math.sign(cx - ax) || 1, 0, 0);
+    // palms pressed together (each hand half a hand's thickness from the middle), thumbs to the front, fingers
+    // pointing down and a little forward, curled round the back of the other's hand
+    const fingers = down.clone().add(fwd.clone().multiplyScalar(0.35));
+    placePalm(a, A, aN, contact, {fwd: fingers, palmN: toC, pole: back.clone().add(toC.clone().negate()).add(down), curl: 20, gap: 0.011});
+    placePalm(c, C, cN, contact, {fwd: fingers, palmN: toC.clone().negate(), pole: back.clone().add(toC).add(down), curl: 20, gap: 0.011});
   }
   else if(key === 'five'){
-    const sa = wp(A[aN + 'Shoulder'] || A[aN + 'Arm']), sc = wp(C[cN + 'Shoulder'] || C[cN + 'Arm']);
-    const top = Math.max(sa.y, sc.y) + 0.3;   // above their heads, still inside the picture
-    const mid = V().set((sa.x + sc.x) / 2, top, Math.max(sa.z, sc.z) + 0.05);
-    armTo(A, aN, mid.clone().add(V().set(-0.02, 0, 0)), down.clone().add(out(ax - cx)));
-    armTo(C, cN, mid.clone().add(V().set(0.02, 0, 0)), down.clone().add(out(cx - ax)));
+    // Palms meet flat and upright about head height, between them; elbows bent and pointing down-and-out.
+    const sa = wp(A[aN + 'Arm']), sc = wp(C[cN + 'Arm']);
+    // an upside-down V: they stand apart enough that each arm angles up on its own side, and the hands meet in
+    // the gap between their heads at about forehead height
+    // Arms nearly straight (84% of their length), so the height comes from each one's real arm: the lower of the
+    // two reachable heights, so the shorter one isn't left on tiptoe.
+    const mx = (sa.x + sc.x) / 2;
+    const reachY = (B, side, sh) => {
+      const L = wp(B[side + 'Arm']).distanceTo(wp(B[side + 'ForeArm'])) + wp(B[side + 'ForeArm']).distanceTo(wp(B[side + 'Hand']));
+      const dx = Math.abs(mx - sh.x), r = L * 0.84;
+      return sh.y + Math.sqrt(Math.max(0.01, r * r - dx * dx)) + palmOf(B, side).len * 0.28;
+    };
+    const contact = V().set(mx, Math.min(reachY(A, aN, sa), reachY(C, cN, sc)), (sa.z + sc.z) / 2 + 0.1);
+    const toC = V().set(Math.sign(cx - ax) || 1, 0, 0);
+    const up = (away) => UP.clone().add(away.multiplyScalar(0.12));   // fingers up, tipped a touch outward
+    placePalm(a, A, aN, contact, {fwd: up(toC.clone().negate()), palmN: toC, pole: down.clone().add(toC.clone().negate().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 4, gap: 0.01});
+    placePalm(c, C, cN, contact, {fwd: up(toC.clone()), palmN: toC.clone().negate(), pole: down.clone().add(toC.clone().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 4, gap: 0.01});
+    // looking at each other, chins up a little toward the hands
+    for(const [S, sgn] of [[A, 1], [C, -1]]){ turnBone(S.Head, UP, sgn * 0.3); turnBone(S.Head, V().set(1, 0, 0), -0.12); }
   }
   else if(key === 'hug'){
-    // A real embrace: the taller one's arms go over (round the shoulder blades), the other's go under (round the
-    // waist). Hands meet in the middle of the other person's back, where their body hides them from the camera.
+    // Face to face, over-under (the drawing-reference rule): the taller one's arms go OVER the other's
+    // shoulders to the upper back, the other's go UNDER the arms to the lower back. Every elbow is placed
+    // outside the other body (the elbows of the arms-over hugger are the widest point of the picture) and
+    // every hand lands on the back's surface, so no arm cuts through anyone.
     const aTall = wp(A.Head).y >= wp(C.Head).y;
     for(const [S, O, m, om, over] of [[A, C, a, c, aTall], [C, A, c, a, !aTall]]){
-      const yaw = m.yawGroup.rotation.y, oyaw = om.yawGroup.rotation.y;
-      const face = V().set(Math.sin(yaw), 0, Math.cos(yaw));            // where the hugger faces
-      const left = V().crossVectors(UP, face);                           // the hugger's own left
-      const oBack = V().set(-Math.sin(oyaw), 0, -Math.cos(oyaw));        // the other person's back
-      const oSide = V().set(Math.cos(oyaw), 0, -Math.sin(oyaw));
-      const anchor = over ? wp(O.Spine2 || O.Spine1 || O.Spine) : wp(O.Spine || O.Hips);
-      const middle = anchor.add(oBack.clone().multiplyScalar(0.075)).add(V().set(0, over ? 0.02 : 0.03, 0));
+      const me = frameOf(m), them = frameOf(om);
+      const sw = shoulderHalf(O);
+      const level = over ? wp(O.Spine2 || O.Spine1) : wp(O.Spine || O.Hips).lerp(wp(O.Spine1 || O.Spine), 0.5);
+      const halfW = over ? sw * 1.2 : sw * 0.85, halfD = sw * 0.68;   // their body at that height
       for(const side of ['Left', 'Right']){
-        const sg = side === 'Left' ? 1 : -1;
-        // hands side by side on the back, not stacked through each other
-        const tgt = middle.clone().add(oSide.clone().multiplyScalar(0.045 * sg * Math.sign(left.dot(oSide)) || 0.045 * sg));
-        armTo(S, side, tgt, left.clone().multiplyScalar(sg).add(down.clone().multiplyScalar(over ? 0.25 : 0.7)));
-        // palm flat on their back, fingers carrying on round it (not sticking out past them)
-        const el = wp(S[side + 'ForeArm']), hand = wp(S[side + 'Hand']);
-        handFlat(S, side, hand.sub(el), oBack.clone().negate());
-        openHand(m, S, side, 0.75);
+        // my left hand goes round THEIR right side (we face each other)
+        const sg = (side === 'Left' ? 1 : -1) * Math.sign(me.left.dot(them.left) || -1);
+        const lat = them.left.clone().multiplyScalar(sg);
+        const elbow = level.clone().add(lat.clone().multiplyScalar(halfW + sw * 0.45)).add(them.back.clone().multiplyScalar(halfD * 0.35)).add(V().set(0, over ? sw * 0.35 : 0, 0));
+        const contact = level.clone().add(lat.clone().multiplyScalar(halfW * 0.45)).add(them.back.clone().multiplyScalar(halfD)).add(V().set(0, over ? -sw * 0.22 : 0, 0));   // shoulder blades, clear of their head
+        const sh = wp(S[side + 'Arm']);
+        const pole = elbow.clone().sub(sh.clone().lerp(contact, 0.5));
+        // fingers carry on round the back toward the spine; palm on the back
+        placePalm(m, S, side, contact, {fwd: lat.clone().negate(), palmN: them.face, pole, curl: 14, gap: 0.006});
       }
-      // cheek beside the other's, face turned toward the camera
-      turnBone(S.Neck, UP, -yaw * 0.25);
-      turnBone(S.Head, UP, -yaw * 0.3);
+      // cheek by the other's cheek, face toward the camera
+      turnBone(S.Neck, UP, -Math.atan2(me.face.x, me.face.z) * 0.2);
+      turnBone(S.Head, UP, -Math.atan2(me.face.x, me.face.z) * 0.35);
     }
   }
   else if(key === 'lean'){

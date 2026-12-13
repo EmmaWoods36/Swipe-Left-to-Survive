@@ -114,7 +114,10 @@ export class ModelFighter {
     this.root.traverse(o => { if(!marker && /^(mixamorig:?)?(headtop(_end)?|head_?top|skull_?top)$/i.test(o.name)) marker = o; });
     if(bodyUnits && marker){
       const p = new THREE.Vector3(); marker.getWorldPosition(p);
-      const skull = Math.max(0.01, p.y - box.min.y);
+      // skullMarkerFix: where the file's marker landed on top of the hair instead of the skull (Chloe's and Mia's
+      // buns), the fraction of the marker height that is really skull. Measured from the neck: the cast's
+      // neck sits at ~83.4% of soles-to-skull (Jade, same batch); Chloe's marker put it at 79.1%, Mia's at 80.7%.
+      const skull = Math.max(0.01, (p.y - box.min.y) * (entry.skullMarkerFix || 1));
       // heels don't count (Dec 12, Amber: Camila read small next to Amy): in flat shoes the ankle joint sits at
       // ~7% of soles-to-skull height; anything above that is heel or platform, so it's left out of the
       // measurement. Camila's heels were costing her ~9 cm, Amy's boots ~6 cm.
