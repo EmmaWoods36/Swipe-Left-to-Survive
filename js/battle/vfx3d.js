@@ -152,7 +152,75 @@ function makeGlowProp(file, size, color){
   return Promise.resolve(prop);
 }
 const DEFAULT_COLOR = {phone_projectile: '#59c8ff', receipts_projectile: '#9fe7ff', love_bomb: '#ff4f8b', pattern_chain: '#ff2a4a', algorithm_halo: '#b06bff', evan_mask: '#d24bff', boundary_flag: '#ff7cc7', boundary_barrier: '#ff9ad5'};
-const propFor = (file, size, color) => MESH_PROPS ? makeProp(file, size, color) : makeGlowProp(file, size, color);
+const propFor = (file, size, color) => file === 'evan_mask' ? makeMaskProp(size) : MESH_PROPS ? makeProp(file, size, color) : makeGlowProp(file, size, color);
+
+
+// ---------- Evan's mask: a real 3D porcelain mask (Amber: "more detailed"), never part of his body ----------
+// A curved face shell (forehead, nose bridge, cheeks, narrower chin) with smiling crescent eye holes and a
+// smiling mouth cut out, soft painted shading around the holes, grey arched brows, a faint blush, and thin
+// red hairline cracks that glow (his 2D move art). Shared geometry/textures; materials per copy (they fade).
+let _maskGeo = null, _maskTex = null;
+function maskTextures(){
+  if(_maskTex) return _maskTex;
+  const W = 512, H = 640;
+  const eyes = (g, cut) => {
+    for(const cx of [0.34 * W, 0.66 * W]){
+      g.beginPath(); g.moveTo(cx - 70, 272); g.quadraticCurveTo(cx, 168, cx + 70, 272); g.quadraticCurveTo(cx, 236, cx - 70, 272); g.closePath();
+      cut ? g.fill() : g.stroke();
+    }
+  };
+  const mouth = (g, cut) => { g.beginPath(); g.moveTo(0.25 * W, 440); g.quadraticCurveTo(0.5 * W, 606, 0.75 * W, 440); g.quadraticCurveTo(0.5 * W, 486, 0.25 * W, 440); g.closePath(); cut ? g.fill() : g.stroke(); };
+  const base = canvasTex('evanmask3d', W, H, (g) => {
+    const gr = g.createRadialGradient(W * 0.42, H * 0.36, 30, W * 0.5, H * 0.5, W * 0.62);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#f1eef2'); gr.addColorStop(1, '#c9c2cf');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    // blush and soft shading
+    for(const cx of [0.26 * W, 0.74 * W]){ const b = g.createRadialGradient(cx, 380, 4, cx, 380, 70); b.addColorStop(0, 'rgba(236,150,170,.35)'); b.addColorStop(1, 'rgba(236,150,170,0)'); g.fillStyle = b; g.fillRect(cx - 80, 300, 160, 160); }
+    const sh = g.createLinearGradient(0, 0, W, 0); sh.addColorStop(0, 'rgba(90,80,100,.25)'); sh.addColorStop(0.18, 'rgba(90,80,100,0)'); sh.addColorStop(0.82, 'rgba(90,80,100,0)'); sh.addColorStop(1, 'rgba(90,80,100,.25)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+    // painted shadow rims around the holes, brows, nose and lip lines
+    g.save(); g.shadowColor = 'rgba(40,30,50,.55)'; g.shadowBlur = 18; g.strokeStyle = 'rgba(70,60,80,.55)'; g.lineWidth = 7; eyes(g, false); mouth(g, false); g.restore();
+    g.strokeStyle = '#6d6676'; g.lineWidth = 9; g.lineCap = 'round';
+    for(const [a, b] of [[0.2, 0.44], [0.56, 0.8]]){ g.beginPath(); g.moveTo(a * W, 196); g.quadraticCurveTo((a + b) / 2 * W, 150, b * W, 188); g.stroke(); }
+    g.strokeStyle = 'rgba(120,110,130,.45)'; g.lineWidth = 4; g.beginPath(); g.moveTo(0.5 * W, 250); g.quadraticCurveTo(0.53 * W, 350, 0.47 * W, 392); g.stroke();
+    g.beginPath(); g.moveTo(0.44 * W, 400); g.quadraticCurveTo(0.5 * W, 414, 0.56 * W, 400); g.stroke();
+    // cut the holes (alpha 0)
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; eyes(g, true); mouth(g, true); g.globalCompositeOperation = 'source-over';
+  });
+  const glowMap = canvasTex('evanmask3dglow', W, H, (g) => {
+    g.fillStyle = '#2b282f'; g.fillRect(0, 0, W, H);   // a little self-light so it reads on dark stages
+    g.save(); g.shadowColor = '#ff2e3e'; g.shadowBlur = 10; g.strokeStyle = '#ff3848'; g.lineWidth = 3.2; g.lineJoin = 'miter';
+    const crack = pts => { g.beginPath(); g.moveTo(...pts[0]); for(const q of pts.slice(1)) g.lineTo(...q); g.stroke(); };
+    crack([[0.78 * W, 40], [0.72 * W, 120], [0.76 * W, 168], [0.69 * W, 230]]);
+    crack([[0.72 * W, 120], [0.84 * W, 150]]);
+    crack([[0.86 * W, 330], [0.79 * W, 372], [0.82 * W, 430]]);
+    g.restore();
+  });
+  _maskTex = {base, glowMap}; return _maskTex;
+}
+function maskGeometry(){
+  if(_maskGeo) return _maskGeo;
+  const g = new THREE.SphereGeometry(1, 56, 40, 0, Math.PI, Math.PI * 0.06, Math.PI * 0.86);
+  const p = g.attributes.position;
+  for(let i = 0; i < p.count; i++){
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    x *= 1 - 0.2 * Math.max(0, -y);                                         // narrower chin
+    z = z * 0.42 + 0.16 * Math.exp(-(x * x) / 0.012 - ((y + 0.05) * (y + 0.05)) / 0.09)   // nose ridge
+                 + 0.035 * Math.exp(-((y - 0.42) * (y - 0.42)) / 0.01) * (1 - x * x);     // brow
+    p.setXYZ(i, x * 0.5, y * 0.62, z * 0.5);
+  }
+  g.computeVertexNormals(); _maskGeo = g; return g;
+}
+export function makeMaskProp(size){
+  const {base, glowMap} = maskTextures();
+  const mat = new THREE.MeshStandardMaterial({map: base, alphaTest: 0.5, transparent: true, side: THREE.DoubleSide, roughness: 0.32, metalness: 0.05,
+    emissive: new THREE.Color(0xffffff), emissiveMap: glowMap, emissiveIntensity: 1, fog: false});
+  const mesh = new THREE.Mesh(maskGeometry(), mat); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.userData.sharedModel = true;
+  const geo = maskGeometry(); if(!geo.boundingBox) geo.computeBoundingBox();
+  const gh = geo.boundingBox.max.y - geo.boundingBox.min.y, k = size / gh; mesh.scale.setScalar(k);
+  const prop = new THREE.Group(); prop.add(mesh);
+  prop.userData.mats = [mat]; prop.userData.dims = geo.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(k);
+  return Promise.resolve(prop);
+}
 
 // motion trail: a few fading copies of a glow prop that follow where it just was
 function addTrail(ctx, prop, n = 4){
@@ -211,6 +279,7 @@ export function playMoveVisual(ctx, spec, side){
     else if(spec.camera === 'closeUp') ctx.closeUp(side, Math.min(1.2, recovery));
   }
   if(spec.vfx && spec.vfx.trail === 'arc') sweepArc(ctx, atk, dir, impactColor, impact);
+  if(spec.giantMask) giantMask(ctx, atk, def, dir, start, impact, recovery, spec.giantMask);
   for(const p of [spec.prop, spec.also].filter(Boolean)) runProp(ctx, p, atk, def, dir, impact, recovery, impactColor, start);
   return start + impact;
 }
@@ -394,7 +463,7 @@ function attachLightning(ctx, f, spec){
       const n = 1 + Math.floor(Math.random() * maxBolts); used = n * segs;
       for(let b = 0; b < n; b++) bolt(b, H, R, cx);
       rebuild();
-      const on = Math.random() < (spec.density || 0.75) && !ctx.reduced;
+      const on = Math.random() < (spec.density || 0.75) && !ctx.reduced && !f.ghosted;   // gone while he's ghosted
       layers.forEach((L, i) => { L.mesh.visible = on; L.mat.opacity = (i ? 0.95 : 0.55) * (0.6 + Math.random() * 0.4); });
     }
     return true;
@@ -410,10 +479,84 @@ function attachHeadProp(ctx, f, spec){
     ctx.addFx(dt => {
       if(!f.model || f.modelOff || !ctx.alive()){ kill(ctx.scene, prop); return false; }
       t += dt;
+      prop.visible = !f.ghosted;   // a prop: when he ghosts, it goes with him
+      if(!prop.visible) return true;
       f.model.headWorld(head);
       const away = f.side === 'amy' ? -1 : 1;   // on the side of his head away from Amy
       prop.position.set(head.x + away * off[0], head.y + off[1] + Math.sin(t * 1.6) * 0.025, head.z + off[2]);
-      prop.rotation.z = away * (0.28 + Math.sin(t * 1.1) * 0.06);
+      prop.rotation.set(0, away * (0.45 + Math.sin(t * 0.9) * 0.08), away * (0.22 + Math.sin(t * 1.1) * 0.05));
+      return true;
+    });
+  }).catch(() => {});
+}
+
+// Evan's special (Advanced Threat Reveal, Amber Dec 13): a GIANT version of his mask rises up behind him in a
+// storm of dark purple power (smoke, rays, sparks; its red cracks flare), hangs there for a beat, then lunges at
+// Amy and bursts. Cosmetic only: the engine's damage timing is the move's impact marker.
+function giantMask(ctx, atk, def, dir, start, impact, recovery, opt){
+  const size = (opt && opt.size) || 2.3;
+  const soft = canvasTex('purpleSoft', 64, 64, (g, w, h) => glow(g, 32, 32, 32, '#ffffff', 1));
+  const smokeTex = canvasTex('purpleSmoke', 128, 128, (g, w, h) => { for(let i = 0; i < 9; i++) glow(g, 30 + Math.random() * 68, 30 + Math.random() * 68, 26 + Math.random() * 22, 'rgba(255,255,255,.55)', 1); });
+  makeMaskProp(size).then(mask => {
+    if(!ctx.alive()) return kill(ctx.scene, mask);
+    const H = fighterHeight(ctx, atk);
+    const home = new THREE.Vector3(atk.group.position.x - dir * 0.15, H * 0.72, -0.7);
+    const target = point(ctx, def, 'chest');
+    mask.position.copy(home); mask.scale.setScalar(0.01); ctx.scene.add(mask);
+    const mm = mask.userData.mats[0];
+    // a big dark-purple glow behind it
+    const haloMat = new THREE.SpriteMaterial({map: soft, color: new THREE.Color('#6a1bd8'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
+    const halo = new THREE.Sprite(haloMat); halo.scale.setScalar(size * 2.2); halo.renderOrder = 4; ctx.scene.add(halo);
+    // dark smoke puffs (normal blend, nearly black purple) and bright violet sparks (additive) pouring out
+    const smoke = [], sparks = [];
+    for(let i = 0; i < 20; i++){
+      const m = new THREE.SpriteMaterial({map: smokeTex, color: new THREE.Color(i % 3 ? '#1b0634' : '#3a0d6e'), transparent: true, opacity: 0, depthWrite: false, fog: false});
+      const sp = new THREE.Sprite(m); sp.renderOrder = 3; ctx.scene.add(sp);
+      smoke.push({sp, m, a: Math.random() * Math.PI * 2, r: 0.3 + Math.random() * 0.5, sp0: 0.4 + Math.random() * 0.6, d: Math.random()});
+    }
+    const N = 150, pos = new Float32Array(N * 3), vel = [];
+    for(let i = 0; i < N; i++){ vel.push(new THREE.Vector3((Math.random() - .5), (Math.random() - .2), (Math.random() - .5) * .4).normalize().multiplyScalar(0.6 + Math.random() * 1.6)); pos.set([home.x, home.y, home.z + 0.1], i * 3); }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pm = new THREE.PointsMaterial({map: soft, size: 0.13, color: new THREE.Color('#b26bff'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false});
+    const pts = new THREE.Points(pg, pm); pts.frustumCulled = false; pts.renderOrder = 5; ctx.scene.add(pts);
+    const life = new Float32Array(N).map(() => Math.random());
+    const rise = 0.45, lungeAt = start + impact - 0.22, end = start + impact + 0.6;
+    let t = -start * 0, burst = false;
+    if(!ctx.reduced) setTimeout(() => { ctx.cam.shake = Math.max(ctx.cam.shake, 0.12); }, 250);
+    ctx.addFx(dt => {
+      t += dt;
+      const e = ease(t / rise), pulse = 1 + Math.sin(t * 9) * 0.03;
+      if(t < lungeAt){
+        mask.scale.setScalar(Math.max(0.01, e) * pulse);
+        mask.position.set(home.x + Math.sin(t * 1.7) * 0.05, home.y + e * 0.15 + Math.sin(t * 2.3) * 0.04, home.z);
+        mask.rotation.set(Math.sin(t * 1.3) * 0.05, -dir * 0.18, Math.sin(t * 1.1) * 0.04);
+      } else {
+        const k = ease((t - lungeAt) / 0.22);
+        mask.position.lerpVectors(new THREE.Vector3(home.x, home.y + 0.15, home.z), target, k);
+        mask.scale.setScalar(1 - 0.55 * k);
+        if(k >= 1 && !burst){ burst = true; ctx.burst(def.baseX, 0x8f3dff); ctx.burst(def.baseX, 0xff2e3e); if(!ctx.reduced) ctx.cam.shake = Math.max(ctx.cam.shake, 0.3); }
+      }
+      mm.emissiveIntensity = 1 + Math.min(1, t / rise) * (1.4 + Math.sin(t * 12) * 0.4);
+      const fadeOut = burst ? Math.max(0, 1 - (t - lungeAt - 0.22) / 0.35) : 1;
+      fade(mask, fadeOut);
+      halo.position.set(mask.position.x, mask.position.y, mask.position.z - 0.2); halo.scale.setScalar(size * 2.2 * mask.scale.x * (1 + Math.sin(t * 5) * 0.06));
+      haloMat.opacity = Math.min(0.85, e) * fadeOut * (0.75 + Math.sin(t * 7) * 0.15);
+      for(const s of smoke){
+        const r = s.r + (t * s.sp0) * 0.9; s.a += dt * 0.6;
+        s.sp.position.set(home.x + Math.cos(s.a) * r * 1.3, home.y + 0.2 + Math.sin(s.a) * r * 0.9 + t * 0.15, home.z - 0.3 - s.d * 0.3);
+        s.sp.scale.setScalar((0.9 + t * 0.9) * size * 0.5);
+        s.m.opacity = Math.min(0.7, e * 0.8) * (burst ? fadeOut : 1);
+      }
+      for(let i = 0; i < N; i++){
+        life[i] += dt * 0.9; if(life[i] > 1 && !burst){ life[i] = 0; pos.set([mask.position.x + (Math.random() - .5) * size * 0.4, mask.position.y + (Math.random() - .5) * size * 0.5, mask.position.z + 0.1], i * 3); }
+        pos[i * 3] += vel[i].x * dt; pos[i * 3 + 1] += vel[i].y * dt; pos[i * 3 + 2] += vel[i].z * dt;
+      }
+      pg.attributes.position.needsUpdate = true; pm.opacity = Math.min(1, e) * (burst ? fadeOut : 1);
+      if(t > end){
+        kill(ctx.scene, mask); ctx.scene.remove(halo); haloMat.dispose(); ctx.scene.remove(pts); pg.dispose(); pm.dispose();
+        smoke.forEach(s => { ctx.scene.remove(s.sp); s.m.dispose(); });
+        return false;
+      }
       return true;
     });
   }).catch(() => {});
