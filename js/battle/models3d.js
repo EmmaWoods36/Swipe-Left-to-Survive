@@ -250,7 +250,7 @@ export class ModelFighter {
 
   // Modular closet parts (hair, tops, shoes...). Skinned parts are re-bound to this
   // body's skeleton by bone name; rigid parts (earrings, bags) attach to a named bone.
-  equipPart(slot, partGltf, {hides = [], bone = null} = {}){
+  equipPart(slot, partGltf, {hides = [], bone = null, pose = null} = {}){
     this.unequip(slot);
     const part = SkeletonUtils.clone(partGltf.scene);
     const bones = {};
@@ -273,18 +273,32 @@ export class ModelFighter {
     const hidden = [];
     // hide base-body pieces the part replaces (a multi-material piece is a group of meshes under that name)
     for(const name of hides) this.root.traverse(o => { if(o.isMesh && (o.name === name || (o.parent && o.parent.name === name)) && o.visible && !part.getObjectById(o.id)){ o.visible = false; hidden.push(o); } });
-    this.parts[slot] = {obj: part, hidden};
+    // pose: joint-local rotation deltas (and a small lift) the piece needs while it's worn, e.g. heels tip the
+    // feet onto the balls and raise her a centimetre. Applied after the animation every frame (see update).
+    let poseFix = null;
+    if(pose){
+      const rot = Object.entries(pose.rotations || {}).filter(([n]) => bones[n]).map(([n, q]) => [bones[n], new THREE.Quaternion(...q)]);
+      // the lift moves the whole model (its root isn't animated, in model units); undone on unequip
+      const lift = pose.liftY || 0; this.root.position.y += lift;
+      poseFix = {rot, lift};
+    }
+    this.parts[slot] = {obj: part, hidden, poseFix};
     return part;
   }
   unequip(slot){
     const p = this.parts[slot]; if(!p) return;
     p.obj.parent && p.obj.parent.remove(p.obj);
     p.hidden.forEach(o => o.visible = true);
+    if(p.poseFix && p.poseFix.lift) this.root.position.y -= p.poseFix.lift;
     delete this.parts[slot];
   }
 
   update(dt){
     this.mixer.update(dt);
+    for(const p of Object.values(this.parts)){
+      if(!p.poseFix) continue;
+      for(const [b, q] of p.poseFix.rot) b.quaternion.multiply(q);
+    }
     for(const m of this.morphMeshes){
       for(const [k, e] of Object.entries(this.expr)){
         const i = m.morphTargetDictionary[k]; if(i === undefined) continue;

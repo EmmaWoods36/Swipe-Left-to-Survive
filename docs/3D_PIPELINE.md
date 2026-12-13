@@ -207,3 +207,13 @@ Five Gothic/Lolita dresses + pink pencil skirt, fitted and bound to the reweight
 at full detail. Simplifying them breaks the texture (Tripo UVs are cut along almost every edge), so they ship
 at full detail. Thumbnails rendered garment-only (transparent, 512 px) into `assets/dressup/3d/`. On the shop shelf.
 Known: skin-weighted, no cloth sim, so skirts follow a raised leg (Studio moe pose) and the pencil skirt bulges.
+
+## Dec 13: latest wardrobe handoff (Amy_Claude_Latest_{Dresses,Clothing_Separates,Shoes_and_Accessories}.zip)
+46 items. Pack 01's five dresses were byte-identical to the hem repairs (already in). 40 built with
+`build_amy_piece.py --compress`: 35 new `amy3d_*` items (tops, bottoms, dresses, shoes) plus five replacements of
+the auto-fitted pieces (knit top/skirt, red ruched = red cocktail, gold gown = real-slit gold, pink pencil = tailored).
+Heels: `pose` on the closet part (`HEELS_POSE` in data/closet3d.js) = ChatGPT's foot/toe deltas + 1 cm lift,
+composed after the animation every frame (`equipPart` / `update` in js/battle/models3d.js); checked: heel tip
+reaches the floor with it, floats without it.
+Not in yet: the beige handbag (needs a hand socket + finger-grip override and stowing in duo poses/combat), the
+pencil skirt's optional pose corrections, and the optional pants coverage mask.

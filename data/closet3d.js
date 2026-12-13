@@ -17,12 +17,19 @@
 //              canonical pieces keeps regular Amy; anything else switches her to the dress-up base + pieces
 import {DEV_MODELS} from './characterModels.js';
 
+// Heels tip her feet onto the balls and lift her 1 cm while they're worn (ChatGPT's heels fit data,
+// Amy_Heels_Attachment_Pose.json: joint-local XYZW deltas composed after the animation; models3d.js equipPart).
+const HEELS_POSE = {liftY: 0.01, rotations: {
+  'mixamorig:LeftFoot': [-0.10945858, 0, 0.11176111, 0.98768836], 'mixamorig:LeftToeBase': [0.14090118, 0, 0, 0.99002367],
+  'mixamorig:RightFoot': [-0.06687081, 0, 0.16025598, 0.98480773], 'mixamorig:RightToeBase': [0.15643442, 0, 0, 0.98768836],
+}};
+
 export const CLOSET_PARTS = {
   // her default hair; tools/make_closet_part.py afro (worn by the older bald base; the Dec 12 base has its own)
   amy_hair_001: {glb: 'assets/3d/characters/amy/parts/amy_hair_001_afro.glb'},
   // Dec 12: her cardigan, separated and rebuilt by Shun (source/dec12/05_...); tools/build_amy_piece.py
   amy_outerwear_001: {glb: 'assets/3d/characters/amy/parts/amy_cardigan_v1.glb', canonical: true},
-  // Dec 13: Amber's Tripo outfits, split and fitted to the dress-up base automatically (tools/fit_amy_garment.py)
+  // Dec 13: first auto-fitted (tools/fit_amy_garment.py), now the Blender fits from the latest wardrobe handoff
   amy3d_top_knit_crop:     {glb: 'assets/3d/characters/amy/parts/amy3d_top_knit_crop.glb'},
   amy3d_bottom_knit_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_knit_skirt.glb'},
   amy3d_dress_red_ruched:  {glb: 'assets/3d/characters/amy/parts/amy3d_dress_red_ruched.glb'},
@@ -34,6 +41,42 @@ export const CLOSET_PARTS = {
   amy3d_dress_lolita_bw: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_lolita_bw.glb'},
   amy3d_dress_lolita_pink: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_lolita_pink.glb'},
   amy3d_bottom_pink_pencil: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_pink_pencil.glb'},
+  // Dec 13: latest wardrobe handoff (tools/build_amy_piece.py --compress)
+  amy3d_top_black_leather_harness_top: {glb: 'assets/3d/characters/amy/parts/amy3d_top_black_leather_harness_top.glb'},
+  amy3d_top_black_leather_jacket_top: {glb: 'assets/3d/characters/amy/parts/amy3d_top_black_leather_jacket_top.glb'},
+  amy3d_top_black_purple_track_set_track_jacket: {glb: 'assets/3d/characters/amy/parts/amy3d_top_black_purple_track_set_track_jacket.glb'},
+  amy3d_top_casual_black_layered_jacket: {glb: 'assets/3d/characters/amy/parts/amy3d_top_casual_black_layered_jacket.glb'},
+  amy3d_top_formal_blouse: {glb: 'assets/3d/characters/amy/parts/amy3d_top_formal_blouse.glb'},
+  amy3d_top_lavender_zip_hoodie: {glb: 'assets/3d/characters/amy/parts/amy3d_top_lavender_zip_hoodie.glb'},
+  amy3d_top_lilac_puffer_top: {glb: 'assets/3d/characters/amy/parts/amy3d_top_lilac_puffer_top.glb'},
+  amy3d_top_pink_varsity_cargo_layered_jacket: {glb: 'assets/3d/characters/amy/parts/amy3d_top_pink_varsity_cargo_layered_jacket.glb'},
+  amy3d_top_pink_varsity_jacket: {glb: 'assets/3d/characters/amy/parts/amy3d_top_pink_varsity_jacket.glb'},
+  amy3d_top_pink_varsity_pleats_layered_jacket: {glb: 'assets/3d/characters/amy/parts/amy3d_top_pink_varsity_pleats_layered_jacket.glb'},
+  amy3d_top_pink_velour_tracksuit_hoodie: {glb: 'assets/3d/characters/amy/parts/amy3d_top_pink_velour_tracksuit_hoodie.glb'},
+  amy3d_top_red_draped_halter: {glb: 'assets/3d/characters/amy/parts/amy3d_top_red_draped_halter.glb'},
+  amy3d_top_satin_bow_blouse: {glb: 'assets/3d/characters/amy/parts/amy3d_top_satin_bow_blouse.glb'},
+  amy3d_top_school_cardigan_top: {glb: 'assets/3d/characters/amy/parts/amy3d_top_school_cardigan_top.glb'},
+  amy3d_bottom_black_leather_harness_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_black_leather_harness_skirt.glb'},
+  amy3d_bottom_black_leather_jacket_skirt_shorts: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_black_leather_jacket_skirt_shorts.glb'},
+  amy3d_bottom_black_purple_track_set_leggings: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_black_purple_track_set_leggings.glb'},
+  amy3d_bottom_brown_pencil_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_brown_pencil_skirt.glb'},
+  amy3d_bottom_denim_shorts: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_denim_shorts.glb'},
+  amy3d_bottom_formal_trousers: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_formal_trousers.glb'},
+  amy3d_bottom_lavender_sweatpants: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_lavender_sweatpants.glb'},
+  amy3d_bottom_pink_varsity_cargo_pants: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_pink_varsity_cargo_pants.glb'},
+  amy3d_bottom_pink_varsity_pleats_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_pink_varsity_pleats_skirt.glb'},
+  amy3d_bottom_pink_velour_tracksuit_joggers: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_pink_velour_tracksuit_joggers.glb'},
+  amy3d_bottom_red_tie_mini_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_red_tie_mini_skirt.glb'},
+  amy3d_bottom_school_pleated_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_school_pleated_skirt.glb'},
+  amy3d_dress_cream_knit: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_cream_knit.glb'},
+  amy3d_dress_lolita_pink_long: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_lolita_pink_long.glb'},
+  amy3d_dress_purple_evening: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_purple_evening.glb'},
+  amy3d_dress_purple_satin: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_purple_satin.glb'},
+  amy3d_shoes_black_purple_track_set_sneakers: {glb: 'assets/3d/characters/amy/parts/amy3d_shoes_black_purple_track_set_sneakers.glb'},
+  amy3d_shoes_denim_set_footwear: {glb: 'assets/3d/characters/amy/parts/amy3d_shoes_denim_set_footwear.glb'},
+  amy3d_shoes_pink_high_heels: {glb: 'assets/3d/characters/amy/parts/amy3d_shoes_pink_high_heels.glb', pose: HEELS_POSE},
+  amy3d_shoes_pink_varsity_pleats_sneakers: {glb: 'assets/3d/characters/amy/parts/amy3d_shoes_pink_varsity_pleats_sneakers.glb'},
+  amy3d_shoes_school_uniform_footwear: {glb: 'assets/3d/characters/amy/parts/amy3d_shoes_school_uniform_footwear.glb'},
 };
 // The dress-up base is bald, so if her current hairstyle has no 3D piece yet she keeps this one.
 export const BASE_HAIR = 'amy_hair_001';
