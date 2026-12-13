@@ -2274,7 +2274,8 @@ export const CLOSET_ITEMS = [
     "shopVisible": true,
     "only3d": true
   },
-  // Dec 13: latest wardrobe handoff (Amy_Claude_Latest_*.zip): 35 more Blender-fitted pieces; tools/build_amy_piece.py --compress
+  // Dec 13: latest wardrobe handoff (Amy_Claude_Latest_*.zip): 35 more Blender-fitted pieces; tools/build_amy_piece.py --compress.
+  // The pink heels are off the shelf (Amber: they look wrong: loose ankle strap, flat foot inside, stubby heel) until refitted.
   {
     "id": "amy3d_top_black_leather_harness_top",
     "category": "tops",
@@ -2701,7 +2702,7 @@ export const CLOSET_ITEMS = [
     "overlay": null,
     "renderLayer": 12,
     "ownedByDefault": false,
-    "shopVisible": true,
+    "shopVisible": false,
     "only3d": true
   },
   {
