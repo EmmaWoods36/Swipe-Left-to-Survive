@@ -278,17 +278,18 @@ export function applyDuo(key, a, c, t){
     const mid = (sa.x + sc.x) / 2;
     const lowest = (B, side, sh) => {   // where a relaxed, almost straight arm can bring the palm
       const arm = wp(B[side + 'Arm']).distanceTo(wp(B[side + 'ForeArm'])) + wp(B[side + 'ForeArm']).distanceTo(wp(B[side + 'Hand']));
-      const r = arm * 0.97 + palmOf(B, side).len * 0.3, dx = Math.abs(mid - sh.x), dz = 0.09;
+      const r = arm * 0.99 + palmOf(B, side).len * 0.3, dx = Math.abs(mid - sh.x), dz = 0.09;   // a straight arm
       return sh.y - Math.sqrt(Math.max(0.01, r * r - dx * dx - dz * dz));
     };
     const contact = V().set(mid, Math.max(lowest(A, aN, sa), lowest(C, cN, sc)), Math.max(sa.z, sc.z) + 0.09);
     const toC = V().set(Math.sign(cx - ax) || 1, 0, 0);
-    // the two palms face each other across a plane turned ~55° toward the camera: Amy's faces her partner and
-    // backward (so its back is to the camera), her partner's faces Amy and forward
-    const n = toC.clone().multiplyScalar(0.57).add(back.clone().multiplyScalar(0.82)).normalize();
-    const fingersDown = down.clone().add(fwd.clone().multiplyScalar(0.15));
-    placePalm(a, A, aN, contact, {fwd: fingersDown, palmN: n, pole: back.clone().add(toC.clone().negate().multiplyScalar(0.6)), curl: 30, gap: 0.012});
-    placePalm(c, C, cN, contact, {fwd: fingersDown, palmN: n.clone().negate(), pole: back.clone().add(toC.clone().multiplyScalar(0.6)), curl: 26, gap: 0.012});
+    // The natural grip: a hanging hand's palm faces the thigh, and holding hands each turns it only a quarter
+    // turn. The front hand (Amy's) turns its palm backward, the other turns its palm forward, so the palms meet
+    // front-to-back and the camera sees the back of Amy's hand. (Turning Amy's palm round toward her partner
+    // twisted her forearm too far: Amber, Dec 12.) The hands cross slightly, fingers down.
+    const n = back.clone().multiplyScalar(0.95).add(toC.clone().negate().multiplyScalar(0.3)).normalize();
+    placePalm(a, A, aN, contact, {fwd: down.clone().add(toC.clone().multiplyScalar(0.22)), palmN: n, pole: back.clone().add(toC.clone().negate().multiplyScalar(0.4)), curl: 24, gap: 0.014});
+    placePalm(c, C, cN, contact, {fwd: down.clone().add(toC.clone().negate().multiplyScalar(0.22)), palmN: n.clone().negate(), pole: back.clone().add(toC.clone().multiplyScalar(0.4)), curl: 24, gap: 0.014});
     tiltHead(A, frameOf(a).face, toC, 0.1); tiltHead(C, frameOf(c).face, toC.clone().negate(), 0.06);
   }
   else if(key === 'five'){
@@ -309,9 +310,9 @@ export function applyDuo(key, a, c, t){
     };
     const contact = V().set(mx, Math.min(reachY(A, aN, sa), reachY(C, cN, sc)), (sa.z + sc.z) / 2 + 0.1);
     const toC = V().set(Math.sign(cx - ax) || 1, 0, 0);
-    const up = (away) => UP.clone().add(away.multiplyScalar(0.12));   // fingers up, tipped a touch outward
-    placePalm(a, A, aN, contact, {fwd: up(toC.clone().negate()), palmN: toC, pole: down.clone().add(toC.clone().negate().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 9, gap: 0.01});
-    placePalm(c, C, cN, contact, {fwd: up(toC.clone()), palmN: toC.clone().negate(), pole: down.clone().add(toC.clone().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 9, gap: 0.01});
+    const up = (away) => UP.clone().add(away.multiplyScalar(0.16));   // fingers up, tipped a touch outward
+    placePalm(a, A, aN, contact, {fwd: up(toC.clone().negate()), palmN: toC, pole: down.clone().add(toC.clone().negate().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 0, gap: 0.024});
+    placePalm(c, C, cN, contact, {fwd: up(toC.clone()), palmN: toC.clone().negate(), pole: down.clone().add(toC.clone().multiplyScalar(0.6)).add(fwd.clone().multiplyScalar(0.3)), curl: 0, gap: 0.024});
     // looking at each other, chins up a little toward the hands
     for(const [S, sgn] of [[A, 1], [C, -1]]){ turnBone(S.Head, UP, sgn * 0.3); turnBone(S.Head, V().set(1, 0, 0), -0.12); }
   }
