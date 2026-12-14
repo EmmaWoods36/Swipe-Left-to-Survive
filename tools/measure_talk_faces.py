@@ -101,6 +101,12 @@ for cid, (ref, eye, chin, cx) in REF.items():
 # her busts by lining the two up at the eyes and chin). Her bust rows above stay: 'neutral' is still the ruler everyone
 # is sized by (data/talkFraming.js pins the same numbers).
 HANDED = {'amy': {"neutral_long": [0.1725, 0.2344], "amused_long": [0.1569, 0.2129], "angry_long": [0.1699, 0.2305], "determined_long": [0.1686, 0.2292], "skeptical_long": [0.1693, 0.2253], "uncomfortable_long": [0.1641, 0.2175]}}
+# The two bosses' Dec 13 conversation sets (assets/portraits/talk/bosses/<id>/): read by eye from ruled close-ups on
+# Dec 14. The Algorithm has no face to match (an LED mask in a hood: "eye" is the LED eyes, "chin" the bottom of the
+# hood's opening). data/talkFraming.js does not size the bosses from these rows (see LOOM there); they are here so the
+# table has every portrait the game shows.
+HANDED['algorithm'] = {"neutral": [0.375, 0.455], "smug": [0.315, 0.4], "menacing": [0.44, 0.53], "upset": [0.385, 0.49], "defeated": [0.47, 0.52], "triumphant": [0.305, 0.41]}
+HANDED['pattern'] = {"neutral": [0.335, 0.405], "smug": [0.29, 0.36], "menacing": [0.395, 0.465], "upset": [0.295, 0.37], "defeated": [0.375, 0.44], "triumphant": [0.285, 0.35]}
 for cid, rows in HANDED.items(): out.setdefault(cid, {}).update(rows)
 
 body = ',\n'.join(' %s: {%s}' % (json.dumps(cid), ', '.join('%s: %s' % (json.dumps(n), json.dumps(v)) for n, v in files.items()))

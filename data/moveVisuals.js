@@ -20,6 +20,8 @@
 //   fallback  what plays when a part is missing: 'pose' = the existing 2D pose art + burst
 //   guard     overrides used when the same move is a guard (e.g. Check Receipts in Versus)
 
+import {EXTRA_MOVE_VISUALS, SHARED_MOVE_VISUALS} from './moveVisualsExtra.js';
+
 const AMY_PINK = '#ff4fa3', BOUNDARY = '#7fd3ff', GOLD = '#ffd36b';
 
 export const MOVE_VISUALS = {
@@ -137,11 +139,15 @@ export const MOVE_VISUALS = {
   }
 };
 
+// Dec 14: the fighters who had no visuals (data/moveVisualsExtra.js). A character already in the table above keeps
+// its entries; the extra file only adds moves that weren't covered.
+for(const [id, moves] of Object.entries(EXTRA_MOVE_VISUALS)) MOVE_VISUALS[id] = {...moves, ...(MOVE_VISUALS[id] || {})};
+
 // The visuals for a move, or null (then the existing 2D pose + burst plays, as today)
 export function moveVisualFor(charId, moveName, kind = 'attack'){
   let table = MOVE_VISUALS[charId], tint = null;
   if(table && table.inherit){ tint = table.tint; table = MOVE_VISUALS[table.inherit]; }
-  const spec = table && table[moveName];
+  const spec = (table && table[moveName]) || SHARED_MOVE_VISUALS[moveName];   // Dec 14: the Versus moves every red flag shares
   if(!spec || moveName === 'ambient') return null;
   let out = kind === 'guard' && spec.guard ? {...spec, ...spec.guard} : spec;
   if(tint) out = {...out, prop: out.prop && {...out.prop, color: tint}, also: out.also && {...out.also, color: tint}, vfx: {...(out.vfx || {}), impact: tint}};
