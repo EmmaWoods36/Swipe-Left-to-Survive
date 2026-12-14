@@ -26,6 +26,26 @@ const AMY_CM = 163, EYE_TO_CHIN_CM = 11.5;
 const AMY_EYE = 0.4201, AMY_CHIN = 0.554;
 const AMY_EC = AMY_CHIN - AMY_EYE;
 
+// The two bosses are not fitted to Amy's scale. The Algorithm is 7'6" and The Pattern 10': at her scale their chests
+// would start above the top of the screen. They LOOM instead: the top of the figure goes just under the top bar and
+// the picture is drawn big enough that its `show` row sits on the dialogue box, so the same amount of each boss is
+// always in view and the body does not move when the mood (and with it the tilt of the head) changes.
+//   top: where the figure starts in the picture   show: the row that sits on the box   (fractions of the picture's height)
+//   aspect: picture width / height, to keep a boss from growing wider than his side of a narrow screen
+const LOOM = {algorithm: {top: 0.19, show: 0.80, aspect: 576 / 752}, pattern: {top: 0.11, show: 0.74, aspect: 576 / 752}};
+const LOOM_ROOM = 0.8;   // never use more than this much of the space above the portrait box (in box heights)
+function loomFrame(L, headroom, box){
+  const room = Math.min(headroom, LOOM_ROOM) - 0.02;                         // head top this far above the portrait box
+  let h = (1 + room) / (L.show - L.top);
+  const b = box && box.getBoundingClientRect();
+  if(b && b.height > 0){                                                     // a phone held upright: stay on his half
+    const maxW = window.innerWidth * (window.innerWidth <= 820 ? 0.86 : 0.5);
+    h = Math.min(h, maxW / (L.aspect * b.height));
+  }
+  // + LIFT: the pair is raised together afterwards (pairLift), which brings the head up to the bar
+  return {height: h, top: 1 - L.show * h + LIFT};
+}
+
 // [eye, chin] for one portrait file of one character, or null if not measured
 export function faceOf(id, src){
   const faces = TALK_FACES[id];
@@ -38,9 +58,10 @@ export function faceOf(id, src){
 // dialogue box), or null for portraits that keep the old sizing.
 // headroom: how much screen there is above the box (in box heights) before the top bar. On a short
 // screen (a phone on its side) a tall person stands only as tall as fits, so no one loses their head.
-export function talkFrame(id, src, headroom = Infinity){
+export function talkFrame(id, src, headroom = Infinity, box = null){
   const f = faceOf(id, src);
   if(!f) return null;
+  if(LOOM[id]) return loomFrame(LOOM[id], headroom, box);
   const [eye, chin] = f, ec = chin - eye, below = 1 - eye;
   const cm = heightCm(id);
   let h = (AMY_EC / ec) * Math.sqrt(cm / AMY_CM);                 // image height, in box heights
@@ -60,6 +81,7 @@ export function talkFrame(id, src, headroom = Infinity){
 export function liftRoom(id, src, headroom = Infinity, reach = 1.02){
   const f = faceOf(id, src), fr = talkFrame(id, src, headroom);
   if(!f || !fr) return 0;
+  if(LOOM[id]) return LIFT;                  // a looming boss is placed with the full lift already allowed for
   const [eye, chin] = f;
   const top = Math.min(fr.top, fr.top + (eye - 1.9 * (chin - eye)) * fr.height);   // top of the picture or of the hair, whichever is higher
   return Math.max(0, Math.min(fr.top + fr.height - reach, top + headroom - 0.02));
@@ -88,7 +110,7 @@ function headroomOf(box){
   return b.height > 0 ? (b.top - bar.getBoundingClientRect().bottom) / b.height : Infinity;   // negative: the box starts under the bar
 }
 function place(e, lift){
-  const {img, id, src, box} = e, fr = talkFrame(id, src, headroomOf(box)), s = img.style;
+  const {img, id, src, box} = e, fr = talkFrame(id, src, headroomOf(box), box), s = img.style;
   if(!fr){
     ['position', 'left', 'top', 'height', 'width', 'maxHeight', 'maxWidth', 'transform'].forEach(k => s[k] = '');
     img.classList.remove('framed-face'); return;

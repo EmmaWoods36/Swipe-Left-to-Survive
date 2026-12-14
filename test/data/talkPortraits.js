@@ -13,7 +13,8 @@
 //     torso-up. That's their neutral; other moods are pending art.
 //
 // Live in the normal game. ?portraits=off shows the old dialogue layout (for comparison).
-// The Pattern and The Algorithm stay hidden behind "?" in dialogue (boss rule in dialogueEngine).
+// The Pattern and The Algorithm stay hidden behind "?" in ordinary dialogue (boss rule in dialogueEngine); their own
+// conversations (js/scenes/bossTalk.js) show their Dec 13 sets.
 //
 // Mood per line: {mood:'angry'} on the line wins; otherwise data/lineMoods.js (tagged by hand);
 // otherwise word cues (for new lines); otherwise neutral. A missing mood falls back (angry ->
@@ -40,13 +41,25 @@ const pilot = (id, names = MOODS, alias = {}) => {
 // fallback if a long picture fails to load, and the fight screen's health card still crops its little face from them.
 const AMY_BUSTS = pilot('amy');
 const amyLong = () => ({moods: Object.fromEntries(MOODS.map(m => [m, [`test/assets/portraits/talk/amy/extended/${m}_long.webp`]])), source: 'extended set (Dec 13)'});
+// A boss set has its own six moods. ChatGPT's notes with the art say how the usual six map onto them
+// (amused -> smug, skeptical -> smug, uncomfortable -> upset, angry -> menacing); defeated and triumphant are only for
+// the lines after a fight is decided.
+const BOSS_MOODS = ['neutral', 'smug', 'menacing', 'upset', 'defeated', 'triumphant'];
+const BOSS_ALIAS = {amused: 'smug', skeptical: 'smug', uncomfortable: 'upset', angry: 'menacing', determined: 'menacing'};
+function bossMoods(path){
+  const moods = Object.fromEntries(BOSS_MOODS.map(m => [m, [path(m)]]));
+  for(const [m, as] of Object.entries(BOSS_ALIAS)) moods[m] = moods[as];
+  return moods;
+}
 export const TALK_PORTRAITS = {
   amy: amyLong(),
   goddess_amy: pilot('goddess_amy'),
   // Malik: his Dec 11 conversation set (in the manifest) replaced the pilot sheet
-  // The Pattern's six are numbered; the boss rule keeps him hidden in dialogue for now
-  pattern: {...pilot('pattern', ['expression_01', 'expression_02', 'expression_03', 'expression_04', 'expression_05', 'expression_06'],
-    {neutral: 'expression_01', amused: 'expression_02', skeptical: 'expression_03', angry: 'expression_04', uncomfortable: 'expression_05', determined: 'expression_06'}), boss: true},
+  // The two bosses: their Dec 13 conversation sets (ChatGPT, sent by Amber), six pictures each. Only boss conversations
+  // show them (bossPortrait below, js/scenes/bossTalk.js); anywhere else in dialogue they are still the "?" box.
+  // The Pattern's older six from the portrait pilot stay on disk (assets/portraits/talk/pattern/expression_0N.webp).
+  algorithm: {moods: bossMoods(m => `test/assets/portraits/talk/bosses/algorithm/${m}.webp`), boss: true, source: 'boss conversation set (Dec 13)'},
+  pattern: {moods: bossMoods(m => `test/assets/portraits/talk/bosses/pattern/${m}.webp`), boss: true, source: 'boss conversation set (Dec 13)'},
   ...Object.fromEntries(Object.entries(TALK_PORTRAIT_MANIFEST).map(([id, e]) => [id, {
     moods: Object.fromEntries(Object.entries(e.moods).map(([m, fs]) => [m, fs.filter(f => hasFace(id, f))]).filter(([, fs]) => fs.length)),
     pending: e.pending || [], source: e.source}]))
@@ -93,6 +106,13 @@ export function talkPortrait(id, mood = 'neutral', seed = ''){
   if(!pick) return null;
   const list = m[pick];
   return list[hash(seed + '|' + id) % list.length];
+}
+// A boss's conversation picture. Bosses are left out of talkPortrait() on purpose (they stay "?" in ordinary dialogue),
+// so boss conversations ask here.
+export function bossPortrait(id, mood = 'neutral'){
+  const e = TALK_PORTRAITS[id];
+  if(!e || !e.boss) return null;
+  return (e.moods[mood] || e.moods.neutral)[0];
 }
 // The bust-only version of a portrait, where one exists: what to show if the long picture can't load
 export function talkPortraitFallback(src){

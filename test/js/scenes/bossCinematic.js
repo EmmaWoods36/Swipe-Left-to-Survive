@@ -12,6 +12,7 @@ const BG = {
   glitch: 'assets/backgrounds/bedroom_glitch_algorithm.png',
   dream: 'assets/backgrounds/dream_world_pattern.png'
 };
+const PATTERN_FACE = 'test/assets/portraits/talk/bosses/pattern/menacing.webp';
 const L = (en, ja) => state.lang === 'ja' ? ja : en;
 
 // ---------- particles ----------
@@ -184,19 +185,30 @@ const SCENES = {
         const amy = layer(s.art, AMY, 'amy-close');
         animate(amy, [{opacity: 0, transform: 'scale(1.9)', filter: 'brightness(.4)'}, {opacity: 1, transform: 'scale(1.75)', filter: 'brightness(1)'}], 1400);
       }},
-    {bg: BG.dream, ms: 3000, title: true,
+    {bg: BG.dream, ms: 3000, faceMs: 2200, title: true,
       run(s){
         const heart = layer(s.art, ART + 'pattern_dark_heart_of_chains_and_smoke.webp', 'center huge');
-        animate(heart, [{opacity: 0, transform: 'translate(-50%,-50%) scale(1.4)'}, {opacity: .8, transform: 'translate(-50%,-50%) scale(1.2)'}], 1400);
+        animate(heart, [{opacity: 0, transform: 'translate(-50%,-50%) scale(1.4)'}, {opacity: s.face ? .45 : .8, transform: 'translate(-50%,-50%) scale(1.2)'}], 1400);
+        // After the conversation (where he was only a shape) this card is where The Pattern shows his face
+        // (Amber, Dec 14: "The pattern at Line 5"): the shape stands in the dark, then the light comes up on him.
+        if(s.face){
+          const face = layer(s.art, PATTERN_FACE, 'boss-face');
+          animate(face, [{opacity: 0, filter: 'brightness(0) drop-shadow(0 0 10px rgba(255,45,85,.9))'},
+            {opacity: 1, filter: 'brightness(0) drop-shadow(0 0 10px rgba(255,45,85,.9))', offset: .3},
+            {opacity: 1, filter: 'brightness(.25) drop-shadow(0 0 30px rgba(255,30,70,.8))', offset: .62},
+            {opacity: 1, filter: 'brightness(1) drop-shadow(0 0 34px rgba(255,30,70,.6))'}], 3000, {easing: 'ease-in'});
+          setTimeout(() => { if(face.isConnected){ flash(s.root, 'rgba(255,20,60,.5)', 500); shake(s.root, 12, 450); } }, 2900);
+        }
         const beat = () => { if(!heart.isConnected) return; flash(s.root, 'rgba(255,20,60,.35)', 380); animate(heart, [{transform: 'translate(-50%,-50%) scale(1.26)'}, {transform: 'translate(-50%,-50%) scale(1.2)'}], 380, {easing: 'ease-out'}); setTimeout(beat, 900); };
         setTimeout(beat, 700);
-        setTimeout(() => titleCard(s.root, L('THE PATTERN', 'パターン'), L('TRUE FINAL BOSS', '真のラスボス'), 'pattern'), 500);
+        setTimeout(() => { if(s.art.isConnected) titleCard(s.root, L('THE PATTERN', 'パターン'), L('TRUE FINAL BOSS', '真のラスボス'), 'pattern'); }, s.face ? 3000 : 500);
       }}
   ]
 };
 
-export function playBossCinematic(id, onDone){
-  const shots = SCENES[id];
+// titleOnly: just the closing title card (the exchange before it now plays as a conversation: js/scenes/bossTalk.js)
+export function playBossCinematic(id, onDone, {titleOnly = false} = {}){
+  const shots = titleOnly ? (SCENES[id] || []).filter(s => s.title).map(s => ({...s, ms: s.ms + (s.faceMs || 0), face: true})) : SCENES[id];
   const stage = document.getElementById('stage');
   if(!shots || !stage || !Element.prototype.animate){ onDone && onDone(); return; }
   const root = document.createElement('div'); root.className = 'boss-cine ' + id;
@@ -229,7 +241,7 @@ export function playBossCinematic(id, onDone){
       const full = L(...shot.text); let n = 0; txt.textContent = '';
       typer = setInterval(() => { n++; txt.textContent = full.slice(0, n); if(n >= full.length) clearInterval(typer); }, 28);
     } else sub.classList.add('hidden');
-    shot.run({root, bg, art});
+    shot.run({root, bg, art, face: !!shot.face});
     timer = setTimeout(next, shot.ms);
   };
   root.querySelector('.cine-skip').addEventListener('click', e => { e.stopPropagation(); finish(); });

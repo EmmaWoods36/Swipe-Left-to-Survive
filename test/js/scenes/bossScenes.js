@@ -2,9 +2,23 @@ import {playScene} from '../dialogueEngine.js';
 import {setBackground} from '../assets.js';
 import {startBattleRaw} from '../battle/battleEngine.js';
 import {playBossCinematic} from './bossCinematic.js';
+import {playBossTalk, hasBossTalk} from './bossTalk.js';
+import {disposeStage3D} from '../battle/stage3d.js';
 
 export function playBossCutscene(id){
-  // Animated cinematic first; the old dialogue version stays as the fallback.
+  // Dec 14 (Amber: "add boss convos... Should feel spooky"): the exchange before the fight is a real conversation now,
+  // with the boss's pictures (data/bossTalk.js: same words as before), and the animated intro's last shot, the title
+  // card, closes it. The old dialogue version below stays as the fallback.
+  if((id === 'algorithm' || id === 'pattern') && hasBossTalk(id, 'intro')){
+    // the conversation is drawn over whatever is on screen, so take the map (or the phone) down first, the way the
+    // red flags' pre-fight scenes do
+    const screen = document.getElementById('screenLayer'); if(screen) screen.innerHTML = '';
+    const fighters = document.getElementById('spriteLayer'); if(fighters) fighters.innerHTML = '';
+    disposeStage3D();
+    document.querySelectorAll('.ll-push').forEach(n => n.remove());   // a LoveLoop notification still on screen from the map
+    setBackground('bedroomNight');   // both scenes open in Amy's bedroom at night
+    return playBossTalk(id, 'intro', () => { setBackground(id); playBossCinematic(id, ()=>startBattleRaw(id), {titleOnly: true}); });
+  }
   if(id === 'algorithm' || id === 'pattern'){
     setBackground(id);
     return playBossCinematic(id, ()=>startBattleRaw(id));

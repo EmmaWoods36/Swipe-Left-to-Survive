@@ -11,6 +11,7 @@ import {syncAmyHp,enemyBarCount,hpForBars,renderHealthBar} from './healthBars.js
 import {moveCallout,popFx,playVsIntro,playSpecialCutin,screenShake,getCutinPath,showLifeNotification,playMoveFx,enemyVfxPath,moveColor} from './vfx.js';
 import {supportMenu,useSupport} from './supports.js';
 import {playBossCutscene} from '../scenes/bossScenes.js';
+import {playBossTalk, hasBossTalk, nextBossTaunt} from '../scenes/bossTalk.js';
 import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatScene} from '../scenes/redFlagScenes.js';
 import {playGoddessRise} from './goddessRise.js';
 import {AudioManager} from '../audioManager.js';
@@ -577,7 +578,10 @@ function enemyTurn(){
     // readable hand-back after the enemy's move: a small cue over Amy once her hit reaction has played
     const back = ()=>{ if(state.battle){ (state.battle.goddess ? setGoddessActions() : setAmyActions()); moveCallout(tx('Your turn','あなたのターン'), 'amy', '#7fd3ff'); } };
     // life happens mid-fight (not during The Pattern: that one stays serious)
-    if(b.enemy.id !== 'pattern' && Math.random() < .38) setTimeout(()=>storyLifeEvent(back), 700);
+    // The Algorithm and The Pattern talk during their fights (Dec 14; data/bossTalk.js). null for everyone else.
+    const taunt = nextBossTaunt(b);
+    if(taunt) setTimeout(()=>{ if(state.battle === b) playBossTalk(b.enemy.id, null, back, taunt.lines); }, atk.type === 'special' ? 1500 : 1100);
+    else if(b.enemy.id !== 'pattern' && Math.random() < .38) setTimeout(()=>storyLifeEvent(back), 700);
     else setTimeout(back, atk.type === 'special' ? 1300 : 800);
   };
   if(atk.type==='special') stage3d.special('enemy', atk.name);
@@ -646,10 +650,15 @@ function winBattle(){
   amyPose('victory', 0); stage3d.defeat('enemy');
   state.battle = null;
   setTimeout(()=>{
-    // The Pattern is the end of the story: its own ending, not the generic victory box
-    if(id === 'pattern'){ clearStage(); state.screen = 'ending'; return playStoryEnding(() => showMap(onMapHandlers)); }
-    if(hasPostDefeatScene(id)) return playPostDefeatScene(id, () => showVictoryMessage(name, heal));
-    showVictoryMessage(name, heal);
+    const go = ()=>{
+      // The Pattern is the end of the story: its own ending, not the generic victory box
+      if(id === 'pattern'){ clearStage(); state.screen = 'ending'; return playStoryEnding(() => showMap(onMapHandlers)); }
+      if(hasPostDefeatScene(id)) return playPostDefeatScene(id, () => showVictoryMessage(name, heal));
+      showVictoryMessage(name, heal);
+    };
+    // a beaten boss gets his last words first (Dec 14; data/bossTalk.js)
+    if(hasBossTalk(id, 'lastWords')) return playBossTalk(id, 'lastWords', go);
+    go();
   }, 1600);
 }
 
@@ -674,7 +683,9 @@ function gameOver(reason='hp'){
   setActions([]);
   AudioManager.playSfx('damage');
   // Amy ends up in a toxic relationship... then LoveLoop's "Undo last swipe?" puts her back at the start of the same day.
-  playToxicGameOver({enemyName, enemyId, reason}, () => {
+  // A boss has one thing to say first (Dec 14; data/bossTalk.js).
+  const over = fn => hasBossTalk(enemyId, 'gloat') ? playBossTalk(enemyId, 'gloat', fn) : fn();
+  over(() => playToxicGameOver({enemyName, enemyId, reason}, () => {
     state.clockMinutes = 8 * 60;              // morning of the same day
     // Fair checkpoint: back to how she woke up this morning (never below 60%), not a free full heal
     state.amyHp = Math.min(state.amyMaxHp, Math.max(state.morningHp ?? state.amyMaxHp, Math.round(state.amyMaxHp * 0.6))); state.delusion = 0;
@@ -688,7 +699,7 @@ function gameOver(reason='hp'){
       ...(boss ? [{label:tx(`Face ${bossName} again`,`${bossName}にもう一度挑む`), onClick:()=>startBattle(enemyId), className:'danger'}] : []),
       {label:tx('Get Up','起きる'), onClick:()=>showMap(onMapHandlers), className:'primary'}
     ]);
-  });
+  }));
 }
 function titleCase(s){ return s.toLowerCase().replace(/(^|\s|-)([a-z])/g, (m, p, c) => p + c.toUpperCase()).replace(/\bA\.m\./i,'A.M.'); }
 

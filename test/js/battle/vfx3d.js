@@ -3,6 +3,8 @@
 // into a body), they work over 2D fighters as well as 3D ones, and they're cosmetic only.
 import * as THREE from '../vendor/three.module.min.js';
 import {loadGLB} from './models3d.js';
+import {extraGlow} from './propsExtra.js';
+import {state} from '../state.js';
 
 const VFX_DIR = 'assets/3d/vfx/';
 
@@ -136,11 +138,16 @@ const GLOW = {
     neon(g, col, 6, () => { g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); });
   })}
 };
-function makeGlowProp(file, size, color){
+// Dec 14: the props for the fighters who had none (js/battle/propsExtra.js), drawn with the helpers above
+Object.assign(GLOW, extraGlow({canvasTex, glow, rrect, heartPath, neon}));
+export const glowKinds = GLOW;   // for checks: draw every prop on one sheet
+
+// label: words written on the prop (a speech bubble's line, a stamp), given by the move as text or [English, Japanese]
+function makeGlowProp(file, size, color, label = ''){
   const kind = GLOW[file];
   if(!kind) return makeProp(file, size, color);
-  const col = '#' + new THREE.Color(color || DEFAULT_COLOR[file] || '#ffffff').getHexString();
-  const mat = new THREE.SpriteMaterial({map: kind.tex(col), transparent: true, depthWrite: false, depthTest: false, fog: false,
+  const col = '#' + new THREE.Color(color || kind.color || DEFAULT_COLOR[file] || '#ffffff').getHexString();
+  const mat = new THREE.SpriteMaterial({map: kind.tex(col, label), transparent: true, depthWrite: false, depthTest: false, fog: false,
     blending: kind.add ? THREE.AdditiveBlending : THREE.NormalBlending});
   const sp = new THREE.Sprite(mat);
   const h = size, w = size * kind.aspect;
@@ -152,7 +159,8 @@ function makeGlowProp(file, size, color){
   return Promise.resolve(prop);
 }
 const DEFAULT_COLOR = {phone_projectile: '#59c8ff', receipts_projectile: '#9fe7ff', love_bomb: '#ff4f8b', pattern_chain: '#ff2a4a', algorithm_halo: '#b06bff', evan_mask: '#d24bff', boundary_flag: '#ff7cc7', boundary_barrier: '#ff9ad5'};
-const propFor = (file, size, color) => file === 'evan_mask' ? makeMaskProp(size) : MESH_PROPS ? makeProp(file, size, color) : makeGlowProp(file, size, color);
+const propFor = (file, size, color, label) => file === 'evan_mask' ? makeMaskProp(size) : MESH_PROPS && !(GLOW[file] && GLOW[file].color) ? makeProp(file, size, color) : makeGlowProp(file, size, color, label);
+const labelOf = l => Array.isArray(l) ? (state.lang === 'ja' ? l[1] : l[0]) : (l || '');
 
 
 // ---------- Evan's mask: a real 3D porcelain mask (Amber: "more detailed"), never part of his body ----------
@@ -309,7 +317,7 @@ export function playMoveVisual(ctx, spec, side){
 function runProp(ctx, p, atk, def, dir, impact, recovery, impactColor, start = 0){
   const n = p.count || 1;
   for(let i = 0; i < n; i++){
-    propFor(p.file, p.size || 0.4, p.color).then(prop => {
+    propFor(p.file, p.size || 0.4, p.color, labelOf(p.label)).then(prop => {
       if(!ctx.alive()) return kill(ctx.scene, prop);
       ctx.scene.add(prop);
       if(prop.userData.glow && ['throw', 'lob', 'wave', 'trap'].includes(p.mode || 'throw')) prop.userData.trail = addTrail(ctx, prop);
@@ -337,14 +345,19 @@ function runProp(ctx, p, atk, def, dir, impact, recovery, impactColor, start = 0
           const k = Math.min(1, t / dur);
           prop.position.lerpVectors(from, to, k);
           prop.position.y += m === 'lob' ? Math.sin(k * Math.PI) * 0.75 : Math.sin(k * Math.PI) * 0.25;
-          prop.rotation.z += dt * (m === 'lob' ? 4 : prop.userData.glow ? 3 : 16) * dir; if(!prop.userData.glow) prop.rotation.x += dt * 5;
+          if(p.still) prop.rotation.z = Math.sin(t * 9) * 0.12;   // a prop with words on it wobbles instead of tumbling, so it can be read
+          else prop.rotation.z += dt * (m === 'lob' ? 4 : prop.userData.glow ? 3 : 16) * dir;
+          if(!prop.userData.glow) prop.rotation.x += dt * 5;
           if(k >= 1 && !landed){ landed = true; ctx.burst(def.baseX, impactColor); if(m === 'lob') ctx.burst(def.baseX, 0xffffff); }
           if(landed){ const a = 1 - (t - dur) / 0.2; prop.scale.setScalar(1 + (t - dur) * 3); fade(prop, Math.max(0, a)); if(a <= 0){ kill(ctx.scene, prop); return false; } }
           return true;
         }
         if(m === 'plant'){
           const up = ease(t / 0.22), out = t > recovery ? ease((t - recovery) / 0.3) : 0;
-          prop.position.y = -p.size * (1 - up) - out * p.size;
+          // stand: the prop's foot is on the floor (a host stand, a booth). Without it the prop is centred on the floor
+          // line, which suits the flag (its pole runs into the ground) but hides most of anything shorter.
+          const foot = p.stand && prop.userData.glow ? prop.userData.dims.y / 2 : 0;
+          prop.position.y = foot - (p.size + foot) * (1 - up) - out * (p.size + foot);
           prop.rotation.z = Math.sin(t * 9) * 0.04 * (1 - out);
           fade(prop, 1 - out);
           if(out >= 1){ kill(ctx.scene, prop); return false; }
@@ -367,10 +380,22 @@ function runProp(ctx, p, atk, def, dir, impact, recovery, impactColor, start = 0
           if(t >= dur){ kill(ctx.scene, prop); return false; }
           return true;
         }
+        if(m === 'swarm'){
+          // Dec 14: the props circle the TARGET and close in on her ("orbit" circles the one who made them)
+          const c = point(ctx, def, 'chest'), dur = Math.max(recovery, impact + 0.7), k = Math.min(1, t / Math.max(impact, 0.3));
+          const a = t * 4.2 + i * (Math.PI * 2 / n), r = 1.05 - 0.5 * ease(k);
+          prop.position.set(c.x + Math.cos(a) * r, c.y + Math.sin(a * 0.7 + i) * 0.3 + (i % 2 ? 0.18 : -0.12), c.z + Math.sin(a) * 0.5);
+          if(!p.still) prop.rotation.z = Math.sin(t * 6 + i) * 0.3;
+          if(k >= 1 && !landed){ landed = true; if(i === 0) ctx.burst(def.baseX, impactColor); }
+          fade(prop, t < dur - 0.3 ? Math.min(1, t / 0.15) : Math.max(0, (dur - t) / 0.3));
+          if(t >= dur){ kill(ctx.scene, prop); return false; }
+          return true;
+        }
         if(m === 'trap'){
           const s = point(ctx, def, 'overhead'), e = point(ctx, def, 'chest'), k = ease(t / Math.max(impact, 0.3));
+          if(p.still) e.y -= 0.25;   // a couch or a TV comes to rest a little lower, so her head still shows above it
           prop.position.lerpVectors(s, e, k); prop.rotation.y += dt * 4;
-          prop.scale.setScalar(1.15 - k * 0.45);
+          prop.scale.setScalar(p.still ? 1.1 - k * 0.1 : 1.15 - k * 0.45);   // a still prop (a couch, a poster) lands at its full size
           if(k >= 1 && !landed){ landed = true; ctx.burst(def.baseX, impactColor); }
           const out = t > recovery ? (t - recovery) / 0.3 : 0; fade(prop, 1 - out);
           if(out >= 1){ kill(ctx.scene, prop); return false; }

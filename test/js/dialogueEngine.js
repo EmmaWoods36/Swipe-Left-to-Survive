@@ -5,8 +5,10 @@ import {RED_FLAGS} from '../data/redFlags.js';
 import {GREEN_FLAGS} from '../data/greenFlags.js';
 import {SCENE_SPRITES} from '../data/sceneSprites.js';
 import {FRIENDS} from '../data/characters.js';
-import {talkPortraitActive, talkPortrait, talkPortraitFallback, moodFor, amyPortraitId, lineText as portraitSeed} from '../data/talkPortraits.js';
+import {talkPortraitActive, talkPortrait, talkPortraitFallback, bossPortrait, moodFor, amyPortraitId, lineText as portraitSeed} from '../data/talkPortraits.js';
 import {applyTalkFrame} from '../data/talkFraming.js';
+import {startParticles} from './scenes/bossCinematic.js';
+import {AudioManager} from './audioManager.js';
 
 let current = null;
 let typingTimer = null;
@@ -102,9 +104,11 @@ function buildSpeakerRegistry(lines){
   return speakers;
 }
 
-export function playScene(lines, {onComplete=null, skippable=true, normalNpc=false}={}){
+// boss: 'algorithm' | 'pattern' for a boss conversation (js/scenes/bossTalk.js). Only then does a boss show a picture:
+// as a dark shape on lines marked shape:true, as his face otherwise. Everywhere else a boss is still the "?" box.
+export function playScene(lines, {onComplete=null, skippable=true, normalNpc=false, boss=null}={}){
   stopDialogue();
-  current = {lines, index:0, onComplete, skippable, normalNpc, fullLine:'', speakers:[]};
+  current = {lines, index:0, onComplete, skippable, normalNpc, fullLine:'', speakers:[], boss: isBoss(boss) ? boss : null, bossLook: null};
   current.speakers = buildSpeakerRegistry(lines);
   // the other person is on screen from the first line when the scene opens on Amy's line
   // (only then, so narrated entrances still reveal the character when they speak)
@@ -114,6 +118,7 @@ export function playScene(lines, {onComplete=null, skippable=true, normalNpc=fal
   state.dialogueActive = true;
   layer().classList.remove('hidden');
   renderDialogueBox();
+  if(current.boss) startBossMood(current.boss);
   layer().classList.toggle('with-amy', !!current.amyIn);   // set before any art is placed, so it all stands on the box
   window.addEventListener('slts:languageChanged', rerenderCurrentLine);
   // The box, its line and its buttons stay hidden until the art for the first line is ready, so the scene opens
@@ -124,6 +129,7 @@ export function playScene(lines, {onComplete=null, skippable=true, normalNpc=fal
   for(const l of lines){
     const id = (l.character === 'amy' || l.character === 'goddess_amy') ? (current.amyIn ? amyPortraitId() : null) : l.character;
     const u = id && talkPortrait(id, moodFor(l), portraitSeed(l)); if(u && !first.includes(u)) rest.add(u);
+    if(current.boss && isBoss(l.character)) rest.add(bossPortrait(l.character, l.mood || 'neutral'));
   }
   const load = u => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = u; if(im.decode) im.decode().then(res, res); });
   const open = () => { if(current !== me || me.ready) return; me.ready = true; layer().classList.remove('vn-loading'); renderLine(); };
@@ -218,6 +224,7 @@ function renderDialogueBox(){
 export function stopDialogue(){
   if(typingTimer) clearInterval(typingTimer);
   typingTimer = null;
+  stopBossMood();
   current = null;
   state.dialogueActive = false;
   layer().classList.add('hidden');
@@ -307,7 +314,13 @@ function renderLine(){
   if(spriteEl){
     spriteEl.innerHTML = '';
     const isBossSpeaker = isBoss(speakerId);
-    if(isBossSpeaker){
+    // a boss conversation: he is on screen from his first line (or from a line that says enter:'<boss>') and stays
+    // there while Amy or the narrator has the line
+    const bossOn = current.boss && (isBossSpeaker ? speakerId : isBoss(line.enter) ? line.enter : isBoss(current.lastSceneCharacter) ? current.lastSceneCharacter : null);
+    spriteEl.classList.toggle('boss-portrait', !!bossOn);
+    if(bossOn){
+      renderBossPortrait(spriteEl, line, bossOn, isBossSpeaker);
+    } else if(isBossSpeaker){
       spriteEl.innerHTML = '<div class="vn-scene-obscured"><span>?</span></div>';
     } else {
       // Resolve each speaking turn, never cache the first expression in the registry.
@@ -335,16 +348,75 @@ function renderLine(){
 
   renderAmyPortrait(line, speakerId);
   if(line.fx) window.dispatchEvent(new CustomEvent('slts:sceneFx',{detail:line.fx}));
+  // A boss's own lines in a boss conversation: The Algorithm's text resolves out of noise, The Pattern speaks slowly.
+  const bossVoice = current.boss && isBoss(speakerId) ? speakerId : null;
+  layer().classList.toggle('boss-speaking', !!bossVoice);
+  const textEl = document.getElementById('vnText');
+  if(textEl) textEl.dataset.text = '';
   typingTimer = setInterval(()=>{
     charIndex += 1;
     renderedText = current.fullLine.slice(0,charIndex);
     const el = document.getElementById('vnText');
-    if(el) el.textContent = renderedText;
-    if(charIndex >= current.fullLine.length){
+    const done = charIndex >= current.fullLine.length;
+    if(el){
+      el.textContent = renderedText + (bossVoice === 'algorithm' && !done ? NOISE[Math.random() * NOISE.length | 0] + NOISE[Math.random() * NOISE.length | 0] : '');
+      if(bossVoice) el.dataset.text = renderedText;   // css draws a faint second copy from this (the echo)
+    }
+    if(done){
       clearInterval(typingTimer);
       typingTimer = null;
     }
-  }, 18);
+  }, bossVoice === 'pattern' ? 44 : bossVoice ? 24 : 18);
+}
+
+// ---------------- boss conversations ----------------
+const NOISE = '01♥✕▓▒░#%&?';
+let bossFx = null;
+// the mood of the whole screen while a boss talks: dark, his particles (falling code / smoke and embers) behind everyone
+function startBossMood(id){
+  const L = layer();
+  L.classList.add('vn-boss', 'vn-boss-' + id);
+  const c = document.createElement('canvas'); c.className = 'vn-boss-fx'; c.setAttribute('aria-hidden', 'true');
+  const bg = L.querySelector('.vn-overlay-bg'); (bg ? bg.after(c) : L.prepend(c));
+  let stop = null; try{ stop = startParticles(c, id); }catch(e){}
+  bossFx = {id, stop};
+}
+function stopBossMood(){
+  const L = layer(); if(!L) return;
+  if(bossFx && bossFx.stop) try{ bossFx.stop(); }catch(e){}
+  bossFx = null;
+  L.classList.remove('vn-boss', 'vn-boss-algorithm', 'vn-boss-pattern', 'boss-speaking', 'boss-jolt');
+}
+// His picture: a dark shape while the line (or the last line he had) says shape:true, his face otherwise. The first
+// line that shows the face plays the reveal.
+function renderBossPortrait(spriteEl, line, bossId, speaking){
+  const was = current.bossLook;
+  if(speaking || !was) current.bossLook = {id: bossId, mood: (speaking && line.mood) || (was && was.mood) || 'neutral', shape: speaking ? !!line.shape : (was ? was.shape : true)};
+  const look = current.bossLook;
+  current.lastSceneCharacter = bossId;
+  const src = bossPortrait(bossId, look.mood);
+  spriteEl.innerHTML = '';
+  spriteEl.classList.add('talk-portrait'); spriteEl.classList.remove('framed');
+  spriteEl.classList.toggle('shape', look.shape);
+  spriteEl.classList.toggle('speaking', speaking);
+  spriteEl.style.setProperty('--vn-box-top', boxTop() + 'px'); footShade();
+  if(!src) return;
+  const img = imageWithFallback(src, '', 'vn-scene-sprite-img');
+  spriteEl.append(img);
+  applyTalkFrame(img, bossId, src);
+  const reveal = speaking && !look.shape && (!was || was.shape);
+  const entering = !was;
+  spriteEl.classList.remove('boss-reveal', 'boss-enter');
+  if(reveal || entering){
+    void spriteEl.offsetWidth;   // restart the animation
+    spriteEl.classList.add(reveal ? 'boss-reveal' : 'boss-enter');
+  }
+  // the jolt (shake, flash, a hit sound) is for the moment a shape becomes a face, and for lines that ask for it;
+  // a boss who simply opens a scene with his face already known glitches or bleeds in without it
+  if((reveal && was) || (speaking && line.jolt)){
+    const L = layer(); L.classList.remove('boss-jolt'); void L.offsetWidth; L.classList.add('boss-jolt');
+    try{ AudioManager.playSfx('damage'); }catch(e){}
+  }
 }
 
 function rerenderCurrentLine(){
