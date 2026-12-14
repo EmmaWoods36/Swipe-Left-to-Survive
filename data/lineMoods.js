@@ -1,5 +1,6 @@
 // Mood for each story line of Amy, Malik and the friends/NPCs who have expression sets (picked by reading the line), so their dialogue
-// portraits show the right face. Keyed by the line's English text. Lines not listed here fall back
+// portraits show the right face. Xavier, James, Andrew and Christy were added on Dec 13 with their conversation sets (before that
+// each had one picture, so their lines were never tagged, and ChatGPT's QA found Xavier and James telling jokes with a straight face). Keyed by the line's English text. Lines not listed here fall back
 // to the word cues in talkPortraits.js, then to neutral. Malik's "uncomfortable" shows his
 // "concerned" face. A scene line can still override with {mood: '...'}.
 export const LINE_MOODS = {
@@ -244,5 +245,46 @@ export const LINE_MOODS = {
  "val": {
   "Back again? You're becoming a regular.": "amused",
   "At least your taste in restaurants is improving. That's something.": "skeptical"
+ },
+ "xavier": {
+  "I remember the books you checked out. You have good taste. Most people just grab whatever's on the display table.": "amused",
+  "Well, we're not really strangers anymore, are we? Same shelf, same taste. That's practically destiny.": "amused",
+  "Fiction, nonfiction, or spiritual emergency?": "amused",
+  "This one has romance, but nobody sends “wyd” at midnight.": "amused",
+  "Technically literary fiction.": "determined",
+  "Only because you relax before you sit down.": "amused",
+  "No pressure. I just thought you might like the stars.": "uncomfortable",
+  "Understood. The offer doesn’t expire. Neither does your library card.": "amused"
+ },
+ "james": {
+  "Hey! Amy, right? I saved you a seat. The fries are on me tonight.": "amused",
+  "Let's go with sweet. I promise I'm not weird. Just... observant. And I like fries.": "uncomfortable",
+  "Emotionally or literally?": "amused",
+  "Parmesan fries it is.": "amused",
+  "It’s my job. Also, you looked deeply betrayed by the menu last time until you found fries.": "amused",
+  "You look like somebody said something stupid and expected you to be grateful.": "skeptical",
+  "You okay? Actually okay?": "concerned",
+  "If you are… want to see a movie with me sometime? Like a date.": "uncomfortable",
+  "All good. Your fries don’t depend on your answer.": "amused"
+ },
+ "andrew": {
+  "You're here again. I'm starting to think you come here just for Biscuit.": "amused",
+  "Andrew. I'm Andrew. Sorry it took three meetings to say that.": "uncomfortable",
+  "He's smarter than me, honestly. See you tomorrow, Amy?": "amused",
+  "Oh — sorry. Didn't mean to startle you. Just walking the dog.": "concerned",
+  "Hey again. Biscuit remembered you. He doesn't remember most people.": "greeting",
+  "Maybe next time. I'm bad at introductions.": "uncomfortable",
+  "Oh, hey Amy! Beautiful day, right? I was just walking the dog.": "greeting",
+  "Yeah, this is Biscuit. He's a rescue. He's also the reason I get up before 7 AM every day.": "amused",
+  "Very real. Biscuit can vouch for me. He's not a great reference, but he's honest.": "amused",
+  "Amy, I’d like to take you to dinner. A real date. No pressure either way.": "uncomfortable",
+  "No worries at all. Biscuit and I will be around.": "amused"
+ },
+ "christy": {
+  "Amy! I was hoping I'd run into you. I tried that tea you recommended. You were right — it's amazing.": "amused",
+  "Of course! When someone with good taste recommends something, you listen. That's my rule.": "determined",
+  "That's because you've been dating the wrong people, sweetie. Stick around — I'll show you what \"normal\" looks like.": "amused",
+  "Back again? You have the look of someone who found their spot.": "amused",
+  "Spa day with me? As a date, if you want one.": "amused"
  }
 };

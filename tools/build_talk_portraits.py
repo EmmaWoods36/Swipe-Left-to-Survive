@@ -45,12 +45,15 @@ SETS = {
   'val': ('npcs', {'neutral': [1, 5, 7], 'amused': [2, 6], 'skeptical': [4], 'uncomfortable': [3]}, 'v2'),
   # Dec 13 conversation sets from Amber for the four green flags (ten poses each; before this each had
   # one image). Moods picked by looking at each face and gesture. No angry pose in any of the four.
+  # Besides the six usual moods there are three that only a tagged line asks for (data/lineMoods.js), so a
+  # wave, a startled face or a worried one never turns up on a line it doesn't fit:
+  #   greeting (a wave), surprised, concerned. talkPortraits.js falls back from them to the usual moods.
   'xavier': ('green_flags', {'neutral': [1, 2, 3], 'amused': [4, 10], 'skeptical': [5],
-    'uncomfortable': [6, 8, 9], 'determined': [7]}, 'v2'),
+    'uncomfortable': [6], 'determined': [7], 'surprised': [8], 'concerned': [9]}, 'v2'),
   'james': ('green_flags', {'neutral': [1, 2, 3, 4], 'amused': [5, 6], 'skeptical': [8],
-    'uncomfortable': [7, 9, 10]}, 'v2'),
-  'andrew': ('green_flags', {'neutral': [2, 3, 4], 'amused': [1, 5, 6], 'skeptical': [8],
-    'uncomfortable': [7, 9, 10]}, 'v2'),
+    'uncomfortable': [7], 'surprised': [9], 'concerned': [10]}, 'v2'),
+  'andrew': ('green_flags', {'neutral': [2, 3, 4], 'amused': [5, 6], 'skeptical': [8],
+    'uncomfortable': [7], 'greeting': [1], 'surprised': [9], 'concerned': [10]}, 'v2'),
   'christy': ('green_flags', {'neutral': [1, 2, 3, 4, 10], 'amused': [5, 6], 'skeptical': [7],
     'uncomfortable': [8], 'determined': [9]}, 'v2'),
 }

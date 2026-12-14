@@ -30,7 +30,9 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const fill = s => s.replace(/\{N\}/g, state.playerName || 'Amy');
 export const DAILY_LIKES = 3;
 const LAST = 'normal_fake';   // Evan, the guy who seems normal: never in the deck. He shows up when Amy tries to delete the app.
-const PHOTO_SPOTS = {preference:'restaurant', house_date:'apartment', demon:'bar', broke_dreamer:'bar', millionaire:'restaurant', body_bag:'park', dark_humor:'bar', old_young:'beach', lucien_reservation_mirage:'restaurant', roman_industry_mystery:'bar', nico_boundary_pusher:'beach', blake_disruptor:'beachsideCafe', julian_softboi_savior:'beachsideCafe', love_bomber:'park', normal_fake:'park', ivy_mercer:'library', simone_brooks:'beachsideCafe', camila_reyes:'beach'};
+// house_date (Terrence, who only ever wants to stay in) is photographed at his own place. It used 'apartment', which is
+// Amy's living room (Amber, Dec 13: "In Amy's apartment??").
+const PHOTO_SPOTS = {preference:'restaurant', house_date:'villainApartment', demon:'bar', broke_dreamer:'bar', millionaire:'restaurant', body_bag:'park', dark_humor:'bar', old_young:'beach', lucien_reservation_mirage:'restaurant', roman_industry_mystery:'bar', nico_boundary_pusher:'beach', blake_disruptor:'beachsideCafe', julian_softboi_savior:'beachsideCafe', love_bomber:'park', normal_fake:'park', ivy_mercer:'library', simone_brooks:'beachsideCafe', camila_reyes:'beach'};
 
 let routes = {};
 export function configureLoveLoop(r){ routes = r || {}; }
@@ -71,7 +73,15 @@ export function dateStillPossible(){ return pendingMatches().filter(id => id !==
 const allDone = () => !storyIds().some(id => !state.defeated.has(id));
 
 const nameOf = id => L(LOVELOOP_PROFILES[id]?.name) || RED_FLAGS[id]?.name || id;
-const photoOf = id => `assets/sprites/clean/talk/${id}.png`;
+// Dec 13: ChatGPT's dating profile photos (sent by Amber): one lit 4:5 photo per profile, used only inside LoveLoop
+// (swipe card, recap, match, chat list, profile sheet). Conversation, battle and HUD art are unchanged. A profile with
+// no photo, or whose photo fails to load, shows the old cut-out over a location backdrop.
+const PROFILE_PHOTOS = new Set(['preference', 'house_date', 'demon', 'broke_dreamer', 'millionaire', 'body_bag', 'dark_humor', 'old_young', 'lucien_reservation_mirage',
+  'roman_industry_mystery', 'nico_boundary_pusher', 'blake_disruptor', 'julian_softboi_savior', 'love_bomber', 'normal_fake', 'ivy_mercer', 'simone_brooks', 'camila_reyes']);
+const cutoutOf = id => `assets/sprites/clean/talk/${id}.png`;
+const hasPhoto = id => PROFILE_PHOTOS.has(id);
+const photoOf = id => hasPhoto(id) ? `assets/portraits/loveloop/${id}.webp` : cutoutOf(id);
+const photoImg = (id, attrs = '') => `<img src="${photoOf(id)}" alt=""${attrs}${hasPhoto(id) ? ` class="ll-real" onerror="this.onerror=null;this.classList.remove('ll-real');this.src='${cutoutOf(id)}'"` : ''}>`;
 const bgOf = id => getLocationBg(PHOTO_SPOTS[id] || 'park', 'day') || getLocationBg(PHOTO_SPOTS[id] || 'park', 'night') || '';
 function heightStr(id){
   const cm = HEIGHTS_CM[id]; if(!cm) return '';
@@ -158,7 +168,7 @@ function profileHtml(id){
   const p = LOVELOOP_PROFILES[id];
   const prompts = p.prompts.map(([q, a]) => `<div class="ll-prompt"><small>${esc(L(q))}</small><p>${esc(fill(L(a)))}</p></div>`).join('');
   const tags = p.tags.map(t => `<span>${esc(L(t))}</span>`).join('');
-  return `<div class="ll-photo" style="background-image:url('${bgOf(id)}')"><img src="${photoOf(id)}" alt="" draggable="false">${id === LAST ? `<div class="ll-badge">💚 ${tx('98% compatible','相性98%')}</div>` : ''}
+  return `<div class="ll-photo" style="background-image:url('${bgOf(id)}')">${photoImg(id, ' draggable="false"')}${id === LAST ? `<div class="ll-badge">💚 ${tx('98% compatible','相性98%')}</div>` : ''}
       <div class="ll-stamp like">${tx('LIKE','いいね')}</div><div class="ll-stamp nope">${tx('NOPE','ナシ')}</div>
       <div class="ll-name"><b>${esc(L(p.name))}</b> <span>${p.age}</span><small>💼 ${esc(L(p.job))}</small><small>📍 ${tx(`${p.miles} ${p.miles===1?'mile':'miles'} away`,`${Math.round(p.miles*1.6)}km先`)} · 📏 ${heightStr(id)}</small></div>
       <div class="ll-more">${tx('scroll to read','スクロールして読む')} ⌄</div></div>
@@ -262,7 +272,7 @@ function autoSwipe(){
   const step = () => {
     const id = seq[i], last = i === seq.length - 1;
     const c = document.createElement('div'); c.className = 'll-mini';
-    c.innerHTML = `<div class="ll-mini-photo" style="background-image:url('${bgOf(id)}')"><img src="${photoOf(id)}" alt=""></div><b>${esc(nameOf(id))}, ${LOVELOOP_PROFILES[id].age}</b><div class="ll-stamp ${last ? 'like' : 'nope'}">${last ? tx('LIKE','いいね') : tx('NOPE','ナシ')}</div>`;
+    c.innerHTML = `<div class="ll-mini-photo" style="background-image:url('${bgOf(id)}')">${photoImg(id)}</div><b>${esc(nameOf(id))}, ${LOVELOOP_PROFILES[id].age}</b><div class="ll-stamp ${last ? 'like' : 'nope'}">${last ? tx('LIKE','いいね') : tx('NOPE','ナシ')}</div>`;
     stack.append(c);
     const wait = last ? 900 : Math.max(170, 420 - i * 60);
     setTimeout(() => { c.querySelector('.ll-stamp').style.opacity = 1; try{ AudioManager.playSfx('click'); }catch(e){} }, wait * .45);
@@ -290,7 +300,7 @@ function showMatch(id){
   ov.innerHTML = `<div class="ll-match-buzz">📳 ${tx('Bzzt! You have a new match!','ブブッ！新しいマッチです！')}</div>
     <h2>${tx('It’s a Match!','マッチしました！')}</h2>
     <p>${tx(`You and ${esc(nameOf(id))} liked each other.`,`${esc(nameOf(id))}とお互いにいいねしました。`)}</p>
-    <div class="ll-match-pics"><div class="ll-circle me"><img src="assets/characters/main/amy_headshot.png" alt=""></div><div class="ll-heart">♥</div><div class="ll-circle"><img src="${photoOf(id)}" alt=""></div></div>
+    <div class="ll-match-pics"><div class="ll-circle me"><img src="assets/characters/main/amy_headshot.png" alt=""></div><div class="ll-heart">♥</div><div class="ll-circle">${photoImg(id)}</div></div>
     <div class="ll-bubble">${esc(fill(L(LOVELOOP_PROFILES[id].opener)))}</div>
     <button class="ll-go" id="llDateNow">📅 ${tx('Ask them out','デートに誘う')}</button>
     <button class="ll-ghost" id="llKeep">${tx('Keep swiping','スワイプを続ける')}</button>`;
@@ -314,7 +324,7 @@ function renderMatches(){
     return;
   }
   b.innerHTML = `<div class="ll-mhead">${tx('A match isn’t a date. Pick who you’re actually meeting.','マッチ＝デートじゃない。実際に会う人を選ぼう。')}</div>` + evanRow() + m.filter(id => id !== LAST).map(id => `
-    <div class="ll-row"><div class="ll-circle sm"><img src="${photoOf(id)}" alt=""></div>
+    <div class="ll-row"><div class="ll-circle sm">${photoImg(id)}</div>
       <div class="ll-row-txt" data-id="${id}"><b>${esc(nameOf(id))}</b><p>${esc(fill(L(LOVELOOP_PROFILES[id].opener)))}</p></div>
       <button class="ll-date" data-id="${id}">📅 ${tx('Date','デート')}</button></div>`).join('');
   b.querySelectorAll('.ll-date').forEach(x => x.onclick = () => confirmDate(x.dataset.id));
@@ -335,7 +345,7 @@ let openConfirm = null;   // the date-confirmation sheet that's open, so a langu
 function confirmDate(id){
   openConfirm = id;
   const sheet = document.createElement('div'); sheet.className = 'll-sheet';
-  sheet.innerHTML = `<div class="ll-sheet-card"><div class="ll-circle"><img src="${photoOf(id)}" alt=""></div>
+  sheet.innerHTML = `<div class="ll-sheet-card"><div class="ll-circle">${photoImg(id)}</div>
     <h3>${tx(`Date with ${esc(nameOf(id))}?`,`${esc(nameOf(id))}とデートする？`)}</h3>
     <p>${tx(`It’s ${formatClockTime()}. The date starts now and takes about 2 hours. Make sure your fit is cute and your boundaries are charged.`,`今は${formatClockTime()}。デートは今すぐ始まって約2時間。コーデはかわいく、境界線はフル充電で。`)}</p>
     ${dateRuleActive() ? '' : `<p class="ll-optional">${state.defeated.has(LAST) ? tx('Optional: the story doesn’t need any more dates. Only if you want to.','自由参加：ストーリーにもうデートは必要ありません。行きたい時だけ。') : tx('Optional: LOVELOOP GOLD means no date is required today.','自由参加：LOVELOOP GOLD中は今日のデートは必須じゃありません。')}</p>`}
@@ -557,7 +567,7 @@ function evanRow(){
   if(!e.met || state.defeated.has(LAST)) return '';
   if(evanNeedsRematch()){
     const loc = e.dates[e.dates.length - 1];
-    return `<div class="ll-row ll-row-evan"><div class="ll-circle sm"><img src="${photoOf(LAST)}" alt=""></div>
+    return `<div class="ll-row ll-row-evan"><div class="ll-circle sm">${photoImg(LAST)}</div>
       <div class="ll-row-txt" data-id="${LAST}"><b>Evan 🚩</b><p>${tx('Unfinished business · “You’ll come back. You always do 🙂”','決着がまだ ·「戻ってくるでしょ。いつもそう🙂」')}</p></div></div>
       <div class="ll-evan-places"><button class="ll-evan-rematch">⚔ ${tx('Rematch','再戦')} · ${EVAN_DATE_PLACES[loc][2]} ${esc(L(EVAN_DATE_PLACES[loc]))}</button></div>`;
   }
@@ -565,7 +575,7 @@ function evanRow(){
   const today = e.lastDay === state.day;
   const btns = today ? `<div class="ll-evan-wait">${tx('“Can’t wait to see you again 🙂” (one date a day)','「また会えるの楽しみ🙂」（デートは1日1回）')}</div>`
     : left.map(k => `<button class="ll-evan-go" data-loc="${k}">${EVAN_DATE_PLACES[k][2]} ${esc(L(EVAN_DATE_PLACES[k]))}</button>`).join('');
-  return `<div class="ll-row ll-row-evan"><div class="ll-circle sm"><img src="${photoOf(LAST)}" alt=""></div>
+  return `<div class="ll-row ll-row-evan"><div class="ll-circle sm">${photoImg(LAST)}</div>
     <div class="ll-row-txt" data-id="${LAST}"><b>Evan 💚</b><p>${tx(`Date ${e.dates.length + 1} of 3`,`デート ${e.dates.length + 1}/3`)} · ${esc(fill(L(LOVELOOP_PROFILES[LAST].opener)))}</p></div></div>
     <div class="ll-evan-places">${btns}</div>`;
 }

@@ -34,22 +34,39 @@ def staged_models():
     return ids
 
 def carry_new_art():
-    """Copy art added on this branch into test/assets and point the test copy's code at it."""
-    r = subprocess.run(['git', '-C', ROOT, 'diff', '--name-only', '--diff-filter=A', 'origin/main', 'HEAD', '--', 'assets'],
-                       capture_output=True, text=True)
-    if r.returncode: sys.exit('git diff against origin/main failed: ' + r.stderr.strip())
-    new_art = [p for p in r.stdout.split('\n') if p]
+    """Copy art added on this branch into test/assets and point the test copy's code at it.
+
+    New art = files under assets/ that the live game (origin/main) doesn't have: committed on this branch or still
+    uncommitted in the working tree. A file is carried when the test copy's code names it, either in full
+    ('assets/intro/feed/soft_glam.webp') or by its folder in a template ('assets/portraits/loveloop/${id}.webp').
+    """
+    def git(*a):
+        r = subprocess.run(['git', '-C', ROOT, *a], capture_output=True, text=True)
+        if r.returncode: sys.exit('git ' + ' '.join(a) + ' failed: ' + r.stderr.strip())
+        return [p for p in r.stdout.split('\n') if p]
+    new_art = sorted(set(git('diff', '--name-only', '--diff-filter=A', 'origin/main', '--', 'assets') +
+                         git('ls-files', '--others', '--exclude-standard', '--', 'assets')))
+    new_art = [p for p in new_art if os.path.isfile(os.path.join(ROOT, p))]
+    by_dir = {}
+    for p in new_art: by_dir.setdefault(os.path.dirname(p), []).append(p)
     texts = [os.path.join(d, f) for folder in ('css', 'js', 'data') for d, _, fs in os.walk(os.path.join(OUT, folder))
              for f in fs if f.endswith(('.js', '.css')) and 'vendor' not in d]
     carried = 0
+    def carry(p):
+        nonlocal carried
+        dst = os.path.join(OUT, p)
+        if not os.path.exists(dst):
+            os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy2(os.path.join(ROOT, p), dst); carried += 1
     for t in texts:
         src = open(t, encoding='utf-8').read(); out = src
         for p in new_art:
             if p in out:
-                out = out.replace(p, 'test/' + p)
-                dst = os.path.join(OUT, p)
-                if not os.path.exists(dst):
-                    os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy2(os.path.join(ROOT, p), dst); carried += 1
+                out = out.replace(p, 'test/' + p); carry(p)
+        for d, files in by_dir.items():          # a path built from a template: its folder, then ${...}
+            needle = d + '/${'
+            if needle in out:
+                out = out.replace(needle, 'test/' + needle)
+                for p in files: carry(p)
         if out != src: open(t, 'w', encoding='utf-8').write(out)
     return carried
 
@@ -74,6 +91,28 @@ def main():
     swap('href="css/polish.css', 'href="test/css/polish.css')
     swap('src="js/main.js', 'src="test/js/main.js')
     swap("import('./js/polish/polish.js", "import('./test/js/polish/polish.js")
+    # Its own save (ChatGPT's QA, Dec 13). The test copy is on the same site as the live game, so the two shared one
+    # save: progress made while testing landed in the real game. Here every key the game stores is kept under
+    # "test:". The first visit copies the live save in, so a tester starts where they were; after that the two are
+    # separate. Runs before any game code.
+    swap('<meta name="robots" content="noindex" />', """<meta name="robots" content="noindex" />
+  <script>
+  (function(){
+    var P = 'test:', S = Storage.prototype, get = S.getItem, set = S.setItem, del = S.removeItem;
+    try{
+      var ls = window.localStorage;
+      if(get.call(ls, P + 'seeded') === null){
+        var keys = []; for(var i = 0; i < ls.length; i++) keys.push(ls.key(i));
+        keys.forEach(function(k){ if(k && k.indexOf('slts') === 0 && get.call(ls, P + k) === null) set.call(ls, P + k, get.call(ls, k)); });
+        set.call(ls, P + 'seeded', '1');
+      }
+      var mine = function(st, k){ return st === ls && String(k).indexOf(P) !== 0; };
+      S.getItem = function(k){ return get.call(this, mine(this, k) ? P + k : k); };
+      S.setItem = function(k, v){ return set.call(this, mine(this, k) ? P + k : k, v); };
+      S.removeItem = function(k){ return del.call(this, mine(this, k) ? P + k : k); };
+    }catch(e){}
+  })();
+  </script>""")
     # the switch: in the test game the look and the staged models are on unless asked otherwise
     start = html.index('  <script>try{var q=new URLSearchParams(location.search).get(\'polish\')')
     end = html.index('</script>', start) + len('</script>')

@@ -10,7 +10,23 @@ import {wardrobeVisible} from '../../data/closet3d.js';
 import {AudioManager} from '../audioManager.js';
 
 let category = 'hair', page = 0, routes = {}, preview = null;
+let tabChosen = false;   // has the player picked a tab herself? Until then each screen opens on its most useful one
 const PAGE_SIZE = 6;
+// What a tab holds on this screen: the closet shows what she owns, the shop and fitting room what is sold
+function itemsFor(cat,mode){ return CLOSET_ITEMS.filter(i=>i.category===cat && wardrobeVisible(i) && (mode==='closet'?ownsItem(state,i):i.shopVisible!==false)); }
+// Tabs for this screen: the ones with something in them. The closet also keeps a tab for anything the shop sells,
+// so an empty Dresses tab still points her to Heart & Hem. Pieces that are neither hers nor for sale (the Goddess
+// set before it unlocks) get no tab: the shop used to show empty Hats and Goddess tabs saying the collection was
+// "still being unpacked", and the closet sent her to the mall for things the mall doesn't sell.
+function tabsFor(mode){ return CLOSET_CATEGORIES.filter(c=>itemsFor(c.id,mode).length || (mode==='closet' && itemsFor(c.id,'boutique').length)); }
+// The tab a screen opens on: clothes before hair (the Hair tab is one hairpiece she already owns, which made the
+// shop look empty on arrival). Her own choice is kept while it has something to show here.
+function openingTab(mode){
+  const tabs=tabsFor(mode); if(!tabs.length) return;
+  if(tabChosen && itemsFor(category,mode).length) return;
+  const next=(tabs.find(c=>c.id!=='hair' && itemsFor(c.id,mode).length) || tabs[0]).id;
+  if(next!==category){ category=next; page=0; }
+}
 export function configureCloset(handlers){ routes = handlers || {}; }
 export function showCloset(){ openWardrobe('closet'); }
 export function showBoutique(){ preview = null; openWardrobe('boutique'); }
@@ -24,6 +40,7 @@ export function showFittingRoom(item){
 function openWardrobe(mode){
   clearStage(); state.screen = mode;
   initializeWardrobe(state);
+  openingTab(mode);
   setBackground(mode); AudioManager.playSceneMusic('mall'); renderHud();
   const shop = mode === 'boutique', fitting = mode === 'fittingRoom';
   const title = shop ? 'Heart & Hem' : fitting ? tx('Heart & Hem · Fitting Room','Heart & Hem · 試着室') : tx("Amy’s Closet",'エイミーのクローゼット');
@@ -54,11 +71,11 @@ function renderDoll(){ renderDoll3d(document.getElementById('paperDollStage'),st
 function status(message){ document.getElementById('wardrobeStatus').textContent=message; }
 function renderCategories(){
   const box=document.getElementById('wardrobeCats'); box.replaceChildren();
-  // only categories with something to show (the 2D-only pieces are hidden while the 3D collection arrives)
-  const cats=CLOSET_CATEGORIES.filter(c=>CLOSET_ITEMS.some(i=>i.category===c.id&&wardrobeVisible(i)));
+  // only categories with something to show on this screen (the 2D-only pieces are hidden while the 3D collection arrives)
+  const cats=tabsFor(state.screen);
   if(cats.length&&!cats.some(c=>c.id===category))category=cats[0].id;
   for(const c of cats){
-    const b=button(state.lang==='ja'?c.ja:c.label,()=>{category=c.id;page=0;renderCategories();renderItems();},category===c.id?'selected':'');
+    const b=button(state.lang==='ja'?c.ja:c.label,()=>{category=c.id;page=0;tabChosen=true;renderCategories();renderItems();},category===c.id?'selected':'');
     b.setAttribute('aria-pressed',String(category===c.id)); box.append(b);
   }
 }
@@ -66,17 +83,20 @@ function renderItems(){
   const grid=document.getElementById('wardrobeItems'), pager=document.getElementById('wardrobePager');
   grid.replaceChildren(); pager.replaceChildren();
   const mode=state.screen;
-  const items=CLOSET_ITEMS.filter(i=>i.category===category && wardrobeVisible(i) && (mode==='closet'?ownsItem(state,i):i.shopVisible!==false));
+  const items=itemsFor(category,mode);
   if(mode!=='closet') items.sort((a,b)=>(b.starter?1:0)-(a.starter?1:0));   // affordable starter pieces first in the shop
   const pages=Math.max(1,Math.ceil(items.length/PAGE_SIZE)); page=Math.min(page,pages-1);
   if(!items.length){const p=document.createElement('p');p.textContent=mode==='closet'?tx('Nothing here yet. Visit Heart & Hem at the mall.','まだ何もないよ。モールのHeart & Hemに行こう。'):tx('Sabrina: The new collection is still being unpacked. Check back soon!','サブリナ：新作はまだ荷ほどき中。また見に来てね！');grid.append(p);}
   const equipped=new Set(outfitItems(mode==='fittingRoom'?preview:state.outfit).map(i=>i.id));
+  const wornNow=new Set(outfitItems(state.outfit).map(i=>i.id));   // what she really has on, whatever is being tried
   for(const item of items.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)){
     const owned=ownsItem(state,item), card=document.createElement('article');card.className='wardrobe-card';
     card.dataset.item=item.id;
     const img=imageWithFallback([item.thumb,item.overlay],state.lang==='ja'?item.ja:item.name);card.append(img);
     const title=document.createElement('b');title.textContent=state.lang==='ja'?item.ja:item.name;card.append(title);
-    const cost=document.createElement('small');cost.textContent=owned?tx('Owned','所有済み'):`${item.starter?tx('Starter · ','スターター · '):''}${item.price.toLocaleString()} SLF`;card.append(cost);
+    // in the shop and fitting room a piece she has on says so (Amber, Dec 13: her regular outfit should be there and
+    // show as already on); the closet says it on the button below
+    const cost=document.createElement('small');cost.textContent=owned?(mode!=='closet'&&wornNow.has(item.id)?tx('Owned · wearing','所有済み・着用中'):tx('Owned','所有済み')):`${item.starter?tx('Starter · ','スターター · '):''}${item.price.toLocaleString()} SLF`;card.append(cost);
     if(mode==='closet'){
       // On = "Wearing · Remove" (one click takes it off); off = "Wear". Accessories already toggled; slot pieces now
       // come off too (hair stays: there's always a hairstyle).
@@ -88,7 +108,11 @@ function renderItems(){
       if(removable) wear.title=tx('Click to take it off','クリックで外す');
       wear.setAttribute('aria-pressed',String(on));card.append(wear);
     }else{
-      card.append(button(mode==='fittingRoom'?tx('Try on','試着'):tx('Fitting room','試着室'),()=>{if(mode==='boutique')showFittingRoom(item);else{preview=equipItem(preview,item);renderDoll();renderItems();renderActions();}}));
+      // in the fitting room the piece that is on the doll is marked, so it's clear which card she is looking at
+      const trying=mode==='fittingRoom'&&equipped.has(item.id);
+      const tryBtn=button(mode==='fittingRoom'?(trying?tx('✓ Trying on','✓ 試着中'):tx('Try on','試着')):tx('Fitting room','試着室'),()=>{if(mode==='boutique')showFittingRoom(item);else{preview=equipItem(preview,item);renderDoll();renderItems();renderActions();}},trying?'selected':'');
+      if(mode==='fittingRoom')tryBtn.setAttribute('aria-pressed',String(trying));
+      card.append(tryBtn);
       if(!owned){const buy=button(tx(`Buy · ${TIME_COSTS.shopping/60} hr`,`買う · ${TIME_COSTS.shopping/60}時間`),()=>buyItem(item),'primary');buy.disabled=state.funds<item.price;buy.title=tx(`Costs ${item.price} SLF and ${TIME_COSTS.shopping/60} hours`,`${item.price} SLFと${TIME_COSTS.shopping/60}時間かかる`);card.append(buy);}
     }
     grid.append(card);

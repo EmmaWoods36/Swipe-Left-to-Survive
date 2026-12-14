@@ -333,7 +333,7 @@ body.stage3d .fighter-row{visibility:hidden}
 .story-cine .sc-world{position:absolute;inset:0;pointer-events:none;perspective:900px}
 .story-cine .sc-overlay{position:absolute;inset:0;pointer-events:none;z-index:9}
 .sc-amy{position:absolute;left:4%;bottom:-58%;height:140%;z-index:4;pointer-events:none;filter:drop-shadow(0 0 30px rgba(255,130,200,.35));animation:scBreath 4s ease-in-out infinite}
-.sc-amy.fight{bottom:20%;height:62%;left:12%;animation:none}
+.sc-amy.fight{bottom:-52%;height:132%;left:2%;animation:none}   /* Dec 13: the stand-off shows her as the rest of the scene does (was a small 2D fighter in a low stance) */
 @keyframes scBreath{0%,100%{translate:0 0}50%{translate:0 -0.6%}}
 .sc-phone{position:absolute;right:11%;top:9%;width:clamp(150px,21vw,250px);aspect-ratio:9/18.5;z-index:6;border-radius:30px;padding:9px;
   background:linear-gradient(160deg,#3b2a44,#130a19);box-shadow:0 30px 60px rgba(0,0,0,.55),0 0 50px rgba(255,120,210,.35),inset 0 0 0 2px rgba(255,255,255,.14);transform:rotate(-3deg)}
@@ -358,6 +358,10 @@ body.stage3d .fighter-row{visibility:hidden}
 @keyframes scScroll{from{transform:translateY(0)}to{transform:translateY(-50%)}}
 .sc-card{border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700}
 .sc-emoji{font-size:40px;width:100%;text-align:center;border-radius:10px;background:linear-gradient(135deg,#ffe0ef,#e8dcff);padding:10px 0}
+/* Dec 13: illustrated thumbnails for the scrolling posts. A fixed-height frame over the emoji tile, so the card keeps its size and a missing picture leaves the emoji */
+.sc-thumb{position:relative;width:100%;height:clamp(56px,8vh,88px);border-radius:10px;overflow:hidden;flex:none}
+.sc-thumb .sc-emoji{position:absolute;inset:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:32px}
+.sc-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .sc-ad{position:absolute;left:8px;right:8px;bottom:10px;border-radius:16px;padding:12px;background:linear-gradient(135deg,#ff5fc4,#8b4dff);color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;box-shadow:0 10px 30px rgba(160,40,200,.5)}
 .sc-ad em{font-size:9px;opacity:.75}.sc-logo,.sc-appicon{width:44px;height:44px;border-radius:12px;background:#fff;color:#ff4fb8;display:grid;place-items:center;font-size:26px}
 .sc-appicon{width:70px;height:70px;font-size:40px;border-radius:18px;background:linear-gradient(135deg,#ff5fc4,#8b4dff);color:#fff;box-shadow:0 8px 20px rgba(160,40,200,.4)}
@@ -374,6 +378,10 @@ body.stage3d .fighter-row{visibility:hidden}
 .sc-count{font-size:44px;font-weight:1000;color:#d42a8c;line-height:1}
 .sc-profile{flex:1;border-radius:16px;overflow:hidden;position:relative;background:#222}
 .sc-profile img{width:100%;height:100%;object-fit:cover;object-position:top;filter:brightness(.6) contrast(.9) saturate(.7) blur(.6px)}
+/* Dec 13: Jay's own dating photo. It is a lit photo, not a cut-out to hide in the dark: shown clearly, with a shade only behind the name and bio */
+.sc-profile.photo img{filter:none;object-position:50% 18%}
+.sc-profile.photo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(180deg,transparent,rgba(12,4,20,.86));pointer-events:none}
+.sc-profile.photo .sc-pname,.sc-profile.photo .sc-bio{z-index:1}
 .sc-pname{position:absolute;left:10px;bottom:44px;color:#fff;font-weight:900;font-size:15px;text-shadow:0 2px 6px #000}
 .sc-bio{position:absolute;left:10px;right:10px;bottom:8px;color:#fff;font-size:10px;line-height:1.3;text-shadow:0 1px 4px #000}
 .sc-swipe{display:flex;justify-content:space-around;padding:4px 0}.sc-swipe span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.15)}
@@ -396,7 +404,7 @@ body.stage3d .fighter-row{visibility:hidden}
 .sc-typing{position:absolute;left:50%;top:22%;display:flex;gap:10px;padding:16px 24px;border-radius:30px;background:rgba(30,5,20,.85);border:2px solid #ff4060;box-shadow:0 0 30px rgba(255,40,80,.7)}
 .sc-typing i{width:16px;height:16px;border-radius:50%;background:#ff4060;animation:scDot 1s infinite}.sc-typing i:nth-child(2){animation-delay:.15s}.sc-typing i:nth-child(3){animation-delay:.3s}
 @keyframes scDot{0%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-6px)}}
-.sc-enemy{position:absolute;right:10%;bottom:20%;height:66%}
+.sc-enemy{position:absolute;right:1%;bottom:0;height:80%}   /* Dec 13: Jay's conversation picture, waist up (was his small 2D battle sprite) */
 .sc-sub{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);width:min(860px,94%);z-index:12;padding:14px 20px 16px;border-radius:18px;
   background:rgba(14,4,22,.84);border:1px solid rgba(255,190,230,.25);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4);min-height:76px}
 .sc-sub.narrator .sc-text{font-style:italic;color:#f4e6f0}
@@ -409,8 +417,8 @@ body.stage3d .fighter-row{visibility:hidden}
 @media (max-aspect-ratio:1/1){
   .sc-phone{right:3%;top:8%;width:clamp(140px,42vw,230px)}
   .sc-amy{left:-42%;bottom:-38%;height:112%;opacity:.97}
-  .sc-amy.fight{left:-4%;bottom:24%;height:45%}
-  .sc-enemy{right:-4%;bottom:26%;height:48%}
+  .sc-amy.fight{left:-40%;bottom:-30%;height:100%}
+  .sc-enemy{right:-22%;bottom:16%;height:46%}
   .sc-sub{bottom:2%}
 }
 
@@ -762,6 +770,10 @@ body.stage3d .fighter-row{visibility:hidden}
 .ll-card.static .ll-photo{max-height:none;aspect-ratio:4/5}
 .ll-photo img{position:absolute;left:50%;bottom:-38%;height:150%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
 .ll-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 52%,rgba(20,6,26,.85))}
+/* Dec 13: real dating photos (class ll-real, set only when a profile has one). The rules above push a transparent cut-out
+   down and blow it up; a photo fills its frame instead, centred a little above the middle so hairline and chin both stay in */
+.ll-photo img.ll-real,.ll-mini-photo img.ll-real{left:0;top:0;bottom:auto;width:100%;height:100%;object-fit:cover;object-position:50% 22%;transform:none;filter:none}
+.ll-circle img.ll-real{height:100%;object-position:50% 12%;transform:scale(1.5);transform-origin:50% 22%}
 .ll-name{position:absolute;left:16px;right:16px;bottom:30px;z-index:2;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5)}
 .ll-name b{font-size:30px;font-weight:900}.ll-name span{font-size:24px;font-weight:500}
 .ll-name small{display:block;font-size:13px;font-weight:600;opacity:.95;margin-top:2px}
@@ -850,7 +862,7 @@ body.stage3d .fighter-row{visibility:hidden}
 .ll-bed-card{width:min(380px,100%);background:#fff;color:#2b1630;border-radius:26px;padding:22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:llUp .3s cubic-bezier(.2,.9,.3,1.2)}
 .ll-bed-card small{font-size:11px;letter-spacing:.2em;font-weight:900;color:#ff3f8a}.ll-bed-card h3{margin:6px 0;font-size:22px}.ll-bed-card p{color:#6e4f72;font-size:14px;line-height:1.45}
 @media (max-width:520px){.ll-wrap{padding:0}.ll-phone{border-radius:0;border:0;height:100%}}
-@media (max-height:520px) and (orientation:landscape){.ll-phone{width:min(560px,100%)}.ll-photo{aspect-ratio:16/10}.ll-actions{bottom:8px}.ll-actions button{width:50px;height:50px;font-size:22px}}
+@media (max-height:520px) and (orientation:landscape){.ll-phone{width:min(560px,100%)}.ll-photo{aspect-ratio:16/10}.ll-photo img.ll-real{object-position:50% 14%}.ll-actions{bottom:8px}.ll-actions button{width:50px;height:50px;font-size:22px}}
 
 /* boss-specific losses */
 .toxic-over .to-art{width:min(440px,78%);aspect-ratio:1;max-height:42%;margin:0 auto 12px;border-radius:18px;overflow:hidden;position:relative;box-shadow:0 0 40px rgba(161,77,255,.45)}
@@ -1102,6 +1114,22 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 /* with expression portraits the avatar tabs are redundant (and would sit on Amy): the box keeps its speaker label */
 #dialogueLayer.with-amy .vn-tabs-row{visibility:hidden}
 #dialogueLayer.with-amy .vn-wrap{z-index:4}
+
+/* ---- Conversation box (Amber, Dec 13: "let's fix convo box") ----
+   The box was first meant to carry a little card per character. That never shipped, and she likes the whole character
+   standing behind the box instead, so:
+   - the leftover of the card idea goes: the second, wider outline (one nested border per speaker) that ran the width
+     of the screen across everyone's body. The box itself still changes colour with the speaker.
+   - nothing cuts a portrait at the box. Amy is drawn head to boots now (assets/portraits/talk/amy/extended/), and both
+     speakers are raised together when there is room (data/talkFraming.js), so her waist shows above the box.
+   - the foot of the screen is shaded behind the box: a portrait runs down into it instead of ending in a hard edge
+     beside the box on a wide screen, or showing as a strip of clothes under the box (ChatGPT's QA: Christy's sprite
+     "spills below the dialogue box"). */
+#dialogueLayer.with-amy .vn-nested-border,
+#dialogueLayer:has(.vn-scene-sprite.talk-portrait) .vn-nested-border{display:none}
+#dialogueLayer.with-amy .vn-wrap::before,
+#dialogueLayer:has(.vn-scene-sprite.talk-portrait) .vn-wrap::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--vn-foot,200px) + 26px);z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(14,6,22,0),rgba(14,6,22,.5) 30%,rgba(14,6,22,.9) 72%,rgba(14,6,22,.97))}
 
 /* a portrait with no Amy in the scene stands in the middle */
 #dialogueLayer:not(.with-amy) .vn-scene-sprite.talk-portrait{right:auto;left:50%;transform:translateX(-50%)}

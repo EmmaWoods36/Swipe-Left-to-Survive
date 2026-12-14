@@ -256,7 +256,6 @@ export const TALK_PORTRAIT_MANIFEST = {
     "assets/portraits/talk/andrew/neutral_04.webp"
    ],
    "amused": [
-    "assets/portraits/talk/andrew/amused_01.webp",
     "assets/portraits/talk/andrew/amused_05.webp",
     "assets/portraits/talk/andrew/amused_06.webp"
    ],
@@ -264,9 +263,16 @@ export const TALK_PORTRAIT_MANIFEST = {
     "assets/portraits/talk/andrew/skeptical_08.webp"
    ],
    "uncomfortable": [
-    "assets/portraits/talk/andrew/uncomfortable_07.webp",
-    "assets/portraits/talk/andrew/uncomfortable_09.webp",
-    "assets/portraits/talk/andrew/uncomfortable_10.webp"
+    "assets/portraits/talk/andrew/uncomfortable_07.webp"
+   ],
+   "greeting": [
+    "assets/portraits/talk/andrew/greeting_01.webp"
+   ],
+   "surprised": [
+    "assets/portraits/talk/andrew/surprised_09.webp"
+   ],
+   "concerned": [
+    "assets/portraits/talk/andrew/concerned_10.webp"
    ]
   }
  },
@@ -286,12 +292,16 @@ export const TALK_PORTRAIT_MANIFEST = {
     "assets/portraits/talk/xavier/skeptical_05.webp"
    ],
    "uncomfortable": [
-    "assets/portraits/talk/xavier/uncomfortable_06.webp",
-    "assets/portraits/talk/xavier/uncomfortable_08.webp",
-    "assets/portraits/talk/xavier/uncomfortable_09.webp"
+    "assets/portraits/talk/xavier/uncomfortable_06.webp"
    ],
    "determined": [
     "assets/portraits/talk/xavier/determined_07.webp"
+   ],
+   "surprised": [
+    "assets/portraits/talk/xavier/surprised_08.webp"
+   ],
+   "concerned": [
+    "assets/portraits/talk/xavier/concerned_09.webp"
    ]
   }
  },
@@ -312,9 +322,13 @@ export const TALK_PORTRAIT_MANIFEST = {
     "assets/portraits/talk/james/skeptical_08.webp"
    ],
    "uncomfortable": [
-    "assets/portraits/talk/james/uncomfortable_07.webp",
-    "assets/portraits/talk/james/uncomfortable_09.webp",
-    "assets/portraits/talk/james/uncomfortable_10.webp"
+    "assets/portraits/talk/james/uncomfortable_07.webp"
+   ],
+   "surprised": [
+    "assets/portraits/talk/james/surprised_09.webp"
+   ],
+   "concerned": [
+    "assets/portraits/talk/james/concerned_10.webp"
    ]
   }
  },

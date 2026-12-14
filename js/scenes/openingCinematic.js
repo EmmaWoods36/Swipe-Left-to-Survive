@@ -18,10 +18,16 @@ const FACE = {
   CHLOE: 'assets/characters/friends/chloe_headshot.png',
   AMY: 'assets/characters/main/amy_headshot.png'
 };
-const AMY_ART = 'assets/sprites/clean/fullbody/amy.png';
-const AMY_FIGHT = 'assets/sprites/clean/amy/amy_low_stance.png';
+// Dec 13: ChatGPT's prologue art, sent by Amber. Amy's cleaned full-body picture for this scene only (the shared
+// assets/sprites/clean/fullbody/amy.png is untouched), Jay's dating profile photo, and (below, in FEED) four
+// illustrated thumbnails for the posts she scrolls past.
+const AMY_ART = 'assets/intro/sprites/amy_prologue_clean.png';
+const TWO_AM_PROFILE = 'assets/portraits/loveloop/two_am.webp';
+// Amber (Dec 12-13): no 2D fighters before the 3D ones, and nobody kicks. The stand-off before the fight used Amy's old
+// 2D low-stance sprite and Jay's old 2D battle sprite; it now uses the same conversation art as the rest of the scene.
+const AMY_FIGHT = AMY_ART;
 const TWO_AM_TALK = 'assets/sprites/clean/talk/two_am.png';
-const TWO_AM_BATTLE = 'assets/sprites/clean/battle/two_am.png';
+const TWO_AM_BATTLE = TWO_AM_TALK;
 const ease = 'cubic-bezier(.2,.7,.2,1)';
 const anim = (el, frames, ms, extra = {}) => el && el.animate(frames, {duration: ms, easing: ease, fill: 'forwards', ...extra});
 const sfx = n => { try{ AudioManager.playSfx(n); }catch(e){} };
@@ -111,7 +117,11 @@ function amyIn(s, src = AMY_ART, cls = ''){
 function amyBounce(s, y = -3){ anim(s.amy, [{transform: 'none'}, {transform: `translateY(${y}%)`}, {transform: 'none'}], 450, {fill: 'none'}); }
 
 // ---------- what happens on each line (keyed by the English text) ----------
-const FEED = [['🍝', 'Recipe: 5-minute pasta', '5分パスタ'], ['💄', 'Soft glam in 60 seconds', '60秒ソフトグラム'], ['🐶', 'Dog wearing shoes', '靴を履いた犬'], ['😭', 'crying in my car about Brandon', 'ブランドンのことで車で泣く']];
+// [emoji, caption, Japanese caption, picture, how far down the picture the frame centres (%)]. The emoji tile stays
+// underneath, so a post whose picture fails to load still reads.
+const FEED = [['🍝', 'Recipe: 5-minute pasta', '5分パスタ', 'assets/intro/feed/five_minute_pasta.webp', 50], ['💄', 'Soft glam in 60 seconds', '60秒ソフトグラム', 'assets/intro/feed/soft_glam.webp', 45],
+  ['🐶', 'Dog wearing shoes', '靴を履いた犬', 'assets/intro/feed/dog_in_shoes.webp', 58], ['😭', 'crying in my car about Brandon', 'ブランドンのことで車で泣く', 'assets/intro/feed/breakup_vlog.webp', 44]];
+const feedCard = ([e, en, ja, art, focus]) => `<div class="sc-card"><div class="sc-thumb"><div class="sc-emoji">${e}</div><img src="${art}" alt="" style="object-position:50% ${focus}%" onerror="this.remove()"></div><span>${L(en, ja)}</span></div>`;
 const PRE_CUES = [
   ['The city outside', s => { setBg(s, BG.sunset, 'scale(1.3) translate(6%,4%)', 'scale(1.08) translate(0,0)', 7000); tint(s, 'rgba(40,10,40,.15)'); }],
   ['She sat cross-legged', s => { amyIn(s); showPhone(s); screen(s, 'home', `<div class="sc-big">${L('No new messages', '新着メッセージなし')}</div>`); }],
@@ -131,7 +141,7 @@ const PRE_CUES = [
   ['A buzz lit up her phone.', s => { tint(s, 'rgba(40,10,40,.15)'); anim(s.bg, [{transform: 'scale(1.16) translateY(5%)'}, {transform: 'scale(1.05)'}], 900); showPhone(s); screen(s, 'chat', `<div class="sc-title">${L('The Group Chat', 'グループトーク')} 💅</div><div class="sc-chat"></div>`); buzz(s, 4); }],
   ['Amy rolled her eyes.', s => amyBounce(s, -1.5)],
   ['But she smiled.', s => { amyBounce(s, -3); floatText(s, '♥', 'heart'); }],
-  ['Instead, she scrolled.', s => screen(s, 'feed', `<div class="sc-feed">${[...FEED, ...FEED].map(([e, en, ja]) => `<div class="sc-card"><div class="sc-emoji">${e}</div><span>${L(en, ja)}</span></div>`).join('')}</div>`)],
+  ['Instead, she scrolled.', s => screen(s, 'feed', `<div class="sc-feed">${[...FEED, ...FEED].map(feedCard).join('')}</div>`)],
   ['Then an ad slid', s => { const ad = document.createElement('div'); ad.className = 'sc-ad'; ad.innerHTML = `<div class="sc-logo">♥</div><b>LoveLoop</b><span>${L('Meet someone who matches your energy.', 'あなたの波長に合う人と出会おう。')}</span><em>${L('Sponsored', '広告')}</em>`; s.screen.append(ad); anim(ad, [{transform: 'translateY(110%)'}, {transform: 'none'}], 600, {easing: 'cubic-bezier(.2,1.4,.4,1)'}); sfx('swipe'); s.screen.querySelector('.sc-feed')?.classList.add('slow'); }],
   ['She did not.', s => s.screen.querySelector('.sc-feed')?.classList.add('stopped')],
   ['The app store opened.', s => screen(s, 'store', `<div class="sc-appicon">♥</div><div class="sc-appname">LoveLoop</div><div class="sc-small">${L('Dating · Find your loop', 'マッチング')}</div>
@@ -152,7 +162,7 @@ const AFTER_CUES = [
   ['Amy sat up.', s => amyBounce(s, -5)],
   ['Her phone kept buzzing', s => buzz(s, 6)],
   ['That’s suspicious', s => floatText(s, '🤨', 'emoji')],
-  ['A profile card slid', s => { screen(s, 'match', `<div class="sc-profile"><img src="${TWO_AM_TALK}" alt=""><div class="sc-pname">${L('2 A.M. Guy', '午前2時の男')}, 29</div><div class="sc-bio"></div></div>
+  ['A profile card slid', s => { screen(s, 'match', `<div class="sc-profile photo"><img src="${TWO_AM_PROFILE}" alt="" onerror="this.onerror=null;this.src='${TWO_AM_TALK}';this.parentNode.classList.remove('photo')"><div class="sc-pname">${L('Jay', 'ジェイ')}, 29</div><div class="sc-bio"></div></div>
       <div class="sc-swipe"><span class="no">✕</span><span class="yes">♥</span></div>`); sfx('swipe'); }],
   ['Bio:', s => { const b = s.screen.querySelector('.sc-bio'); if(b) b.textContent = L('Bio:', '自己紹介:'); }],
   ['Not on here much', s => { const b = s.screen.querySelector('.sc-bio'); if(b) b.textContent = L('not on here much · just seeing what’s out there · no drama · come over?', 'あんまり見てない・様子見・面倒なの無理・来る？'); }],
@@ -162,14 +172,16 @@ const AFTER_CUES = [
   ['IT’S A MATCH', s => { sfx('match'); heartBurst(s, 40); s.root.classList.add('pinkflash'); setTimeout(() => s.root.classList.remove('pinkflash'), 900);
     const t = document.createElement('div'); t.className = 'sc-match'; t.textContent = L('IT’S A MATCH!', 'マッチしました！'); s.overlay.append(t);
     anim(t, [{opacity: 0, transform: 'translate(-50%,-50%) scale(2.2) rotate(-8deg)'}, {opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(-4deg)', offset: .2}, {opacity: 1, transform: 'translate(-50%,-50%) scale(1.05) rotate(-4deg)', offset: .8}, {opacity: 0, transform: 'translate(-50%,-50%) scale(1.1) rotate(-4deg)'}], 2600).onfinish = () => t.remove();
-    setTimeout(() => screen(s, 'chat', `<div class="sc-title"><img src="${TWO_AM_TALK}" alt=""> ${L('2 A.M. Guy', '午前2時の男')}</div><div class="sc-chat"></div>`), 700); }],
+    setTimeout(() => screen(s, 'chat', `<div class="sc-title"><img src="${TWO_AM_PROFILE}" alt="" onerror="this.onerror=null;this.src='${TWO_AM_TALK}'"> ${L('Jay', 'ジェイ')}</div><div class="sc-chat"></div>`), 700); }],
   ['Amy looked at the clock.', s => { tint(s, 'rgba(20,0,50,.55)'); s.clock.textContent = '2:00'; const c = document.createElement('div'); c.className = 'sc-bigclock'; c.innerHTML = '<span>1:59</span>'; s.overlay.append(c);
     anim(c, [{opacity: 0}, {opacity: 1, offset: .15}, {opacity: 1, offset: .85}, {opacity: 0}], 2800).onfinish = () => c.remove();
     setTimeout(() => { const sp = c.querySelector('span'); if(sp){ sp.textContent = '2:00 AM'; anim(sp, [{transform: 'rotateX(90deg)'}, {transform: 'none'}], 350); } }, 900); }],
   ['Keep the conversation going', s => { const n = document.createElement('div'); n.className = 'sc-banner'; n.textContent = 'LoveLoop · ' + L('Keep the conversation going to stay visible.', '会話を続けると表示されやすくなります。'); s.screen.append(n); anim(n, [{transform: 'translateY(-120%)'}, {transform: 'none'}], 400); sfx('notification'); }],
   ['Amy leaned back.', s => anim(s.amy, [{transform: 'none'}, {transform: 'translateX(-3%) rotate(-2deg)'}], 800)],
   ['The audacity with read receipts', s => floatText(s, L('Read 2:01 AM ✓✓', '既読 2:01 ✓✓'), 'warn')],
-  ['the couch became an arena', s => { showPhone(s, false); setBg(s, BG.glitch, 'scale(1.2) rotate(-1deg)', 'scale(1.04)', 2500); s.root.classList.add('arena'); s.stopFx(); s.stopFx = startParticles(s.fx, 'algorithm'); anim(s.amy, [{opacity: 1}, {opacity: 0}], 400); sfx('damage');
+  // Amber (Dec 13): the glitched apartment is only for the Algorithm. Jay's fight is in her own apartment at night,
+  // so the arena opens in that room, with the soft lights of the scene before it instead of the Algorithm's glitch.
+  ['the couch became an arena', s => { showPhone(s, false); setBg(s, BG.night, 'scale(1.2) rotate(-1deg)', 'scale(1.04)', 2500); s.root.classList.add('arena'); s.stopFx(); s.stopFx = startParticles(s.fx, 'bokeh'); anim(s.amy, [{opacity: 1}, {opacity: 0}], 400); sfx('damage');
     const ring = document.createElement('div'); ring.className = 'sc-ring'; s.world.append(ring); anim(ring, [{opacity: 0, transform: 'translateX(-50%) rotateX(72deg) scale(.3)'}, {opacity: 1, transform: 'translateX(-50%) rotateX(72deg) scale(1)'}], 1200); }],
   ['status effects', s => { [['📩 ×47', L('Unread: −5 Peace', '未読：平穏 −5')], ['👀', L('Seen: Anxiety +10', '既読：不安 +10')], ['🔕', L('Muted: Self-respect ↑', 'ミュート：自尊心 ↑')]].forEach(([i, t], k) => {
       const c = document.createElement('div'); c.className = 'sc-status-chip'; c.innerHTML = `<b>${i}</b> ${esc(t)}`; c.style.top = (18 + k * 11) + '%'; s.world.append(c);
@@ -185,12 +197,13 @@ const AFTER_CUES = [
 ];
 
 // Lines that are chat messages appear as bubbles on the phone.
-const CHAT_SPEAKERS = {pre: ['MALIK', 'JADE', 'CHLOE', 'AMY'], after: ['2 A.M. GUY', 'AMY']};
+const CHAT_SPEAKERS = {pre: ['MALIK', 'JADE', 'CHLOE', 'AMY'], after: ['JAY', 'AMY']};
 
 export function playOpeningCinematic(part, lines, onDone){
   if(!document.getElementById('stage') || !Element.prototype.animate) return false;
   const s = buildStage(part);
-  s.stopFx = startParticles(s.fx, part === 'pre' ? 'bokeh' : 'bokeh');
+  (part === 'pre' ? [AMY_ART, ...FEED.map(f => f[3])] : [AMY_ART, TWO_AM_PROFILE, TWO_AM_TALK]).forEach(u => { new Image().src = u; });
+  s.stopFx = startParticles(s.fx, 'bokeh');
   const cues = part === 'pre' ? PRE_CUES : AFTER_CUES;
   const used = new Set();
   let i = -1, typing = 0, full = '', finished = false;
@@ -204,7 +217,7 @@ export function playOpeningCinematic(part, lines, onDone){
     // run the first unused cue whose key appears in this line
     cues.forEach(([key, fn], k) => { if(!used.has(k) && en.includes(key)){ used.add(k); try{ fn(s); }catch(e){ console.warn('cue', key, e); } } });
     const isChat = CHAT_SPEAKERS[part].includes(spk) && s.screen.querySelector('.sc-chat') && !s.phone.classList.contains('hidden');
-    if(isChat) bubble(s, spk === '2 A.M. GUY' ? '' : spk, L(en, line.text.ja).replace(/^[“「]|[”」]$/g, ''), spk === 'AMY');
+    if(isChat) bubble(s, spk === 'JAY' ? '' : spk, L(en, line.text.ja).replace(/^[“「]|[”」]$/g, ''), spk === 'AMY');
     s.spk.textContent = spk === 'Narrator' ? '' : L(spk, line.speaker.ja || spk);
     s.sub.className = 'sc-sub ' + (spk === 'Narrator' ? 'narrator' : spk === 'System' ? 'system' : spk === 'AMY' ? 'amy' : 'other');
     full = L(en, line.text.ja || en); let n = 0; s.txt.textContent = '';

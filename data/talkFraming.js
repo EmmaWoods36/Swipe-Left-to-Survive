@@ -19,8 +19,12 @@ import {heightCm} from './characterHeights.js';
 import {TALK_FACES} from './talkFaces.js';
 
 const AMY_CM = 163, EYE_TO_CHIN_CM = 11.5;
-const [AMY_EYE, AMY_CHIN] = TALK_FACES.amy.neutral;
-const AMY_EC = AMY_CHIN - AMY_EYE;   // Amy's neutral fills her box, so these are also fractions of the box
+// Where Amy's eyes and chin sit in her portrait box (fractions of its height). These were read from her neutral picture,
+// which fills the box exactly; they are fixed numbers now so that taller art for her (Amber, Dec 13: "Amy needs bigger
+// sprites... that also cover more of the screen like everybody else") keeps her face, and everyone fitted to it, where
+// it is, with the extra body continuing behind the dialogue box.
+const AMY_EYE = 0.4201, AMY_CHIN = 0.554;
+const AMY_EC = AMY_CHIN - AMY_EYE;
 
 // [eye, chin] for one portrait file of one character, or null if not measured
 export function faceOf(id, src){
@@ -50,21 +54,62 @@ export function talkFrame(id, src, headroom = Infinity){
   return {height: h, top: eyeY - eye * h};
 }
 
-// Apply to an <img> inside a portrait box (absolute, centred). Unmeasured portraits: old styles.
-export function applyTalkFrame(img, id, src = img.getAttribute('src') || img.src, box = img.parentElement){
-  let headroom = Infinity;
+// How far a portrait can be raised (in box heights) before its art stops reaching far enough down or its top goes
+// under the top bar. 0 for a bust that ends at the box (Malik's) and on short screens.
+// reach: how far down the art must still come (1 = the top edge of the dialogue box).
+export function liftRoom(id, src, headroom = Infinity, reach = 1.02){
+  const f = faceOf(id, src), fr = talkFrame(id, src, headroom);
+  if(!f || !fr) return 0;
+  const [eye, chin] = f;
+  const top = Math.min(fr.top, fr.top + (eye - 1.9 * (chin - eye)) * fr.height);   // top of the picture or of the hair, whichever is higher
+  return Math.max(0, Math.min(fr.top + fr.height - reach, top + headroom - 0.02));
+}
+// A portrait wholly behind the dialogue box only has to reach its top edge. One that shows beside the box (a wide
+// screen: the box is at most 1160 px wide) has to run well down into the shaded foot of the screen, or its cut edge
+// would hang in view.
+function reachNeeded(box){
+  const d = document.getElementById('vnActiveBox');
+  if(!d || !box) return 1.02;
+  const b = box.getBoundingClientRect(), r = d.getBoundingClientRect();
+  if(!b.height || (b.left >= r.left - 4 && b.right <= r.right + 4)) return 1.02;
+  return 1 + 0.62 * r.height / b.height;
+}
+
+// The pair is raised together (Dec 13). With Amy drawn head to boots, lifting both speakers by the same amount shows
+// her waist and belt above the dialogue box instead of cutting her at the chest, and keeps everyone's eye line where
+// it was relative to hers. The lift is the same for both, so it is capped by whichever has less room; a portrait with
+// no measured face can't be lifted, so its partner isn't either.
+const LIFT = 0.15;                 // of the portrait box's height (about 58 px on a 720-px-tall screen)
+const pair = {amy: null, other: null};
+function headroomOf(box){
   const bar = document.getElementById('topBar');
-  if(box && bar){
-    const b = box.getBoundingClientRect();
-    if(b.height > 0) headroom = (b.top - bar.getBoundingClientRect().bottom) / b.height;   // negative: the box starts under the bar
-  }
-  const fr = talkFrame(id, src, headroom), s = img.style;
+  if(!box || !bar) return Infinity;
+  const b = box.getBoundingClientRect();
+  return b.height > 0 ? (b.top - bar.getBoundingClientRect().bottom) / b.height : Infinity;   // negative: the box starts under the bar
+}
+function place(e, lift){
+  const {img, id, src, box} = e, fr = talkFrame(id, src, headroomOf(box)), s = img.style;
   if(!fr){
     ['position', 'left', 'top', 'height', 'width', 'maxHeight', 'maxWidth', 'transform'].forEach(k => s[k] = '');
     img.classList.remove('framed-face'); return;
   }
   img.classList.add('framed-face');
   s.position = 'absolute'; s.left = '50%'; s.transform = 'translateX(-50%)';
-  s.height = (fr.height * 100).toFixed(2) + '%'; s.top = (fr.top * 100).toFixed(2) + '%';
+  s.height = (fr.height * 100).toFixed(2) + '%'; s.top = ((fr.top - lift) * 100).toFixed(2) + '%';
   s.width = 'auto'; s.maxHeight = 'none'; s.maxWidth = 'none';
+}
+// the lift the portraits on screen share right now (0 when there is none to share)
+export function pairLift(){
+  const on = Object.values(pair).filter(e => e && e.img.isConnected);
+  return on.length ? Math.min(LIFT, ...on.map(e => faceOf(e.id, e.src) ? liftRoom(e.id, e.src, headroomOf(e.box), reachNeeded(e.box)) : 0)) : 0;
+}
+
+// Apply to an <img> inside a portrait box (absolute, centred). Unmeasured portraits: old styles.
+// Amy's box is #vnAmy; anything else is the person she is talking to. Placing one re-places the other, since the lift
+// they share depends on both.
+export function applyTalkFrame(img, id, src = img.getAttribute('src') || img.src, box = img.parentElement){
+  pair[box && box.id === 'vnAmy' ? 'amy' : 'other'] = {img, id, src, box};
+  for(const k of Object.keys(pair)) if(pair[k] && !pair[k].img.isConnected) pair[k] = null;
+  const lift = pairLift();
+  for(const e of Object.values(pair)) if(e) place(e, lift);
 }
