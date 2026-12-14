@@ -5,8 +5,15 @@
 // (Dec 14, Amber: this replaces the old "WAKE UP. / WAKE UP, AMY." ending. After a
 // loss to The Pattern or The Algorithm her friends reach her first: three messages
 // buzz in through the dark, then the same offer.)
+//
+// The order on screen (Amber, Dec 14): GAME OVER. Amy ended up in a toxic relationship.
+// Then something about the person she just lost to. THEN "Undo last swipe?".
+// So the last two lines are always about that person (one with their name, one built on
+// their own catchphrase from data/redFlags.js), and the last of them stays on screen
+// above the offer instead of being wiped when it appears.
 import {state} from '../state.js';
 import {AudioManager} from '../audioManager.js';
+import {RED_FLAGS} from '../../data/redFlags.js';
 
 const L = (en, ja) => state.lang === 'ja' ? ja : en;
 
@@ -27,12 +34,33 @@ const LINES = [
   ['Her boundaries became “suggestions.”', '彼女の境界線は「提案」になった。'],
   ['A year passed. It felt like one long night.', '一年が過ぎた。長い一夜のようだった。']
 ];
+// {N}: who she lost to. {he}/{He}: he or she by that person's gender in data/redFlags.js ("they" if it isn't given),
+// so Ivy, Simone and Camila are no longer called "he".
 const NAMED = [
-  ['{N} said he’d change.', '{N}は変わると言った。'],
+  ['{N} said {he}’d change.', '{N}は変わると言った。'],
   ['She made {N} her whole personality.', '彼女は{N}を自分のすべてにした。'],
-  ['{N} moved in. He never paid rent.', '{N}が引っ越してきた。家賃は一度も払わなかった。'],
+  ['{N} moved in. {He} never paid rent.', '{N}が引っ越してきた。家賃は一度も払わなかった。'],
   ['{N} kept the receipts. Just not the good ones.', '{N}は証拠を取っておいた。都合のいいものだけ。']
 ];
+// Built on the opponent's own catchphrase ({Q}: `quote` in data/redFlags.js), so the last thing on screen is
+// unmistakably about the person she just fought.
+const QUOTED = [
+  ['Every argument ended the same way: “{Q}”', 'どの口げんかも、同じ一言で終わった。「{Q}」'],
+  ['“{Q}” It stopped sounding like a red flag.', '「{Q}」それはもう、レッドフラッグに聞こえなくなっていた。'],
+  ['A year in, she could hear it coming: “{Q}”', '一年たつころには、言われる前からわかった。「{Q}」']
+];
+// The catchphrases exist in English only in the data. These Japanese versions are Claude's (Dec 14) and are waiting
+// for Amber's eye; a character missing here shows the English phrase inside the Japanese sentence.
+const QUOTE_JA = {
+  two_am: '今なにしてる？', preference: 'ただの好みだよ。', coworker: '職場で、俺たちすごく通じ合ってるよね。',
+  house_date: 'うちのソファがあるのに、なんで出かけるの？', demon: '今はただ、自分の中の悪魔と戦ってるんだ。',
+  broke_dreamer: '金欠じゃない。成功する前なだけ。', millionaire: 'お金の話は好きじゃないんだ。', body_bag: '怖がらないで。',
+  dark_humor: '冗談も通じないの？', old_young: '年のわりに大人っぽいね。', lucien_reservation_mirage: 'いい店、知ってるんだ。',
+  roman_industry_mystery: '仕事のことは、ちょっと言えないんだ。', nico_boundary_pusher: '落ち着けって、ふざけてるだけだよ。',
+  blake_disruptor: 'すごく大きなものを作ってるんだ。', julian_softboi_savior: '君の気持ちに寄り添いたいんだ。',
+  love_bomber: '俺ほど君を愛せるやつはいない。君は俺のもの。永遠に。', ivy_mercer: '「一貫性」って、重たい言葉だよね。',
+  simone_brooks: 'じゃあ、ここにいる資格を証明して。', camila_reyes: '顔が写ってなきゃ、証拠もなし。', normal_fake: '正直すぎるだけだよ。'
+};
 
 // Losing to a boss gets its own ending (with an optional illustration Amber can drop in).
 const BOSS = {
@@ -105,10 +133,17 @@ export function playToxicGameOver({enemyName = '', enemyId = '', reason = 'hp'} 
   const stage = document.getElementById('stage');
   if(!stage){ onWake && onWake(); return; }
   try{ AudioManager.playSceneMusic('defeat'); }catch(e){}
-  // pick 4 lines: one names him, the rest are random, in random order
-  const pool = [...LINES].sort(() => Math.random() - .5).slice(0, 3);
-  if(enemyName){ const n = NAMED[Math.floor(Math.random() * NAMED.length)]; pool.splice(1, 0, [n[0].replace('{N}', enemyName), n[1].replace('{N}', enemyName)]); }
-  if(reason === 'delusion') pool.unshift(['She talked herself into him.', '彼女は自分を言いくるめた。']);
+  // Four lines. Two general ones first (different every time), then the two about the person she just lost to:
+  // one with their name, and last one built on their own catchphrase. That last line stays up for the offer.
+  const foe = RED_FLAGS[enemyId] || {};
+  const he = foe.gender === 'female' ? 'she' : foe.gender === 'male' ? 'he' : 'they', He = he[0].toUpperCase() + he.slice(1);
+  // the general lines that say "he" are only for a man
+  const general = LINES.filter(([en]) => foe.gender === 'male' || !/\b(he|him|his)\b/i.test(en));
+  const pool = [...general].sort(() => Math.random() - .5).slice(0, 2);
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  if(enemyName){ const n = pick(NAMED); pool.push([n[0].replace('{N}', enemyName).replace('{he}', he).replace('{He}', He), n[1].replace('{N}', enemyName)]); }
+  if(foe.quote){ const q = pick(QUOTED); pool.push([q[0].replace('{Q}', foe.quote), q[1].replace('{Q}', QUOTE_JA[enemyId] || foe.quote)]); }
+  if(reason === 'delusion') pool.unshift(foe.gender === 'male' ? ['She talked herself into him.', '彼女は自分を言いくるめた。'] : ['She talked herself into it.', '彼女は自分を言いくるめた。']);
   const root = document.createElement('div');
   root.className = 'toxic-over';
   root.innerHTML = `<div class="to-title">${L('GAME OVER', 'ゲームオーバー')}</div><div class="to-sub">${L('Amy ended up in a toxic relationship.', 'エイミーは有害な関係に落ちた。')}</div><div class="to-line"></div><div class="to-out"></div>`;
@@ -121,7 +156,8 @@ export function playToxicGameOver({enemyName = '', enemyId = '', reason = 'hp'} 
   });
   const finish = () => {
     if(done) return; done = true; clearTimeout(timer); clearInterval(typing);
-    lineEl.textContent = '';
+    lineEl.textContent = pool.length ? L(...pool[pool.length - 1]) : '';   // the line about the person stays, in full, above the offer
+    root.classList.remove('glitch');
     offerUndo(root, wake, onWake);
   };
   const next = async () => {
