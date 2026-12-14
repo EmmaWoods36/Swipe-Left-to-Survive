@@ -6,8 +6,10 @@
 //     Malik's set is color-matched to Amy's (originals in assets/portraits/talk/malik/previous/).
 //   - Min, Chloe, Jade, Mia, Eli, Sabrina, Val: their original scene sprite sets, sorted by mood
 //     (data/talkPortraitManifest.js, built by tools/build_talk_portraits.py).
-//   - Andrew, Xavier, James, Christy and the villains: their one approved conversation image
-//     (assets/sprites/clean/talk/), cropped torso-up. That's their neutral; other moods are pending art.
+//   - Andrew, Xavier, James, Christy: their Dec 13 conversation sets from Amber, ten poses each, sorted
+//     by mood (assets/sprites/scenes/green_flags/<id>/v2/, cut out by tools/cut_scene_art.py).
+//   - The villains: their one approved conversation image (assets/sprites/clean/talk/), cropped
+//     torso-up. That's their neutral; other moods are pending art.
 //
 // Live in the normal game. ?portraits=off shows the old dialogue layout (for comparison).
 // The Pattern and The Algorithm stay hidden behind "?" in dialogue (boss rule in dialogueEngine).
