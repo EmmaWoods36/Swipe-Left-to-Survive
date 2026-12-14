@@ -110,7 +110,30 @@ HANDED['pattern'] = {"neutral": [0.335, 0.405], "smug": [0.29, 0.36], "menacing"
 # Jay's Dec 14 conversation picture (assets/portraits/talk/two_am_dec14/neutral.webp, 532x900): eye line y=129 (his head
 # tilts: eyes at 116 and 142), chin y=207. He is drawn to mid-thigh, not torso-up like the other villains, so without a
 # measured face he came out small next to Amy. With one he is drawn at her scale, like the friends and green flags.
-HANDED['two_am'] = {"neutral": [0.1433, 0.23]}
+# The villains' Dec 14 conversation sets (assets/portraits/talk_additions/<id>/, 640x720). Eye line and chin read off each
+# neutral picture against a pixel ruler. One row per character on purpose: the six pictures of a set share one scale and
+# one anchor, so with the same numbers the body stays put when the mood changes and only the pose moves. Three sets have
+# two rows: Blake and Evan (three of their pictures are newer drawings that sit a little lower) and Derrick (his neutral
+# is an older, slightly smaller drawing). Jay's neutral is his own Dec 14 picture (532x900), measured before.
+HANDED['two_am'] = {"neutral": [0.1433, 0.23], "smug": [0.2083, 0.3194], "menacing": [0.2083, 0.3194], "upset": [0.2083, 0.3194], "defeated": [0.2083, 0.3194], "triumphant": [0.2083, 0.3194]}
+HANDED['preference'] = {"neutral": [0.2222, 0.3347], "smug": [0.2222, 0.3347], "menacing": [0.2222, 0.3347], "upset": [0.2222, 0.3347], "defeated": [0.2222, 0.3347], "triumphant": [0.2222, 0.3347]}
+HANDED['coworker'] = {"neutral": [0.2361, 0.3444], "smug": [0.2361, 0.3444], "menacing": [0.2361, 0.3444], "upset": [0.2361, 0.3444], "defeated": [0.2361, 0.3444], "triumphant": [0.2361, 0.3444]}
+HANDED['house_date'] = {"neutral": [0.2056, 0.3139], "smug": [0.2056, 0.3139], "menacing": [0.2056, 0.3139], "upset": [0.2056, 0.3139], "defeated": [0.2056, 0.3139], "triumphant": [0.2056, 0.3139]}
+HANDED['demon'] = {"neutral": [0.1986, 0.3083], "smug": [0.1986, 0.3083], "menacing": [0.1986, 0.3083], "upset": [0.1986, 0.3083], "defeated": [0.1986, 0.3083], "triumphant": [0.1986, 0.3083]}
+HANDED['broke_dreamer'] = {"neutral": [0.1958, 0.3306], "smug": [0.1958, 0.3306], "menacing": [0.1958, 0.3306], "upset": [0.1958, 0.3306], "defeated": [0.1958, 0.3306], "triumphant": [0.1958, 0.3306]}
+HANDED['millionaire'] = {"neutral": [0.35, 0.4653], "smug": [0.35, 0.4653], "menacing": [0.35, 0.4653], "upset": [0.35, 0.4653], "defeated": [0.35, 0.4653], "triumphant": [0.35, 0.4653]}
+HANDED['body_bag'] = {"neutral": [0.2319, 0.3583], "smug": [0.2319, 0.3583], "menacing": [0.2319, 0.3583], "upset": [0.2319, 0.3583], "defeated": [0.2319, 0.3583], "triumphant": [0.2319, 0.3583]}
+HANDED['dark_humor'] = {"neutral": [0.1694, 0.2806], "smug": [0.1903, 0.3111], "menacing": [0.1903, 0.3111], "upset": [0.1903, 0.3111], "defeated": [0.1903, 0.3111], "triumphant": [0.1903, 0.3111]}
+HANDED['old_young'] = {"neutral": [0.3056, 0.4194], "smug": [0.3056, 0.4194], "menacing": [0.3056, 0.4194], "upset": [0.3056, 0.4194], "defeated": [0.3056, 0.4194], "triumphant": [0.3056, 0.4194]}
+HANDED['lucien_reservation_mirage'] = {"neutral": [0.2333, 0.3306], "smug": [0.2333, 0.3306], "menacing": [0.2333, 0.3306], "upset": [0.2333, 0.3306], "defeated": [0.2333, 0.3306], "triumphant": [0.2333, 0.3306]}
+HANDED['nico_boundary_pusher'] = {"neutral": [0.2417, 0.3403], "smug": [0.2417, 0.3403], "menacing": [0.2417, 0.3403], "upset": [0.2417, 0.3403], "defeated": [0.2417, 0.3403], "triumphant": [0.2417, 0.3403]}
+HANDED['blake_disruptor'] = {"neutral": [0.2333, 0.3333], "smug": [0.2583, 0.3556], "menacing": [0.2583, 0.3556], "upset": [0.2333, 0.3333], "defeated": [0.2583, 0.3556], "triumphant": [0.2333, 0.3333]}
+HANDED['julian_softboi_savior'] = {"neutral": [0.2361, 0.3403], "smug": [0.2361, 0.3403], "menacing": [0.2361, 0.3403], "upset": [0.2361, 0.3403], "defeated": [0.2361, 0.3403], "triumphant": [0.2361, 0.3403]}
+HANDED['love_bomber'] = {"neutral": [0.2639, 0.3736], "smug": [0.2639, 0.3736], "menacing": [0.2639, 0.3736], "upset": [0.2639, 0.3736], "defeated": [0.2639, 0.3736], "triumphant": [0.2639, 0.3736]}
+HANDED['ivy_mercer'] = {"neutral": [0.2389, 0.3431], "smug": [0.2389, 0.3431], "menacing": [0.2389, 0.3431], "upset": [0.2389, 0.3431], "defeated": [0.2389, 0.3431], "triumphant": [0.2389, 0.3431]}
+HANDED['simone_brooks'] = {"neutral": [0.2542, 0.3542], "smug": [0.2542, 0.3542], "menacing": [0.2542, 0.3542], "upset": [0.2542, 0.3542], "defeated": [0.2542, 0.3542], "triumphant": [0.2542, 0.3542]}
+HANDED['camila_reyes'] = {"neutral": [0.2528, 0.3681], "smug": [0.2528, 0.3681], "menacing": [0.2528, 0.3681], "upset": [0.2528, 0.3681], "defeated": [0.2528, 0.3681], "triumphant": [0.2528, 0.3681]}
+HANDED['normal_fake'] = {"neutral": [0.2361, 0.3472], "smug": [0.2444, 0.3556], "menacing": [0.2444, 0.3556], "upset": [0.2361, 0.3472], "defeated": [0.2444, 0.3556], "triumphant": [0.2361, 0.3472]}
 for cid, rows in HANDED.items(): out.setdefault(cid, {}).update(rows)
 
 body = ',\n'.join(' %s: {%s}' % (json.dumps(cid), ', '.join('%s: %s' % (json.dumps(n), json.dumps(v)) for n, v in files.items()))

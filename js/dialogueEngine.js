@@ -3,6 +3,7 @@ import {talkArt} from '../data/artAlias.js';
 import {t} from './localization.js';
 import {imageWithFallback,Asset, setBackground} from './assets.js';
 import {RED_FLAGS} from '../data/redFlags.js';
+import {callName} from '../data/callNames.js';
 import {GREEN_FLAGS} from '../data/greenFlags.js';
 import {SCENE_SPRITES} from '../data/sceneSprites.js';
 import {FRIENDS} from '../data/characters.js';
@@ -50,7 +51,9 @@ function speakerName(characterId){
   if(characterId === 'algorithm') return state.lang === 'ja' ? 'アルゴリズム' : 'The Algorithm';
   if(characterId === 'pattern') return state.lang === 'ja' ? 'パターン' : 'The Pattern';
   const rf = RED_FLAGS[characterId];
-  if(rf) return state.lang === 'ja' ? (rf.jaName || rf.name) : rf.name;
+  // Their human name (Jay, Nico...), never the fight title: Amber, Dec 14 - "It shouldn't say their villain
+  // names unless they're fighting." Scenes name their speakers themselves; this is the fallback for a line that doesn't.
+  if(rf) return callName(rf, state.lang);
   const gf = GREEN_FLAGS[characterId];
   if(gf) return state.lang === 'ja' ? (gf.jaName || gf.name) : gf.name;
   const friend = FRIENDS[characterId];
@@ -274,6 +277,8 @@ function lineSpeaker(line){
   if(line.character === 'andrew') return andrewName();
   if(['james','xavier','christy'].includes(line.character)) return speakerName(line.character);
   if(typeof line.speaker === 'string') return line.speaker;
+  // a villain's line with no speaker written on it shows his human name, not an empty tag (and never his fight title)
+  if(!line.speaker && RED_FLAGS[line.character] && !isBoss(line.character)) return speakerName(line.character);
   return (line.speaker && (line.speaker[state.lang] || line.speaker.en)) || '';
 }
 

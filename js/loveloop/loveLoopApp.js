@@ -21,6 +21,7 @@ import {EVAN_DATES, EVAN_REVEAL, EVAN_AFTER, EVAN_DATE_BG, EVAN_DATE_PLACES, REC
 import {setBackground} from '../assets.js';
 import {AudioManager} from '../audioManager.js';
 import {RED_FLAGS, STORY_ORDER, GIRL_RED_FLAGS} from '../../data/redFlags.js';
+import {callName} from '../../data/callNames.js';
 import {LOVELOOP_PROFILES, LL_NAGS, LL_DATE_NAGS, LL_OPTIONAL_DATE_NAGS} from '../../data/loveLoopProfiles.js';
 import {LOVELOOP_GALLERY} from '../../data/loveLoopGallery.js';
 import {artId, talkArt, isRetired} from '../../data/artAlias.js';
@@ -74,7 +75,7 @@ export function datedToday(){ return ll().datedDay === state.day; }
 export function dateStillPossible(){ return pendingMatches().filter(id => id !== LAST).length > 0 || evanDateToday() || (likesLeft() > 0 && deck().length > 0); }
 const allDone = () => !storyIds().some(id => !state.defeated.has(id));
 
-const nameOf = id => L(LOVELOOP_PROFILES[id]?.name) || RED_FLAGS[id]?.name || id;
+const nameOf = id => L(LOVELOOP_PROFILES[id]?.name) || callName(RED_FLAGS[id], state.lang) || id;   // a human name, never the fight title
 // Dec 13: ChatGPT's dating profile photos (sent by Amber): one lit 4:5 photo per profile, used only inside LoveLoop
 // (swipe card, recap, match, chat list, profile sheet). Conversation, battle and HUD art are unchanged. A profile with
 // no photo, or whose photo fails to load, shows the old cut-out over a location backdrop.
