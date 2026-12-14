@@ -146,8 +146,7 @@ export function playToxicGameOver({enemyName = '', enemyId = '', reason = 'hp'} 
   const later = general.filter(([en]) => /^(Three months later|Six months later|A year passed)/.test(en));
   const opener = later.length ? pick(later) : pick(general);
   const pool = [opener, ...general.filter(l => l !== opener).sort(() => Math.random() - .5).slice(0, 1)];
-  // enemyName is what people call them ("Terrence"; "the Coworker" has no first name in the story yet), so it gets a
-  // capital when it opens the sentence
+  // enemyName is what people call them ("Terrence", "Ethan"); it gets a capital if it opens the sentence
   const Name = enemyName.charAt(0).toUpperCase() + enemyName.slice(1);
   if(enemyName){ const n = pick(NAMED); pool.push([n[0].replace(/^\{N\}/, Name).replace('{N}', enemyName).replace('{he}', he).replace('{He}', He), n[1].replace('{N}', enemyName)]); }
   if(foe.quote){ const q = pick(QUOTED); pool.push([q[0].replace('{Q}', foe.quote), q[1].replace('{Q}', QUOTE_JA[enemyId] || foe.quote)]); }
