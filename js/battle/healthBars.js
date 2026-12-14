@@ -45,6 +45,10 @@ export function enemyBarCount(enemy){
 
 export function hpForBars(bars){ return Math.round(bars * HP_PER_BAR); }
 
+// "Low": the last 30% of everything a fighter has. They go dizzy (stars round the head, a sway).
+export const LOW_HP = 0.3;
+export const isLowHp = (hp, maxHp) => hp > 0 && maxHp > 0 && hp / maxHp <= LOW_HP;
+
 // Layered life bars, fighting-game style (Amber, Dec 12: "4 bars on top of each other", not 4 next to
 // each other). One full-width bar shows the layer being worn down; the next layer's colour waits
 // underneath; a white trail drains after each hit; ×N and the pips say how many layers are left.

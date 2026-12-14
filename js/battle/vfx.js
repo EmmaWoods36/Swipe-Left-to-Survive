@@ -451,7 +451,9 @@ export function playSupportCutin({name, art, title, line='', glitch=false, strip
   fx().append(wrap);
   if(strip){
     const img = wrap.querySelector('.sc2-strip'); img.src = strip;
-    fitStrip(img, {box: wrap.querySelector('.sc2-stripbox'), target: .52, fill: 'flash', share: .86, pass: side === 'enemy' ? 'right' : 'left', dur: line ? 1.7 : 1.35});
+    // the face looks the way the strip travels, toward the other side (Amber, Dec 14: Mia's faced the wrong way)
+    const facing = stripFacing(strip), mirrored = side === 'enemy' ? facing === 'R' : facing === 'L';
+    fitStrip(img, {box: wrap.querySelector('.sc2-stripbox'), target: .52, mirrored, fill: 'flash', share: .86, pass: side === 'enemy' ? 'right' : 'left', dur: line ? 1.7 : 1.35});
   } else wrap.querySelector('.sc2-art').src = art;
   try{ AudioManager.playSfx('levelup'); }catch(e){}
   setTimeout(()=>{ wrap.remove(); done&&done(); }, line ? 1700 : 1350);

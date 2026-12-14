@@ -1,4 +1,27 @@
-# Art from Amber, Dec 13 2026: filed, not used yet
+# Art from Amber, Dec 13 2026
+
+**Update, Dec 14:** Amber said these are ending pictures ("after you date someone or choose
+yourself"; the beach night one is Malik, the dinner one is Andrew). Web-sized copies of twelve
+of them are now used by the test copy; the files here are still her originals, untouched.
+
+| Original here | Web-sized copy | Used in |
+|---|---|---|
+| 01, 02 | endings/cg_ending_min_aquarium_ray.webp, _jellyfish.webp | Min's date ending card (js/scenes/dateEndings.js) |
+| 03a | endings/cg_ending_andrew_dinner_black_blazer.webp | Andrew's date ending card |
+| 04 | endings/cg_ending_james_movie_casual.webp | James's date ending card |
+| 05 | endings/cg_ending_mia_beach_cafe_sunset.webp | Mia's date ending card |
+| 06 | endings/cg_ending_malik_beach_lantern.webp | Malik's ending card (js/scenes/bestieEndings.js) |
+| 08 | endings/cg_ending_christy_spa_robes.webp | Christy's date ending card |
+| 09, 10, 11, 12 | story/cg_story_ending_takeout / _scrolling / _lounging / _delete_loveloop.webp | the story's ending (js/scenes/storyEnding.js) |
+| 13 | story/cg_story_pattern_mirrors.webp | the story's ending, "I know you." |
+
+Still waiting for a home: 03b (second render of the dinner; 03a is the one used), 07 (the couple
+from behind under the moon: he wears glasses, so Xavier or Malik?), 14 and 15 (eye cut-ins), and
+the nine pictures in combat/.
+
+The rest of this note is the original filing record.
+
+## Filed Dec 13: not used at that time
 
 Amber sent these in chat with the conversation sprites. They are her original files, byte for byte
 (nothing resized or re-saved). No game code refers to this folder. Each one waits for her to say

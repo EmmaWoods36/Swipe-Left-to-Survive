@@ -18,6 +18,8 @@ export const BESTIE_ENDINGS = {
   malik: {
     bg: 'beachSunset',
     cg: 'assets/cgs/endings/cg_ending_malik_beach_filled.webp',   // repaired copy; the original PNG has see-through specks
+    // the card's pictures take turns, newest first (Amber's Dec 13 picture, then the one above)
+    cgs: ['assets/cgs/endings/cg_ending_malik_beach_lantern.webp', 'assets/cgs/endings/cg_ending_malik_beach_filled.webp'],
     title: {en: 'MALIK — RIGHT HERE ALL ALONG', ja: 'マリク —— ずっとここに'},
     epigraph: {en: 'Sometimes love isn’t someone new entering your life. Sometimes it’s seeing someone familiar in an entirely new light.',
                ja: '恋は、新しい誰かがやってくることだけじゃない。見慣れた誰かを、まったく新しい光で見ることでもある。'},
@@ -91,23 +93,31 @@ export const BESTIE_ENDINGS = {
 
 export const hasBestieEnding = id => !!BESTIE_ENDINGS[id];
 
+// a LoveLoop notification still on screen from the map has no business over an ending
+export const clearPushes = () => document.querySelectorAll('.ll-push').forEach(n => n.remove());
+
 // Plays the confession, then the ending card over the CG. onDone() when the player continues.
 export function playBestieEnding(id, onDone){
   const E = BESTIE_ENDINGS[id];
   if(!E){ onDone && onDone(); return; }
+  clearPushes();
   setBackground(E.bg);
   playScene(E.lines, {skippable: true, onComplete: () => showEndingCard(E, onDone)});
 }
 
+// E.cg is one picture; E.cgs is several that take turns (a slow cross-fade, or tap the picture
+// to see the next one sooner). E.achievement is optional.
+const SLIDE_EVERY = 6500, SLIDE_FADE = 1700;
 export function showEndingCard(E, onDone){
+  clearPushes();
   const host = document.getElementById('fxLayer') || document.body;
   const el = document.createElement('div');
   el.className = 'ending-card';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', tx(E.title.en, E.title.ja));
-  el.innerHTML = `
-    <div class="ending-cg-bg" style="background-image:url('${E.cg}')"></div>
-    <div class="ending-cg" style="background-image:url('${E.cg}')"></div>
+  const cgs = E.cgs && E.cgs.length ? E.cgs : [E.cg];
+  const slide = url => `<div class="ending-slide"><div class="ending-cg-bg" style="background-image:url('${url}')"></div><div class="ending-cg" style="background-image:url('${url}')"></div></div>`;
+  el.innerHTML = `${cgs.map(slide).join('')}
     <div class="ending-copy">
       <small>${E.kicker ? tx(E.kicker.en, E.kicker.ja) : tx('BESTIE ENDING UNLOCKED', '親友エンディング解放')}</small>
       <h2>${tx(E.title.en, E.title.ja)}</h2>
@@ -115,11 +125,25 @@ export function showEndingCard(E, onDone){
       <button type="button" class="primary ending-continue">${tx('Continue', '続ける')}</button>
     </div>`;
   host.append(el);
-  requestAnimationFrame(() => el.classList.add('on'));
-  if(markAchievement(E.achievement.id)) setTimeout(() => achievementToast(E.achievement), 1800);
+  const slides = [...el.querySelectorAll('.ending-slide')];
+  let at = 0, timer = null;
+  // the next picture fades in on top of the one showing; the old one only lets go once it is covered
+  const show = n => {
+    const prev = slides[at], next = slides[n];
+    if(next === prev) return;
+    for(const s of slides) s.style.zIndex = s === next ? 2 : s === prev ? 1 : 0;
+    next.classList.add('on');
+    setTimeout(() => { if(slides[at] !== prev) prev.classList.remove('on'); }, SLIDE_FADE);
+    at = n;
+  };
+  const advance = () => show((at + 1) % slides.length);
+  const restart = () => { clearInterval(timer); if(slides.length > 1) timer = setInterval(advance, SLIDE_EVERY); };
+  requestAnimationFrame(() => { el.classList.add('on'); slides[0].classList.add('on'); restart(); });
+  if(slides.length > 1) el.addEventListener('click', e => { if(!e.target.closest('.ending-copy')){ advance(); restart(); } });
+  if(E.achievement && markAchievement(E.achievement.id)) setTimeout(() => achievementToast(E.achievement), 1800);
   const btn = el.querySelector('.ending-continue');
   setTimeout(() => btn.focus({preventScroll: true}), 2600);
-  btn.onclick = () => { el.classList.remove('on'); setTimeout(() => { el.remove(); onDone && onDone(); }, 500); };
+  btn.onclick = () => { clearInterval(timer); el.classList.remove('on'); setTimeout(() => { el.remove(); onDone && onDone(); }, 500); };
 }
 
 export function achievementToast(a){

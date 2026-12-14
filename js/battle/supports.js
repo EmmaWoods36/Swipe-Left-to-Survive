@@ -22,24 +22,25 @@ const friendCutin = id => {
   if(set && set.length) return set[Math.floor(Math.random() * set.length)];
   return renderedArt(id, 'cutin') || `assets/sprites/clean/fullbody/${id}.png`;
 };
-// Summon cut-in -> friend appears with the blue aura -> move cut-in -> the hit.
+// Summon cut-in -> friend appears with the blue aura -> their move -> the hit.
+// One cut-in per call, when the friend is summoned (Amber, Dec 14: a second one for the move
+// felt repetitive). It names the move and carries the friend's line, so nothing is lost.
 // Against The Algorithm the connection glitches: the friend flickers in RGB static, and
 // sometimes the summon fails to send entirely (onFail).
 // Story mode: the friend's cut-in flashes across the screen, they appear with the blue
-// swirlies, their move cut-in flashes, something funny/unhinged/relatable happens (a chaos
-// pop-up) and it hits the red flag. Then they're gone. Every summon, every friend.
+// swirlies, something funny/unhinged/relatable happens (a chaos pop-up) and it hits the red
+// flag. Then they're gone. Every summon, every friend.
 function summonSequence(id, friend, move, line, hit, {glitch=false, onFail=null}={}){
   const name = state.lang==='ja' ? friend.jaName : friend.name;
-  playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id, 'vs'), title: glitch ? tx('Connecting… ⚠','接続中… ⚠') : tx('Support Summon','サポート召喚'), glitch}, ()=>{
+  const title = glitch ? tx('Connecting… ⚠','接続中… ⚠') : `${tx('Support','サポート')} · ${move}`;
+  playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id, 'vs'), title, line: onFail ? '' : line, glitch}, ()=>{
     const poses = supportPoses(id);   // Amber's support-summon poses; else the battle sprite
-    stage3d.summon(poses ? poses[0] : friendArt(id), glitch ? '#b04dff' : '#4aa8ff', onFail ? 2.2 : 6.2, {glitch, id, strikeUrl: poses && poses[1]});
+    stage3d.summon(poses ? poses[0] : friendArt(id), glitch ? '#b04dff' : '#4aa8ff', onFail ? 2.2 : 5.2, {glitch, id, strikeUrl: poses && poses[1]});
     if(onFail) return setTimeout(onFail, 1500);
     setTimeout(()=>{
-      playSupportCutin({name, art: friendCutin(id), strip: eyeStrip(id, 'special'), title: move, line, glitch}, ()=>{
-        stage3d.summonStrike();
-        setTimeout(hit, 260);
-      });
-    }, 700);
+      stage3d.summonStrike();
+      setTimeout(hit, 260);
+    }, 950);
   });
 }
 

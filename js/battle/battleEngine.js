@@ -7,7 +7,7 @@ import {clearStage,setActions,renderHud,showMap,showMessage} from '../screens.js
 import {setBackground,imageWithFallback,Asset} from '../assets.js';
 import {RED_FLAGS,STORY_ORDER,GIRL_RED_FLAGS,GHOST_PRONE} from '../../data/redFlags.js';
 import {GREEN_FLAGS} from '../../data/greenFlags.js';
-import {syncAmyHp,enemyBarCount,hpForBars,renderHealthBar} from './healthBars.js';
+import {syncAmyHp,enemyBarCount,hpForBars,renderHealthBar,isLowHp} from './healthBars.js';
 import {moveCallout,popFx,playVsIntro,playSpecialCutin,screenShake,getCutinPath,showLifeNotification,playMoveFx,enemyVfxPath,moveColor} from './vfx.js';
 import {supportMenu,useSupport} from './supports.js';
 import {playBossCutscene} from '../scenes/bossScenes.js';
@@ -15,12 +15,13 @@ import {playBossTalk, hasBossTalk, nextBossTaunt} from '../scenes/bossTalk.js';
 import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatScene} from '../scenes/redFlagScenes.js';
 import {playGoddessRise} from './goddessRise.js';
 import {AudioManager} from '../audioManager.js';
-import {mountStage3D,stage3d,preloadFighters} from './stage3d.js';
+import {mountStage3D,stage3d,preloadFighters,showDizzy} from './stage3d.js';
 import {playBigMove, resetBigMoveMemory} from './bigMove.js';
 import {renderedArt, renderedPoseFor, hasRenderedPoses} from '../../data/renderedSprites.js';
 import {playToxicGameOver} from '../scenes/toxicGameOver.js';
 import {markFought, markGreenForm, markCleared, markBeaten} from '../profile.js';
 import {BESTIE_ENDINGS, playBestieEnding} from '../scenes/bestieEndings.js';
+import {hasDateEnding, playDateEnding} from '../scenes/dateEndings.js';
 import {playStoryEnding} from '../scenes/storyEnding.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from './ghosting.js';
@@ -249,6 +250,10 @@ function updateBattleUi(){
   const b = state.battle; if(!b) return;
   renderHealthBar(document.getElementById('amyHpCard'), {name:tx('Amy','エイミー'), hp:state.amyHp, maxHp:state.amyMaxHp, bars:state.amyBars});
   renderHealthBar(document.getElementById('enemyHpCard'), {name:state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name, hp:b.enemyHp, maxHp:b.enemyMaxHp, bars:b.enemyBars});
+  // low bar: stars round the head and a sway (Amber, Dec 14). Not on a date: nobody is losing there.
+  const fight = b.type !== 'greenFlag';
+  showDizzy('amy', fight && isLowHp(state.amyHp, state.amyMaxHp));
+  showDizzy('enemy', fight && isLowHp(b.enemyHp, b.enemyMaxHp));
   const card = document.getElementById('amyHpCard');
   if(card){
     const d = Math.round(state.delusion||0);
@@ -743,6 +748,13 @@ function setGreenActions(){
     if(bestie && !accepted && bestie.decline){
       showMessage(tx(bestie.decline.title.en, bestie.decline.title.ja), tx(bestie.decline.body.en, bestie.decline.body.ja),
         [{label:tx('Back to Map','マップへ戻る'),onClick:()=>showMap(onMapHandlers),className:'primary'}]);
+      return;
+    }
+    // a date with pictures ends on the ending card (same words as the box below, over their pictures)
+    if(accepted && hasDateEnding(b.enemy.id)){
+      const who = b.enemy;
+      clearStage(); state.screen = 'ending';
+      playDateEnding(who, () => showMap(onMapHandlers));
       return;
     }
     showMessage(accepted?tx('Date Accepted','デート承諾'):tx('Date Rejected Kindly','やさしく断った'), accepted?tx(`Amy accepts because she wants to, not because she has to. It’s a date, not a contract: no labels, no pressure, no one rushing anything. ${b.enemy.name} texts to make sure she got home okay. That’s it. That’s the whole thing.`,`エイミーは、そうしたいから受ける。義務だからではない。デートは契約じゃない。ラベルもプレッシャーも、急かす人もいない。${b.enemy.jaName||b.enemy.name}は無事に帰れたか確認のメッセージをくれる。それだけ。それで全部。`):tx('Amy says no and nothing explodes. Growth.','エイミーは断る。何も爆発しない。成長。'), [{label:tx('Back to Map','マップへ戻る'),onClick:()=>showMap(onMapHandlers),className:'primary'}]);

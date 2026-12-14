@@ -273,6 +273,13 @@ body.in-battle .scene-bg:after{background:radial-gradient(ellipse at 50% 80%,rgb
 #enemyFighter.villain:before{background:radial-gradient(ellipse,rgba(255,64,96,.6),rgba(255,64,96,0) 70%)}
 #enemyFighter.green:before{background:radial-gradient(ellipse,rgba(78,232,117,.55),rgba(78,232,117,0) 70%)}
 .fighter img{position:relative;z-index:1;transform-origin:bottom center;animation:fighterIdle 3.2s ease-in-out infinite}
+/* low bar on the plain 2D fighters (devices without the 3D stage; the 3D stage draws its own): a sway and stars */
+.fighter.dizzy{animation:dizzySway 1.9s ease-in-out infinite;transform-origin:50% 100%}
+.fighter.dizzy::after{content:'★ ★ ★';position:absolute;z-index:3;left:50%;top:var(--dizzy-top,0px);translate:-50% 0;white-space:nowrap;font-size:clamp(16px,2.6vw,28px);letter-spacing:.1em;color:#ffd93b;
+  text-shadow:0 0 2px #3a1d00,1px 1px 0 #3a1d00,-1px 1px 0 #3a1d00,1px -1px 0 #3a1d00,-1px -1px 0 #3a1d00;animation:dizzyStars 1.1s ease-in-out infinite}
+@keyframes dizzySway{0%,100%{rotate:-2.4deg}50%{rotate:2.4deg}}
+@keyframes dizzyStars{0%,100%{transform:translateX(-9px) rotate(-8deg)}50%{transform:translateX(9px) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.fighter.dizzy,.fighter.dizzy::after{animation:none}}
 #enemyFighter img{animation-delay:-1.6s}
 @keyframes fighterIdle{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-3px) scaleY(1.012)}}
 
@@ -1060,10 +1067,14 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 }
 
 /* ---------- full-screen CGs inside scenes (endings, story beats) ---------- */
-.vn-cg{position:absolute;inset:0;z-index:0;background:#1a0b24 center/cover no-repeat;opacity:0;transition:opacity .6s ease;pointer-events:none}
+/* the picture (::after) over a blurred copy of itself (::before), both from --cg */
+.vn-cg{position:absolute;inset:0;z-index:0;background:#1a0b24;opacity:0;transition:opacity .6s ease;pointer-events:none;overflow:hidden;isolation:isolate}
 .vn-cg.on{opacity:1}
-.vn-cg::before{content:'';position:absolute;inset:-30px;z-index:-1;background:var(--cg) center/cover no-repeat;filter:blur(14px)}
-.vn-cg{isolation:isolate}
+.vn-cg::before{content:'';position:absolute;inset:-30px;background:var(--cg) center/cover no-repeat;filter:blur(14px)}
+.vn-cg::after{content:'';position:absolute;inset:0;background:var(--cg) center/cover no-repeat}
+/* 'whole': the entire picture, in the space above the text box */
+.vn-cg.whole::before{filter:blur(18px) brightness(.55) saturate(1.15)}
+.vn-cg.whole::after{bottom:var(--cg-floor,0px);background-size:contain}
 #dialogueLayer.has-cg .vn-scene-sprite{opacity:0;transition:opacity .4s}
 
 /* ---------- ending card: the CG, then the title over it ---------- */
@@ -1073,16 +1084,20 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 .ending-cg-bg{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(26px) brightness(.55) saturate(1.2)}
 .ending-cg{position:absolute;inset:0;background:center/contain no-repeat;transform:scale(1.06);transition:transform 9s ease-out}
 @media (max-aspect-ratio:1/1){ .ending-cg{background-position:center 22%} }
-.ending-card.on .ending-cg{transform:scale(1)}
-.ending-copy{position:absolute;left:0;right:0;bottom:0;padding:28px 6vw calc(28px + env(safe-area-inset-bottom));text-align:center;color:#fff;
-  background:linear-gradient(to top,rgba(10,4,24,.92) 0%,rgba(10,4,24,.75) 55%,transparent);opacity:0;transform:translateY(16px);transition:opacity 1s ease 1.4s,transform 1s ease 1.4s}
+/* one slide per picture; an ending with several pictures cross-fades between them */
+.ending-slide{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity 1.7s ease}
+.ending-slide.on{opacity:1}
+.ending-slide.on .ending-cg{transform:scale(1)}
+.ending-copy{z-index:5}
+.ending-copy{position:absolute;left:0;right:0;bottom:0;padding:46px 6vw calc(28px + env(safe-area-inset-bottom));text-align:center;color:#fff;
+  background:linear-gradient(to top,rgba(10,4,24,.92) 0%,rgba(10,4,24,.78) 52%,rgba(10,4,24,.5) 82%,transparent);opacity:0;transform:translateY(16px);transition:opacity 1s ease 1.4s,transform 1s ease 1.4s}
 .ending-card.on .ending-copy{opacity:1;transform:none}
-.ending-copy small{display:block;letter-spacing:.22em;font-weight:800;font-size:.78rem;color:#ffd2ec}
+.ending-copy small{display:block;letter-spacing:.22em;font-weight:800;font-size:.78rem;color:#ffd2ec;text-shadow:0 1px 6px rgba(10,4,24,.9)}
 .ending-copy h2{margin:8px 0 10px;font-size:clamp(1.4rem,4.4vw,2.4rem);line-height:1.15;text-shadow:0 2px 18px rgba(255,79,154,.55)}
 .ending-copy p{max-width:620px;margin:0 auto 18px;font-size:clamp(.95rem,2.4vw,1.1rem);line-height:1.5;color:#f4e6f0;font-style:italic}
 .ending-copy .ending-continue{min-width:180px;min-height:44px;padding:10px 26px;border-radius:999px;font-weight:700;font-size:1rem;color:#fff;cursor:pointer;
   background:linear-gradient(135deg,#ff4f9a,#b44bff);border:1px solid #ffd2ec;box-shadow:0 6px 20px rgba(255,79,154,.45)}
-@media (prefers-reduced-motion:reduce){.ending-cg{transition:none;transform:none}.ending-copy{transition:opacity .4s}}
+@media (prefers-reduced-motion:reduce){.ending-cg{transition:none;transform:none}.ending-copy{transition:opacity .4s}.ending-slide{transition:opacity .6s}}
 
 /* ---------- achievement toast ---------- */
 .achievement-toast{position:fixed;z-index:120;top:14px;left:50%;display:flex;gap:12px;align-items:flex-start;width:min(92vw,420px);padding:12px 16px;border-radius:16px;color:#fff;
