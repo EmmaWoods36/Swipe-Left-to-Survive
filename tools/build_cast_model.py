@@ -40,6 +40,19 @@ CAST = {
     'body_bag':      ('Reggie',    'relaxed', None),        # Dec 13: True Crime Date (ChatGPT review roster; face on hold)
     'normal_fake':   ('Evan',      'relaxed', None),        # Dec 13: clean Evan (no mask or lightning: both are game-side)
     'two_am':        ('Jay',       'relaxed', None),        # Dec 13: Amber's Tripo model, rebuilt from Jay_Left_Eye_Approved (both eyes match), The 2 A.M. Summoner
+    # Dec 13: the rest of the red flags from ChatGPT's review roster (SLTS2_Review_Roster_With_Latest_Hair);
+    # Blake's face is still on ChatGPT's hold list (body test), like Reggie's
+    'preference':                ('Connor',   'relaxed', None),
+    'house_date':                ('Terrence', 'relaxed', None),
+    'broke_dreamer':             ('Joey',     'relaxed', None),
+    'millionaire':               ('Marquis',  'relaxed', None),
+    'coworker':                  ('Ethan',    'relaxed', None),
+    'dark_humor':                ('Derrick',  'relaxed', None),
+    'old_young':                 ('Victor',   'relaxed', None),
+    'lucien_reservation_mirage': ('Lucien',   'relaxed', None),
+    'roman_industry_mystery':    ('Roman',    'relaxed', None),
+    'blake_disruptor':           ('Blake',    'relaxed', None),
+    'julian_softboi_savior':     ('Julian',   'relaxed', None),
     'simone_brooks': ('Simone',    'relaxed', 'clipboard'),
     'camila_reyes':  ('Camila',    'hip',     'phone_rose'),
     'ivy_mercer':    ('Ivy',       'relaxed', 'notebook'),
@@ -91,7 +104,11 @@ print('unweighted vertices fixed:', fixed)
 # arm drags a strip of fabric up with it (Ivy's train did that). A vertex more than ~7 cm from the arm loses
 # its arm weights; what's left is renormalized (or goes to the nearest bone that isn't the arm). Characters in
 # LONG_SLEEVES (drapes that hang well off the arm) only lose it where the vertex is nearer the rest of the body.
-LONG_SLEEVES = {'goddess_amy', 'camila_reyes', 'two_am'}   # two_am: Jay's baggy hoodie sleeves sit well off the arm
+LONG_SLEEVES = {'goddess_amy', 'camila_reyes', 'two_am',   # two_am: Jay's baggy hoodie sleeves sit well off the arm
+                # Dec 13 roster: jacket and coat sleeves sit more than 7 cm off the arm bone, so the strict rule
+                # unhooked them and they smeared behind the hand on Cast (filmed in battle before this change)
+                'preference', 'house_date', 'broke_dreamer', 'millionaire', 'coworker', 'dark_humor', 'old_young',
+                'lucien_reservation_mirage', 'roman_industry_mystery', 'blake_disruptor', 'julian_softboi_savior'}
 def _strip_far_arm_weights():
     import mathutils.geometry as G
     bones = arm_obj.data.bones; mw = arm_obj.matrix_world; mi = mesh.matrix_world.inverted()

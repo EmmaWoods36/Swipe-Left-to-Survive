@@ -62,21 +62,21 @@ export const CHARACTER_MODELS = {
   andrew: {name: "Andrew", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/andrew/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   christy: {name: "Christy", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/christy/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   two_am: {name: "Jay / The 2 A.M. Summoner", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/two_am/model.glb', clips: CAST_CLIPS},   // Dec 13: Amber's Tripo model (Jay.zip), tools/build_cast_model.py
-  preference: {name: "Connor / The Preference Paladin", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/preference/model.glb'},
-  house_date: {name: "Terrence / House Date Economist", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/house_date/model.glb'},
+  preference: {name: "Connor / The Preference Paladin", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/preference/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
+  house_date: {name: "Terrence / House Date Economist", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/house_date/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   demon: {name: "Dante / Fighting Demons Guy", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/demon/model.glb'},
-  broke_dreamer: {name: "Joey / The Broke Dreamer", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/broke_dreamer/model.glb'},
-  millionaire: {name: "Marquis / Low-Key Millionaire", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/millionaire/model.glb'},
+  broke_dreamer: {name: "Joey / The Broke Dreamer", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/broke_dreamer/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
+  millionaire: {name: "Marquis / Low-Key Millionaire", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/millionaire/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   // Ethan Parker (Dec 12): the Coworker had no personal name in the game files; his 3D file is named after him.
-  coworker: {name: "Ethan Parker / The Experimental Coworker", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/coworker/Ethan_Parker.glb', source: 'assets/3d/characters/coworker/source/Ethan_Parker.fbx'},
+  coworker: {name: "Ethan Parker / The Experimental Coworker", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/coworker/model.glb', source: 'assets/3d/characters/coworker/source/Ethan_Parker.fbx', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   body_bag: {name: "Reggie / True Crime Date", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/body_bag/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT Reggie V7 (skin and seam pass: right eye uncovered, upper-cheek seam smoothed)
-  dark_humor: {name: "Derrick / Dark Humor Guy", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/dark_humor/model.glb'},
-  old_young: {name: "Victor / Old Young-Girl Guy", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/old_young/model.glb'},
-  lucien_reservation_mirage: {name: "Lucien Moreau", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/lucien_reservation_mirage/model.glb'},
-  roman_industry_mystery: {name: "Roman Vega", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/roman_industry_mystery/model.glb'},
+  dark_humor: {name: "Derrick / Dark Humor Guy", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/dark_humor/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
+  old_young: {name: "Victor / Old Young-Girl Guy", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/old_young/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
+  lucien_reservation_mirage: {name: "Lucien Moreau", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/lucien_reservation_mirage/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
+  roman_industry_mystery: {name: "Roman Vega", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/roman_industry_mystery/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   nico_boundary_pusher: {name: "Nico Hart", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/nico_boundary_pusher/model.glb'},
-  blake_disruptor: {name: "Blake Sterling", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/blake_disruptor/model.glb'},
-  julian_softboi_savior: {name: "Julian Cross", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/julian_softboi_savior/model.glb'},
+  blake_disruptor: {name: "Blake Sterling", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/blake_disruptor/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model; face still on ChatGPT's hold list
+  julian_softboi_savior: {name: "Julian Cross", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/julian_softboi_savior/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/love_bomber/model.glb', clips: CAST_CLIPS, props: true},
   normal_fake: {name: "Evan / Guy Who Seems Normal", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/normal_fake/model.glb', clips: CAST_CLIPS},   // Dec 13: clean Evan; mask + purple lightning come from data/moveVisuals.js
   ivy_mercer: {name: "Ivy Mercer", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/ivy_mercer/model.glb', clips: CAST_CLIPS, props: true},
