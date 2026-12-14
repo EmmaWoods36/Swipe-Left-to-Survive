@@ -193,8 +193,9 @@ window.SLTS_POLISH = {
         const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), new THREE.ShadowMaterial({opacity: 0.34, color: 0x1a0620}));
         ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0.012, 0.4); ground.receiveShadow = true; ground.renderOrder = 1;
         const face = new THREE.DirectionalLight(0xffe9dc, 0.75); face.position.set(0, 1.8, 7);
+        const lift = new THREE.AmbientLight(0xfff2ea, 0.5);            // the 3D cast sat darker than the drawn cast next to them
         const inkGroup = new THREE.Group(); inkGroup.name = 'polishInk';
-        scene.add(sun, sun.target, ground, face, inkGroup);
+        scene.add(sun, sun.target, ground, face, lift, inkGroup);
         scene.userData.polish = {THREE, inkGroup, groups: new Set(), inks: [], cards: []};
         stageNow = scene.userData.polish;
       }
@@ -216,7 +217,7 @@ window.SLTS_POLISH = {
 // Ink outlines: a slightly larger, dark, inside-out copy of each solid mesh, driven by the same skeleton.
 // The copies live in their own group, so the fighter's own code (palettes, closet masks, fades) never meets them.
 let stageNow = null, inkClock = 0;
-const INK_WORLD = 0.011;   // outline width in stage units
+const INK_WORLD = 0.009;   // outline width in stage units
 function inkMaterial(THREE, width){
   const m = new THREE.MeshBasicMaterial({color: INK, side: THREE.BackSide});
   m.userData.inkW = {value: width};
