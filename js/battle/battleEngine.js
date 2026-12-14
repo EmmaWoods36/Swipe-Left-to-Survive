@@ -666,14 +666,15 @@ function showVictoryMessage(name, heal = {hp: 0, max: 0}){
 }
 
 function gameOver(reason='hp'){
-  const enemyName = state.battle ? (state.lang==='ja'?(state.battle.enemy.jaName||state.battle.enemy.name):state.battle.enemy.name) : '';
+  // The game-over lines use the person's own name ("Terrence said he'd change."), not the battle title
+  // ("House Date Economist"): Amber, Dec 14. data/callNames.js is the game's table of what people are called.
+  const enemyName = state.battle ? callName(state.battle.enemy, state.lang) : '';
   const enemyId = state.battle ? state.battle.enemy.id : '';
-  const shortName = enemyName.replace(/^THE\s+/i,'').split(/[,—]/)[0].trim();
   state.battle = null;
   setActions([]);
   AudioManager.playSfx('damage');
   // Amy ends up in a toxic relationship... then LoveLoop's "Undo last swipe?" puts her back at the start of the same day.
-  playToxicGameOver({enemyName: titleCase(shortName), enemyId, reason}, () => {
+  playToxicGameOver({enemyName, enemyId, reason}, () => {
     state.clockMinutes = 8 * 60;              // morning of the same day
     // Fair checkpoint: back to how she woke up this morning (never below 60%), not a free full heal
     state.amyHp = Math.min(state.amyMaxHp, Math.max(state.morningHp ?? state.amyMaxHp, Math.round(state.amyMaxHp * 0.6))); state.delusion = 0;
