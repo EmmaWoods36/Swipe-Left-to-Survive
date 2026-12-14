@@ -11,6 +11,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {GLTFLoader} from '../vendor/addons/GLTFLoader.js';
 import {MeshoptDecoder} from '../vendor/addons/meshopt_decoder.module.js';
 import * as SkeletonUtils from '../vendor/addons/SkeletonUtils.js';
+import {fitObject, bindPose} from './bodyFit.js';
 
 // body masks (tools/body_mask.py), fetched once per piece
 const _masks = new Map();
@@ -113,6 +114,8 @@ export class ModelFighter {
         if(o.morphTargetDictionary && o.morphTargetInfluences) this.morphMeshes.push(o);
       }
     });
+    // entry.fit: this body is narrowed to regular Amy's measurements, and so is each piece put on it (bodyFit.js)
+    if(entry.fit){ this.fitRef = bindPose(this.root); fitObject(this.root, entry.fit, this.fitRef); }
     // canon height, measured soles to skull (handoff): afro, crown, heels and halos don't count.
     // 1) a skull-top marker in the file (HeadTop_End / Skull_Top), 2) entry.skullFrac (fraction
     // of the full height where the skull ends), 3) fallback: full height = the 2D art's drawn height.
@@ -259,7 +262,7 @@ export class ModelFighter {
 
   // Modular closet parts (hair, tops, shoes...). Skinned parts are re-bound to this
   // body's skeleton by bone name; rigid parts (earrings, bags) attach to a named bone.
-  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0} = {}){
+  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0, snug = 1} = {}){
     this.unequip(slot);
     const part = SkeletonUtils.clone(partGltf.scene);
     const bones = {};
@@ -273,6 +276,7 @@ export class ModelFighter {
         o.frustumCulled = false; skinned++;
       }
     });
+    if(this.entry.fit) fitObject(part, this.entry.fit, this.fitRef, snug);   // the same narrowing as the body it goes on, more for a piece marked snug (bodyFit.js)
     // drop the part's own copy of the rig when every bone found a match in ours
     const partBones = []; part.traverse(o => { if(o.isBone) partBones.push(o); });
     if(skinned && partBones.every(b => bones[b.name])) partBones.filter(b => b.parent && !b.parent.isBone).forEach(b => b.parent.remove(b));

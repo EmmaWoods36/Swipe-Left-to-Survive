@@ -109,8 +109,15 @@ export const DEV_MODELS = {
   // assets/3d/characters/amy/source/amy_base_tripo.fbx (originals kept).
   // Dec 12 dress-up base: regular Amy's own face, afro and earrings with pink starter coverage; the closet's
   // 3D pieces are fitted against this one (source/dec12/02_Amy_Dress_Up_Base.glb). Her afro is part of it.
+  // fit (Dec 14): the dress-up body is heavier below the waist than regular Amy (thighs ~22% thicker than her legs in
+  // jeans, hips ~25% deeper), so every skirt and trouser fitted on it came out too big for her. js/battle/bodyFit.js
+  // narrows the body and each piece it wears, in the bind pose, to her measurements. scale: [height, factor] from
+  // ankle (no change) through calf, knee and thigh to the waist (no change); axis: [height, x, z] of the leg's
+  // centre line (ankle, knee, hip joint, then the middle of the body). Heights are in model units (she is 0.978 tall).
   amy_dressup_v2: {
-    glb: 'assets/3d/characters/amy/amy_dressup_v2.glb', clips: AMY_CLIPS, parts: true, hairBaked: true
+    glb: 'assets/3d/characters/amy/amy_dressup_v2.glb', clips: AMY_CLIPS, parts: true, hairBaked: true,
+    fit: {id: 'regular_amy_v3', snugBelow: 0.56, scale: [[0.15, 1], [0.21, 0.83], [0.58, 0.83], [0.69, 1]],
+      axis: [[0.101, 0.124, -0.013], [0.342, 0.082, 0.021], [0.545, 0.055, 0.013], [0.62, 0, 0.013]]}
   },
   // regular Amy for the Studio until she's approved for battle (same file as CHARACTER_MODELS.amy)
   amy_regular_v1: {
