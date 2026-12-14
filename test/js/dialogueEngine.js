@@ -232,7 +232,10 @@ export function stopDialogue(){
   window.removeEventListener('slts:languageChanged', rerenderCurrentLine);
 }
 
-function setSceneCg(url){
+// url: the picture, or false to take it away. fit 'whole' shows the entire picture in the space
+// above the text box (for pictures whose point is at the bottom, where the box would hide it);
+// otherwise it fills the screen behind the box.
+function setSceneCg(url, fit){
   const L = layer(); if(!L) return;
   let el = L.querySelector('.vn-cg');
   if(!url){
@@ -241,11 +244,24 @@ function setSceneCg(url){
     return;
   }
   if(!el){ el = document.createElement('div'); el.className = 'vn-cg'; el.setAttribute('aria-hidden', 'true'); L.prepend(el); }
-  el.style.backgroundImage = `url('${url}')`;
-  el.style.setProperty('--cg', `url('${url}')`);   // blurred copy behind it fills any see-through specks in the art
+  // The picture and a blurred copy behind it (which fills see-through specks, and the sides of
+  // a 'whole' picture) are both drawn by the stylesheet from --cg. A full address, because a
+  // stylesheet reads a relative one from its own folder (css/): the blurred copy never loaded.
+  el.dataset.cg = url;
+  el.style.setProperty('--cg', `url('${new URL(url, document.baseURI).href}')`);
+  el.classList.toggle('whole', fit === 'whole');
+  if(fit === 'whole'){ fitWholeCg(); requestAnimationFrame(fitWholeCg); setTimeout(fitWholeCg, 400); }   // again once the new line has set the box's height
   L.classList.add('has-cg');
   requestAnimationFrame(() => el.classList.add('on'));
 }
+// a 'whole' picture stops where the text box starts
+function fitWholeCg(){
+  const L = layer(), el = L && L.querySelector('.vn-cg.whole'), box = L && L.querySelector('.vn-box');
+  if(!el || !box) return;
+  const floor = L.getBoundingClientRect().bottom - box.getBoundingClientRect().top;
+  el.style.setProperty('--cg-floor', Math.max(0, Math.round(floor)) + 'px');
+}
+window.addEventListener('resize', fitWholeCg);
 
 function lineText(line){
   if(!line) return '';
@@ -305,7 +321,7 @@ function renderLine(){
   }
 
   // Full-screen CG (endings, story beats): a line with cg shows that picture until a line sets cg:false
-  if('cg' in line) setSceneCg(line.cg);
+  if('cg' in line) setSceneCg(line.cg, line.cgFit);
   // a line can also move the scene somewhere else (e.g. a dream, then the next morning)
   if(line.bg) setBackground(line.bg);
 

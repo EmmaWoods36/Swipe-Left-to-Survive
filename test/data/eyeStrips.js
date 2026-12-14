@@ -64,7 +64,7 @@ export function eyeStrip(id, role = null){
 const FACING = {
   amy_vs: 'R', amy_special: 'F', andrew_2: 'R', camila_reyes: 'F', chloe: 'F',
   christy: 'R', christy_2: 'R', james: 'R', james_2: 'R',
-  malik: 'F', malik_gf: 'F', malik_gf_3: 'R', mia: 'F', min: 'R', pattern_vs: 'F',
+  malik: 'F', malik_gf: 'F', malik_gf_3: 'R', min: 'R', pattern_vs: 'F',   // mia looks LEFT (was listed 'F': her cut-in faced the wrong way)
   simone_brooks_vs: 'F', two_am_2: 'R', two_am_3: 'R', xavier_2: 'R', jade: 'R', mia_gf_2: 'F'
 };
 export function stripFacing(url){

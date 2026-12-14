@@ -7,11 +7,11 @@ import {supportPoses} from '../../data/supportPoses.js';
 import {tx} from '../localization.js';
 import {clearStage, setActions, renderHud, button} from '../screens.js';
 import {setBackground, Asset} from '../assets.js';
-import {renderHealthBar, hpForBars} from '../battle/healthBars.js';
+import {renderHealthBar, hpForBars, isLowHp} from '../battle/healthBars.js';
 import {popFx, playVsIntro, screenShake, showLifeNotification, playSupportCutin} from '../battle/vfx.js';
 import {FRIENDS} from '../../data/characters.js';
 import {SUPPORT_MOMENTS, WINGMAN_MOMENTS, pickMoment} from '../../data/supportMoments.js';
-import {mountStage3D, stage3d, disposeStage3D, preloadFighters} from '../battle/stage3d.js';
+import {mountStage3D, stage3d, disposeStage3D, preloadFighters, showDizzy} from '../battle/stage3d.js';
 import {playBigMove, resetBigMoveMemory} from '../battle/bigMove.js';
 import {AudioManager} from '../audioManager.js';
 import {drawnHeightCm} from '../../data/characterHeights.js';
@@ -214,6 +214,7 @@ function updateUi(){
   [0, 1].forEach(i => {
     const p = V.p[i], card = document.getElementById(i === 0 ? 'amyHpCard' : 'enemyHpCard'); if(!card) return;
     renderHealthBar(card, {name: fname(p.f), hp: Math.max(0, p.hp), maxHp: p.max, bars: p.bars});
+    showDizzy(i === 0 ? 'amy' : 'enemy', isLowHp(p.hp, p.max));   // low bar: stars round the head and a sway
     const h = Math.min(100, Math.round(p.hype));
     card.insertAdjacentHTML('beforeend', `<div class="hype-meter${h >= 100 ? ' full' : ''}"><span>${L('Hype', 'ハイプ')}</span><div><i style="width:${h}%"></i></div><b>${h >= 100 ? L('BIG MOVE!', '必殺技！') : h}</b></div>`);
   });

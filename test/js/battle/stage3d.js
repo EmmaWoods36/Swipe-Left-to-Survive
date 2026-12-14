@@ -85,6 +85,22 @@ function heartTexture(){
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// Dizzy star (Amber, Dec 14): a fat cartoon star, yellow with a dark outline so it reads on any room
+let _starTex = null;
+function starTexture(){
+  if(_starTex) return _starTex;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const star = (R, r) => { g.beginPath(); for(let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; g.lineTo(64 + Math.cos(a) * q, 66 + Math.sin(a) * q); } g.closePath(); };
+  g.lineJoin = 'round';
+  star(50, 24); g.lineWidth = 14; g.strokeStyle = '#3a1d00'; g.stroke();
+  const fill = g.createLinearGradient(0, 16, 0, 116); fill.addColorStop(0, '#fff6a8'); fill.addColorStop(0.5, '#ffd93b'); fill.addColorStop(1, '#ff9d2e');
+  g.fillStyle = fill; g.fill();
+  g.lineWidth = 3; g.strokeStyle = '#fffbe0'; star(40, 19); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(50, 50, 7, 4, -0.6, 0, Math.PI * 2); g.fill();
+  _starTex = new THREE.CanvasTexture(c); _starTex.colorSpace = THREE.SRGBColorSpace; return _starTex;
+}
+
 // Versus alternate colors on a 2D card, without touching the art file: clothing hues
 // rotate, while skin tones (browns / tans / peaches, any depth), hair blacks and
 // greys stay exactly as drawn.
@@ -402,6 +418,55 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   resize();
   const ro = new ResizeObserver(resize); ro.observe(stage);
 
+  // Dizzy (Amber, Dec 14): when a fighter's bar is low, stars circle their head and they sway on
+  // their feet. setDizzy(side, on) is called whenever the bars are redrawn; it eases in and out.
+  const DIZZY_STARS = 5, _dz = new THREE.Vector3();
+  function dizzyStars(f){
+    if(f.dz) return f.dz;
+    const g = new THREE.Group(), stars = [];
+    for(let i = 0; i < DIZZY_STARS; i++){
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: starTexture(), transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false}));
+      sp.renderOrder = 6; g.add(sp); stars.push(sp);
+    }
+    scene.add(g);
+    return (f.dz = {g, stars});
+  }
+  // how far the fighter leans this instant (radians): two sways of different speeds, so it never
+  // settles into a tidy rock. Eased by dizzyK; none while they are a ghost or going down.
+  function dizzyStep(f, dt, t){
+    const is3d = f.model && !f.modelOff, K = f.sizeK ?? 1;
+    // how far the top of the hair is above the head point, measured once while they stand at the start
+    if(is3d && f.dzRest === undefined){ f.model.headWorld(_dz); f.dzRest = (_dz.y - f.group.position.y) / K; }
+    const ghost = f.ghosted || /\/ghost\./.test(f.src || '');   // the little ghost that stands in for them
+    const want = f.dizzy && !f.fade && !ghost ? 1 : 0;
+    f.dizzyK = (f.dizzyK || 0) + (want - (f.dizzyK || 0)) * Math.min(1, dt * 3.5);
+    const k = f.dizzyK, ph = f.side === 'amy' ? 0 : 2.1;
+    if(k < 0.01){ if(f.dz) f.dz.g.visible = false; return 0; }
+    const still = motionReduced();
+    const lean = still ? 0 : k * (Math.sin(t * 2.7 + ph) * 0.055 + Math.sin(t * 4.9 + ph * 2) * 0.016);
+    // The two bosses stagger but get no stars: their heads sit up under the life bars, where a
+    // ring would be hidden, and cartoon stars fight the spooky look Amber asked for.
+    if(f.heavy){ if(f.dz) f.dz.g.visible = false; return lean * 0.6; }
+    const dz = dizzyStars(f); dz.g.visible = true;
+    headPos(f, _dz);
+    const u = (f.heightM || 1.7) / 1.7 * UNITS * K;                            // this fighter's own scale
+    // the ring sits just above the hair, however tall the hair is (Amy's afro, a hat)
+    const hair = is3d ? (f.model.heightUnits - f.dzRest) * K : (f.card.userData.h || f.heightM * UNITS) * K * 0.14;
+    const lift = Math.max(0.2 * u, hair + 0.07 * u);
+    const rx = (portrait ? 0.25 : 0.32) * u;   // upright phones: the fighters stand at the screen's edges
+    for(let i = 0; i < dz.stars.length; i++){
+      const a = (still ? 0 : t * 3.3) + i * Math.PI * 2 / dz.stars.length + ph, sp = dz.stars[i];
+      const near = Math.sin(a);                                                // +1 nearest the camera, -1 round the back
+      sp.position.set(_dz.x + Math.cos(a) * rx, _dz.y + lift + near * -0.045 * u, _dz.z + 0.1 + near * 0.16 * u);
+      const size = (0.185 + 0.04 * near + (i % 2 ? 0 : 0.025)) * u * (0.6 + 0.4 * k);
+      sp.scale.set(size, size, 1);
+      sp.material.rotation = still ? 0 : t * (i % 2 ? 2.4 : -1.9);
+      sp.material.opacity = k * (0.78 + 0.22 * near);
+      sp.renderOrder = near > 0 ? 7 : 6;
+    }
+    return lean;
+  }
+
   const clock = new THREE.Clock();
   let raf = 0;
   function frame(){
@@ -438,12 +503,12 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       }
       f.lunge *= Math.pow(f.heavy ? 0.03 : 0.0015, dt); f.knock *= Math.pow(f.heavy ? 0.02 : 0.002, dt); f.flash *= Math.pow(0.001, dt);
       const dir = f.side === 'amy' ? 1 : -1;
-      f.group.position.x = f.baseX + dir * f.lunge * 1.6 - dir * f.knock * 0.5;
+      const wob = dizzyStep(f, dt, t);   // low bar: stars round the head, and this much lean
+      f.group.position.x = f.baseX + dir * f.lunge * 1.6 - dir * f.knock * 0.5 + wob * 0.9;
       if(f.liftT !== undefined){ f.lift = (f.lift || 0) + (f.liftT - (f.lift || 0)) * Math.min(1, dt * 2.2); f.group.position.y = f.lift; }
       // heavy bosses: slow, deep breathing, a creeping sway and a smoke pulse
       const breathe = f.heavy ? 1 + Math.sin(t * 1.1) * 0.022 : 1 + Math.sin(t * 2 + (f.side === 'amy' ? 0 : 1.7)) * 0.008;
       if(f.heavy){
-        f.card.rotation.z = Math.sin(t * 0.45) * 0.025;
         f.group.position.y = Math.sin(t * 0.8) * 0.03;
         if(f.smoke){ const k = 1 + Math.sin(t * 0.9) * 0.06; f.smoke.material.opacity = 0.75 + Math.sin(t * 0.9) * 0.2; f.smoke.scale.x = f.heightM * UNITS * 1.5 * k; }
       }
@@ -453,7 +518,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         f.model.flash = f.flash;
         if(f.fade){ f.fadeT = (f.fadeT || 0) + dt; if(f.fadeT > 1.4) f.model.opacity = Math.max(0, f.model.opacity - dt * 0.6); }
         if(f.model.sizeK !== K) f.model.setSize(K);
-        f.model.group.rotation.z = f.heavy ? Math.sin(t * 0.45) * 0.02 : 0;
+        f.model.group.rotation.z = (f.heavy ? Math.sin(t * 0.45) * 0.02 : 0) - wob;
         f.model.update(dt);
         f.glow.material.opacity = 0.16 + Math.sin(t * 2.4 + (f.side === 'amy' ? 0 : 1)) * 0.05;   // faint: on a real floor a bright disc reads as a stage spotlight
         // the fighter's colored light is for the unlit 2D card's floor glow; at full strength it washes a lit
@@ -466,6 +531,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       const sx = f.flip ? -1 : 1;
       f.card.scale.set(W * sx, H * breathe, 1);
       f.rim.scale.set(W * 1.035 * sx, H * breathe * 1.02, 1);
+      f.card.rotation.z = (f.heavy ? Math.sin(t * 0.45) * 0.025 : 0) - wob;   // heavy bosses creep; a dizzy fighter leans from the feet
       f.rim.rotation.y = f.card.rotation.y; f.rim.rotation.z = f.card.rotation.z;
       f.card.rotation.y = Math.sin(t * (f.heavy ? 0.35 : 0.7) + (f.side === 'amy' ? 0 : 2)) * (f.heavy ? 0.08 : 0.05);
       f.card.material.color.setScalar(1 + f.flash * 2.2);
@@ -737,6 +803,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       return {x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height};
     },
     closeUp, expression(side, name){ const f = fighters[side]; return !!(f.model && f.model.setExpression(name)); },
+    setDizzy(side, on){ const f = fighters[side]; if(f) f.dizzy = !!on; },
     hasModel(side){ const f = fighters[side]; return !!(f.model && !f.modelOff); },
     token: stageToken, fighters,
     summon, summonStrike, transform, tick: tickExtras,
@@ -786,5 +853,20 @@ export const stage3d = {
   closeUp: (side, seconds) => S && S.closeUp(side, seconds),
   expression: (side, name) => !!(S && S.expression(side, name)),
   hasModel: side => !!(S && S.hasModel(side)),
+  setDizzy: (side, on) => S && S.setDizzy(side, on),
   active: () => !!S
 };
+
+// Low bar: dizzy. Tells the 3D stage, and marks the plain 2D fighter for devices without it.
+export function showDizzy(side, on){
+  stage3d.setDizzy(side, on);
+  const el = document.getElementById(side === 'amy' ? 'amyFighter' : 'enemyFighter');
+  if(!el) return;
+  el.classList.toggle('dizzy', !!on);
+  // the 2D stars sit just above the drawing's own top, wherever it stands in its box
+  const img = on && el.querySelector('img');
+  if(!img) return;
+  let top = 0;
+  try{ if(img.complete && img.naturalWidth) top = measureFigure(img).top; }catch(e){}   // where the figure starts inside its picture (0..1)
+  el.style.setProperty('--dizzy-top', Math.max(0, Math.round(img.offsetTop + top * img.clientHeight - 30)) + 'px');
+}
