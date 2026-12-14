@@ -48,3 +48,14 @@ test('every cut-in the game names exists, and only strips checked as right-facin
   const right = [...all].filter(u => stripFacing(u) === 'R').map(u => u.split('/').pop()).sort();
   assert.deepEqual(right, ['amy_vs.webp', 'jade.webp', 'malik.webp', 'min.webp', 'two_am_3_red.webp']);
 });
+
+test('every fighter on the pick screen has a conversation picture for their card', async () => {
+  const {CARD_PORTRAITS} = await import('../data/cardPortraits.js');
+  const {VERSUS_ROSTER} = await import('../data/versusRoster.js');
+  for(const f of VERSUS_ROSTER){
+    const c = CARD_PORTRAITS[f.base || f.id];
+    assert.ok(c, `${f.id}: no card picture`);
+    assert.ok(fs.existsSync(new URL(c.src, root)), `${f.id}: ${c.src} is missing`);
+    assert.ok(c.h > 80 && c.h < 260, `${f.id}: card picture height ${c.h}% looks wrong`);
+  }
+});

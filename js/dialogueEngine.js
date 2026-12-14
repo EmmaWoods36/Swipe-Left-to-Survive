@@ -363,6 +363,8 @@ function renderLine(){
         const img = imageWithFallback(spritePath, speakerName(current.lastSceneCharacter), 'vn-scene-sprite-img');
         spriteEl.append(img);
         if(isPortrait) applyTalkFrame(img, sceneId, spritePath);   // Amy's scale, standing at their real height next to her
+        // the villains' sets are drawn darker and more muted than Amy and her friends: a small lift so they share her light
+        if(isPortrait && RED_FLAGS[sceneId] && !isBoss(sceneId)) img.classList.add('villain-grade');
         if(!isPortrait) frameBust(img, spriteEl);   // expression portraits are already torso-up: same frame and scale as Amy's
       }
     }

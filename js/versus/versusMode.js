@@ -17,6 +17,7 @@ import {playBigMove, resetBigMoveMemory} from '../battle/bigMove.js';
 import {AudioManager} from '../audioManager.js';
 import {drawnHeightCm} from '../../data/characterHeights.js';
 import {VERSUS_ROSTER, ROSTER_BY_ID, VERSUS_HP, fighterArt, CARD_FRAMES} from '../../data/versusRoster.js';
+import {CARD_PORTRAITS} from '../../data/cardPortraits.js';
 import {renderedArt, renderedPoseFor} from '../../data/renderedSprites.js';
 import {hasClearedGame, hasFought, hasGreenForm, hasBeaten} from '../profile.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from '../battle/ghosting.js';
@@ -86,9 +87,16 @@ function card(f){
   const b = document.createElement('button');
   b.type = 'button';
   b.className = `vsel-card g-${f.group}${open ? '' : ' locked'}${sel.p1 === f.id ? ' p1' : ''}${sel.p2 === f.id ? ' p2' : ''}`;
+  // Every card shows the fighter's neutral conversation picture, placed by the face (data/cardPortraits.js), so the
+  // whole line-up is one kind of picture at one head size (Amber, Dec 14: "Why would you do a mix?"). The old pictures
+  // (3D renders, full-body and action drawings) are only the fallback for a fighter with no conversation picture.
+  const cp = CARD_PORTRAITS[f.base || f.id];
   const talk = (f.group === 'red' || f.group === 'boss') ? talkArt(f.id) : fighterArt(f);
-  const fr = CARD_FRAMES[talk];   // a picture cropped differently from the rest gets its own framing, so everyone is the same distance away
-  b.innerHTML = `<span class="vsel-card-art" style="background-image:url('${talk}')${fr ? `;background-size:${fr.size};background-position:${fr.pos}` : ''}"></span>
+  const fr = CARD_FRAMES[talk];
+  const art = cp
+    ? `<img class="vsel-card-img${f.group === 'red' ? ' villain-grade' : ''}" src="${cp.src}" alt="" draggable="false" style="height:${cp.h}%;top:${cp.t}%;left:${cp.l}%">`
+    : `<span class="vsel-card-art" style="background-image:url('${talk}')${fr ? `;background-size:${fr.size};background-position:${fr.pos}` : ''}"></span>`;
+  b.innerHTML = `${art}
     <span class="vsel-card-name">${open ? fname(f) : '???'}</span>
     ${open ? '' : `<span class="vsel-card-lock">🔒 ${lockHint(f)}</span>`}
     ${sel.p1 === f.id ? '<span class="vsel-badge">P1</span>' : ''}${sel.p2 === f.id ? '<span class="vsel-badge cpu">CPU</span>' : ''}`;
