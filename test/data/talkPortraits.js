@@ -9,8 +9,9 @@
 //     (data/talkPortraitManifest.js, built by tools/build_talk_portraits.py).
 //   - Andrew, Xavier, James, Christy: their Dec 13 conversation sets from Amber, ten poses each, sorted
 //     by mood (assets/sprites/scenes/green_flags/<id>/v2/, cut out by tools/cut_scene_art.py).
-//   - The villains: their one approved conversation image (assets/sprites/clean/talk/), cropped
-//     torso-up. That's their neutral; other moods are pending art.
+//   - The villains: their Dec 14 conversation sets from Amber (ChatGPT's art), six pictures each: neutral, smug,
+//     menacing, upset, defeated, triumphant (data/villainTalkSets.js, assets/portraits/talk_additions/<id>/).
+//     Before that each had one picture, cropped from assets/sprites/clean/talk/.
 //
 // Live in the normal game. ?portraits=off shows the old dialogue layout (for comparison).
 // The Pattern and The Algorithm stay hidden behind "?" in ordinary dialogue (boss rule in dialogueEngine); their own
@@ -23,6 +24,7 @@ import {state} from '../js/state.js';
 import {LINE_MOODS} from './lineMoods.js';
 import {TALK_PORTRAIT_MANIFEST} from './talkPortraitManifest.js';
 import {NO_FACE} from './talkFaces.js';
+import {VILLAIN_TALK_SETS, VILLAIN_MOOD_ALIAS, VILLAIN_LINE_MOODS} from './villainTalkSets.js';
 
 // scene images with no face in them (back of the hair, an arm, a torso close-up) can't stand next to
 // Amy at her scale, so they're left out of conversations (tools/measure_talk_faces.py lists them)
@@ -62,7 +64,15 @@ export const TALK_PORTRAITS = {
   pattern: {moods: bossMoods(m => `test/assets/portraits/talk/bosses/pattern/${m}.webp`), boss: true, source: 'boss conversation set (Dec 13)'},
   ...Object.fromEntries(Object.entries(TALK_PORTRAIT_MANIFEST).map(([id, e]) => [id, {
     moods: Object.fromEntries(Object.entries(e.moods).map(([m, fs]) => [m, fs.filter(f => hasFace(id, f))]).filter(([, fs]) => fs.length)),
-    pending: e.pending || [], source: e.source}]))
+    pending: e.pending || [], source: e.source}])),
+  // The villains: their own six, plus the game's usual moods pointed at the nearest of them (amused and skeptical ->
+  // smug, uncomfortable -> upset, angry -> menacing). No "determined": that shows neutral. These replace the single
+  // neutral picture each had in the manifest above.
+  ...Object.fromEntries(Object.entries(VILLAIN_TALK_SETS).map(([id, set]) => {
+    const moods = Object.fromEntries(Object.entries(set).map(([m, f]) => [m, [f]]));
+    for(const [m, as] of Object.entries(VILLAIN_MOOD_ALIAS)) if(moods[as]) moods[m] = moods[as];
+    return [id, {moods, pending: [], source: 'villain conversation set (Dec 14)', villain: true}];
+  }))
 };
 
 function flag(){
@@ -87,7 +97,7 @@ const textOf = line => line && line.text ? (typeof line.text === 'string' ? line
 export function moodFor(line){
   if(line && line.mood) return line.mood;
   const t = textOf(line);
-  const tagged = line && LINE_MOODS[line.character] && LINE_MOODS[line.character][t];
+  const tagged = line && ((LINE_MOODS[line.character] && LINE_MOODS[line.character][t]) || (VILLAIN_LINE_MOODS[line.character] && VILLAIN_LINE_MOODS[line.character][t]));
   if(tagged) return tagged;
   for(const [mood, re] of CUES) if(re.test(t)) return mood;
   return 'neutral';

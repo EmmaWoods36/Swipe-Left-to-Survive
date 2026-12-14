@@ -20,7 +20,7 @@ export const EYE_STRIPS = {
   mia_gf: ["assets/cutins/eyes/mia_gf.webp", "assets/cutins/eyes/mia_gf_2.webp"],
   algorithm: ["assets/cutins/eyes/algorithm.webp", "assets/cutins/eyes/algorithm_2.webp", "assets/cutins/eyes/algorithm_3.webp"],
   blake_disruptor: ["assets/cutins/eyes/blake_disruptor.webp", "assets/cutins/eyes/blake_disruptor_2.webp"],
-  body_bag: ["assets/cutins/eyes/body_bag.webp", "assets/cutins/eyes/body_bag_2.webp"],
+  body_bag: ["assets/cutins/eyes/body_bag.webp", "test/assets/cutins/eyes_dec14/body_bag_2_fixed.webp"],   // _2 had the same holes as Jay's
   broke_dreamer: ["assets/cutins/eyes/broke_dreamer.webp"],
   camila_reyes: ["assets/cutins/eyes/camila_reyes.webp", "assets/cutins/eyes/camila_reyes_2.webp"],
   coworker: ["assets/cutins/eyes/coworker.webp"],
@@ -37,7 +37,9 @@ export const EYE_STRIPS = {
   old_young: ["assets/cutins/eyes/old_young.webp", "assets/cutins/eyes/old_young_2.webp"],
   preference: ["assets/cutins/eyes/preference.webp"],
   roman_industry_mystery: ["assets/cutins/eyes/roman_industry_mystery.webp"],
-  two_am: ["assets/cutins/eyes/two_am.webp", "assets/cutins/eyes/two_am_2.webp", "assets/cutins/eyes/two_am_3.webp"]
+  // Jay (Dec 14): red versions of his two purple/blue strips and a repaired copy of the red one whose
+  // background had holes in it. Purple is Amy, blue is her friends, red flags are red.
+  two_am: ["test/assets/cutins/eyes_dec14/two_am_fixed.webp", "test/assets/cutins/eyes_dec14/two_am_2_red.webp", "test/assets/cutins/eyes_dec14/two_am_3_red.webp"]
 };
 export const EYE_STRIP_ROLES = {
   amy: {"special": ["assets/cutins/eyes/amy_special.webp"], "vs": ["assets/cutins/eyes/amy_vs.webp"]},
@@ -45,7 +47,9 @@ export const EYE_STRIP_ROLES = {
   // Amber's proper sets (Dec 2026): Ivy's special is Breadcrumb Moon (the dotted heart trail);
   // Simone's special is the Queer Enough Trial (scales + courthouse). Old guesses are in eyes/previous/.
   ivy_mercer: {"special": ["assets/cutins/eyes/ivy_mercer_special.webp"], "vs": ["assets/cutins/eyes/ivy_mercer_vs.webp"]},
-  simone_brooks: {"special": ["assets/cutins/eyes/simone_brooks_special.webp"], "vs": ["assets/cutins/eyes/simone_brooks_vs.webp"]}
+  simone_brooks: {"special": ["assets/cutins/eyes/simone_brooks_special.webp"], "vs": ["assets/cutins/eyes/simone_brooks_vs.webp"]},
+  // Jay: the phone picture is his VS picture (Amber: "that's a good image for him"); the close-ups are for Come Thru
+  two_am: {"special": ["test/assets/cutins/eyes_dec14/two_am_fixed.webp", "test/assets/cutins/eyes_dec14/two_am_2_red.webp"], "vs": ["test/assets/cutins/eyes_dec14/two_am_3_red.webp"]}
 };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 // role: 'vs' (VS screen, summon flash) or 'special' (big move, signature move flash)
@@ -58,14 +62,17 @@ export function eyeStrip(id, role = null){
   return null;
 }
 
-// Which way the face in each strip looks (from the viewer): 'R' right, 'F' straight ahead,
-// anything not listed looks LEFT. The VS screen uses this so the two fighters always face
-// each other: player 1 (top) is mirrored if they look left, player 2 (bottom) if they look right.
+// Which way each strip FACES, from the viewer: the way the head is turned (where the nose points),
+// not where the eyes glance. 'R' right, 'F' square to the camera, anything not listed faces LEFT.
+// Amber, Dec 14: "they should never be facing the same direction" - a head turned left with the
+// eyes cut back to the right still reads as facing left, so the old table (which went by the
+// eyes) flipped those the wrong way. Checked strip by strip against the drawings on Dec 14.
+// The VS screen, the support cut-in and the big-move cut-in all use this: whoever is on the
+// left / top is mirrored if they face left, whoever is on the right / bottom if they face right.
 const FACING = {
-  amy_vs: 'R', amy_special: 'F', andrew_2: 'R', camila_reyes: 'F', chloe: 'F',
-  christy: 'R', christy_2: 'R', james: 'R', james_2: 'R',
-  malik: 'F', malik_gf: 'F', malik_gf_3: 'R', min: 'R', pattern_vs: 'F',   // mia looks LEFT (was listed 'F': her cut-in faced the wrong way)
-  simone_brooks_vs: 'F', two_am_2: 'R', two_am_3: 'R', xavier_2: 'R', jade: 'R', mia_gf_2: 'F'
+  amy_vs: 'R', jade: 'R', malik: 'R', min: 'R',
+  two_am_3: 'R', two_am_3_red: 'R',          // Jay, turned to the phone on his right
+  amy_special: 'F', pattern_vs: 'F', simone_brooks_vs: 'F'
 };
 export function stripFacing(url){
   const m = /([a-z0-9_]+)\.webp$/.exec(url || '');
@@ -75,5 +82,5 @@ export function stripFacing(url){
 // How steeply each strip's ribbon rises to the right, in degrees (measured from its outline).
 // Mirroring a strip flips that slant the other way, so a mirrored strip is turned back by
 // twice this much to run the same way as everyone else's.
-const SLANT = {"algorithm": 4.5, "algorithm_2": 5.8, "algorithm_3": 5.0, "amy_special": 1.4, "amy_vs": -0.1, "andrew": 6.8, "andrew_2": 3.7, "blake_disruptor": 2.3, "blake_disruptor_2": 4.3, "body_bag": 1.9, "body_bag_2": 4.3, "broke_dreamer": 5.1, "camila_reyes": 1.4, "camila_reyes_2": 7.0, "chloe": 6.9, "christy": 6.1, "christy_2": 5.7, "coworker": 3.8, "dark_humor": 4.1, "demon": 4.9, "demon_2": 2.6, "house_date": 2.1, "house_date_2": 4.4, "ivy_mercer": 4.9, "ivy_mercer_special": 5.6, "ivy_mercer_vs": 5.5, "jade": 2.6, "james": 5.5, "james_2": 2.8, "julian_softboi_savior": 2.9, "julian_softboi_savior_2": 4.6, "love_bomber": 2.8, "love_bomber_2": 2.4, "love_bomber_3": 2.9, "lucien_reservation_mirage": 4.3, "lucien_reservation_mirage_2": 4.3, "malik": 5.6, "malik_gf": 5.8, "malik_gf_2": 1.4, "malik_gf_3": 4.8, "mia": 5.1, "mia_gf": 8.3, "mia_gf_2": 6.4, "millionaire": 4.0, "millionaire_2": 3.0, "min": 6.3, "min_gf": 6.9, "min_gf_2": 5.3, "nico_boundary_pusher": 2.6, "nico_boundary_pusher_2": 4.9, "normal_fake": 4.7, "old_young": 4.2, "old_young_2": 5.5, "pattern_special": 6.8, "pattern_vs": 4.9, "preference": 4.3, "roman_industry_mystery": 5.1, "simone_brooks_special": 6.6, "simone_brooks_vs": 6.4, "two_am": 4.6, "two_am_2": 2.5, "two_am_3": 6.0, "xavier": 6.8, "xavier_2": 4.4};
+const SLANT = {"algorithm": 4.5, "algorithm_2": 5.8, "algorithm_3": 5.0, "amy_special": 1.4, "amy_vs": -0.1, "andrew": 6.8, "andrew_2": 3.7, "blake_disruptor": 2.3, "blake_disruptor_2": 4.3, "body_bag": 1.9, "body_bag_2": 4.3, "broke_dreamer": 5.1, "camila_reyes": 1.4, "camila_reyes_2": 7.0, "chloe": 6.9, "christy": 6.1, "christy_2": 5.7, "coworker": 3.8, "dark_humor": 4.1, "demon": 4.9, "demon_2": 2.6, "house_date": 2.1, "house_date_2": 4.4, "ivy_mercer": 4.9, "ivy_mercer_special": 5.6, "ivy_mercer_vs": 5.5, "jade": 2.6, "james": 5.5, "james_2": 2.8, "julian_softboi_savior": 2.9, "julian_softboi_savior_2": 4.6, "love_bomber": 2.8, "love_bomber_2": 2.4, "love_bomber_3": 2.9, "lucien_reservation_mirage": 4.3, "lucien_reservation_mirage_2": 4.3, "malik": 5.6, "malik_gf": 5.8, "malik_gf_2": 1.4, "malik_gf_3": 4.8, "mia": 5.1, "mia_gf": 8.3, "mia_gf_2": 6.4, "millionaire": 4.0, "millionaire_2": 3.0, "min": 6.3, "min_gf": 6.9, "min_gf_2": 5.3, "nico_boundary_pusher": 2.6, "nico_boundary_pusher_2": 4.9, "normal_fake": 4.7, "old_young": 4.2, "old_young_2": 5.5, "pattern_special": 6.8, "pattern_vs": 4.9, "preference": 4.3, "roman_industry_mystery": 5.1, "simone_brooks_special": 6.6, "simone_brooks_vs": 6.4, "two_am": 4.6, "two_am_2": 2.5, "two_am_3": 6.0, "xavier": 6.8, "xavier_2": 4.4, "two_am_fixed": 4.6, "two_am_2_red": 2.5, "two_am_3_red": 6.0, "body_bag_2_fixed": 4.3};
 export function stripSlant(url){ const m=/([a-z0-9_]+)\.webp$/.exec(url||''); return (m&&SLANT[m[1]])||0; }

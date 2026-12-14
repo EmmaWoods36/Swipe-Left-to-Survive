@@ -101,6 +101,18 @@ const RED = Object.values(RED_FLAGS)
 export const VERSUS_ROSTER = [...FIXED, ...RED.filter(f => f.group === 'red'), ...RED.filter(f => f.group === 'boss')];
 export const ROSTER_BY_ID = Object.fromEntries(VERSUS_ROSTER.map(f => [f.id, f]));
 
+// How a picture is framed on a pick-screen card when the usual framing does not suit it. The usual framing (css: 230%
+// of the card's width, top of the picture near the top of the card) assumes a 1024x1536 picture with the figure standing
+// in the middle third. Andrew's is cut tight round him (467x1426), so the same rule zoomed in more than twice as far:
+// Amber, Dec 14: "he's too damn close to the camera... way too close to the screen compared to everybody else."
+// size 106% makes his figure exactly as tall on the card as Xavier's, James's and Christy's; -4% puts the top of his
+// hair where theirs is.
+export const CARD_FRAMES = {
+  'assets/sprites/clean/fullbody/andrew.png': {size: '106% auto', pos: '50% -4%'},
+  // Jay's Dec 14 picture is a tall three-quarter figure (1044x1507); the other red flags' are wide full-body poses
+  // (1024x749), and their rule (150% of the card's width) turned him into a close-up. 68% gives him a head the size of theirs.
+  'test/assets/sprites/clean/talk_dec14/two_am.png': {size: '68% auto', pos: '50% 16%'}
+};
 export function fighterArt(f){
   const id = f.base || f.id;
   if(!f.base && renderedArt(id)) return renderedArt(id);   // previewed/approved 3D-rendered set

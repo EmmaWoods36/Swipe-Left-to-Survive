@@ -343,7 +343,11 @@ body.stage3d .fighter-row{visibility:hidden}
 .story-cine .sc-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
 .story-cine .sc-world{position:absolute;inset:0;pointer-events:none;perspective:900px}
 .story-cine .sc-overlay{position:absolute;inset:0;pointer-events:none;z-index:9}
-.sc-amy{position:absolute;left:4%;bottom:-58%;height:140%;z-index:4;pointer-events:none;filter:drop-shadow(0 0 30px rgba(255,130,200,.35));animation:scBreath 4s ease-in-out infinite}
+/* Amy in the opening. Her glow used to be one pale pink halo (0 0 30px rgba(255,130,200,.35)); on the light wall of her
+   room that read as a white edge round her hair, "like she's just thrown on there" (Amber, Dec 14), while on the dark
+   arena scene the same glow looked right. Now: a thin plum edge, a plum haze that is DARKER than the wall (so the room
+   dims a little behind her and she sits in it), and the pink glow further out, where it reads as mist. */
+.sc-amy{position:absolute;left:4%;bottom:-58%;height:140%;z-index:4;pointer-events:none;filter:drop-shadow(0 0 2px rgba(58,14,62,.6)) drop-shadow(0 0 22px rgba(96,24,104,.6)) drop-shadow(0 0 54px rgba(255,84,186,.3));animation:scBreath 4s ease-in-out infinite}
 .sc-amy.fight{bottom:-52%;height:132%;left:2%;animation:none}   /* Dec 13: the stand-off shows her as the rest of the scene does (was a small 2D fighter in a low stance) */
 @keyframes scBreath{0%,100%{translate:0 0}50%{translate:0 -0.6%}}
 .sc-phone{position:absolute;right:11%;top:9%;width:clamp(150px,21vw,250px);aspect-ratio:9/18.5;z-index:6;border-radius:30px;padding:9px;

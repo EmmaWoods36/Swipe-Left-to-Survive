@@ -23,6 +23,7 @@ import {LOCATION_BACKGROUNDS} from '../../data/locations.js';
 import {garmentPlacement, trimmedBase} from '../closet/paperDoll.js';
 import {outfitItems, initializeWardrobe} from '../closet/outfit.js';
 import {RED_FLAGS} from '../../data/redFlags.js';
+import {CALL_NAMES} from '../../data/callNames.js';
 import {hasFought} from '../profile.js';
 
 // Anyone can be in the photo, anywhere (Amber, Dec 11 2026): friends, green flags, the people who
@@ -39,6 +40,7 @@ const titleCase = n => String(n).toLowerCase().split(' ').map(w => w.includes('.
 // Andrew's name follows the one reveal state (??? on park visits 1 and 2 -> Andrew at his intro line)
 const companionName = c => c === 'andrew' ? andrewName()
   : COMPANION_NAMES[c] ? tx(COMPANION_NAMES[c][0], COMPANION_NAMES[c][1])
+  : CALL_NAMES[c] ? tx(CALL_NAMES[c][0], CALL_NAMES[c][1])          // human names here; fight titles are for fights (Amber, Dec 14)
   : RED_FLAGS[c] ? tx(titleCase(RED_FLAGS[c].name), RED_FLAGS[c].jaName || RED_FLAGS[c].name) : c;
 const GROUPS = [
   ['friends', 'Friends', '友達', ['malik', 'min', 'jade', 'chloe', 'mia']],
