@@ -13,12 +13,11 @@ const N = (en, ja, extra = {}) => ({speaker: {en: 'Narrator', ja: 'ナレータ�
 
 // repaired copies (the original PNGs have see-through specks); originals kept
 const SLEEP = 'assets/cgs/story/cg_story_sleep_next_day_filled.webp';
-// Amber's Dec 13 pictures: the mirrors, then the same couch and phone one last time
+// Amber's Dec 13 pictures: the mirrors, then the same couch and phone one last time.
+// (She cut the scrolling-profiles and Delete LoveLoop pictures on Dec 14, with their lines.)
 const MIRRORS = 'assets/cgs/story/cg_story_pattern_mirrors.webp';
 const TAKEOUT = 'assets/cgs/story/cg_story_ending_takeout.webp';
-const SCROLLING = 'assets/cgs/story/cg_story_ending_scrolling.webp';
 const LOUNGING = 'assets/cgs/story/cg_story_ending_lounging.webp';
-const DELETE_APP = 'assets/cgs/story/cg_story_ending_delete_loveloop.webp';
 
 export const STORY_ENDING = {
   cg: 'assets/cgs/endings/cg_ending_choose_yourself_beach_filled.webp',
@@ -34,12 +33,9 @@ export const STORY_ENDING = {
     A('I know you. I used to think you were love.', 'あなたを知ってる。ずっと、あなたが愛だと思ってた。', {cg: MIRRORS}),
     A('You were just familiar.', 'ただ、見慣れていただけ。'),
     N('The chains went quiet.', '鎖は静かになった。', {cg: false}),
-    // five new lines for the four couch pictures (draft by Claude, Dec 14, for Amber to revise)
+    // two new lines for the two couch pictures (draft by Claude, Dec 14, for Amber to revise)
     N('Home. Same couch, same takeout, same phone waiting in her hand.', '家。いつものソファ、いつものテイクアウト、手の中で待っているいつものスマホ。', {cg: TAKEOUT, cgFit: 'whole'}),
-    N('LoveLoop had new profiles ready for her. It always did.', 'LoveLoopは新しいプロフィールを用意していた。いつだってそうだった。', {cg: SCROLLING, cgFit: 'whole'}),
     A('Huh. I’m not even curious.', 'あれ。もう、気にもならない。', {cg: LOUNGING, cgFit: 'whole'}),
-    N('Delete “LoveLoop”?', '「LoveLoop」を削除しますか？', {cg: DELETE_APP, cgFit: 'whole'}),
-    A('Delete.', '削除。'),
     N('That night, Amy went to sleep with her phone face down. Again.', 'その夜、エイミーはスマホを伏せて眠った。また。', {cg: SLEEP}),
     N('This time, nothing came for her in the dark.', '今度は、暗闇の中から何も来なかった。'),
     N('She woke up to sunlight and zero notifications.', '目が覚めると、日差しと、通知ゼロの朝。', {cg: false, bg: 'bedroomDay'}),

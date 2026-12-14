@@ -45,9 +45,10 @@ export function enemyBarCount(enemy){
 
 export function hpForBars(bars){ return Math.round(bars * HP_PER_BAR); }
 
-// "Low": the last 30% of everything a fighter has. They go dizzy (stars round the head, a sway).
-export const LOW_HP = 0.3;
-export const isLowHp = (hp, maxHp) => hp > 0 && maxHp > 0 && hp / maxHp <= LOW_HP;
+// Nearly out: 6 HP or less (Amber, Dec 14). They go dizzy: stars swirl round the head, and a sway.
+// A plain number of HP, not a share of the bar, so it means the same for every fighter.
+export const DIZZY_HP = 6;
+export const isLowHp = hp => hp > 0 && Math.round(hp) <= DIZZY_HP;   // rounded, as the bar shows it
 
 // Layered life bars, fighting-game style (Amber, Dec 12: "4 bars on top of each other", not 4 next to
 // each other). One full-width bar shows the layer being worn down; the next layer's colour waits

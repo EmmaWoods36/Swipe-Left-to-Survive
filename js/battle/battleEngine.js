@@ -250,10 +250,10 @@ function updateBattleUi(){
   const b = state.battle; if(!b) return;
   renderHealthBar(document.getElementById('amyHpCard'), {name:tx('Amy','エイミー'), hp:state.amyHp, maxHp:state.amyMaxHp, bars:state.amyBars});
   renderHealthBar(document.getElementById('enemyHpCard'), {name:state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name, hp:b.enemyHp, maxHp:b.enemyMaxHp, bars:b.enemyBars});
-  // low bar: stars round the head and a sway (Amber, Dec 14). Not on a date: nobody is losing there.
+  // nearly out (6 HP or less): stars swirl round the head and a sway (Amber, Dec 14). Not on a date: nobody is losing there.
   const fight = b.type !== 'greenFlag';
-  showDizzy('amy', fight && isLowHp(state.amyHp, state.amyMaxHp));
-  showDizzy('enemy', fight && isLowHp(b.enemyHp, b.enemyMaxHp));
+  showDizzy('amy', fight && isLowHp(state.amyHp));
+  showDizzy('enemy', fight && isLowHp(b.enemyHp));
   const card = document.getElementById('amyHpCard');
   if(card){
     const d = Math.round(state.delusion||0);

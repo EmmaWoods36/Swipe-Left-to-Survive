@@ -100,6 +100,42 @@ function starTexture(){
   g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(50, 50, 7, 4, -0.6, 0, Math.PI * 2); g.fill();
   _starTex = new THREE.CanvasTexture(c); _starTex.colorSpace = THREE.SRGBColorSpace; return _starTex;
 }
+// The swirl the stars ride on (Amber, Dec 14: "the stars need swirly effects"): one comet tail
+// behind each star, drawn round a circle. Laid flat over the head and spun with the stars.
+// SWIRL_R: where the circle sits on the square, as a share of half its width.
+const SWIRL_R = 0.86;
+let _swirlTex = null;
+function swirlTexture(n){
+  if(_swirlTex) return _swirlTex;
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), R = S / 2 * SWIRL_R, TAIL = Math.PI * 2 / n * 0.86, STEPS = 40;
+  g.lineCap = 'round';
+  for(let i = 0; i < n; i++){
+    const head = i * Math.PI * 2 / n;
+    for(const [col, wide] of [['58,29,0', 2.6], ['255,246,170', 1]]){            // dark edge, then the light streak
+      for(let j = STEPS; j >= 1; j--){
+        const q = j / STEPS, a0 = head - TAIL * q, a1 = head - TAIL * (q - 1 / STEPS);   // q 1 = tail's end, 0 = at the star
+        const r0 = R * (1 - 0.1 * q), r1 = R * (1 - 0.1 * (q - 1 / STEPS));       // the tail curls inward: a swirl, not a ring
+        g.strokeStyle = `rgba(${col},${(1 - q) * (wide > 1 ? 0.5 : 0.95)})`;
+        g.lineWidth = (3 + 17 * (1 - q)) * (wide > 1 ? 1.45 : 1);
+        g.beginPath(); g.moveTo(S / 2 + Math.cos(a0) * r0, S / 2 - Math.sin(a0) * r0); g.lineTo(S / 2 + Math.cos(a1) * r1, S / 2 - Math.sin(a1) * r1); g.stroke();
+      }
+    }
+  }
+  _swirlTex = new THREE.CanvasTexture(c); _swirlTex.colorSpace = THREE.SRGBColorSpace; return _swirlTex;
+}
+// ...and the little cartoon spiral that spins in the middle of the ring
+let _spiralTex = null;
+function spiralTexture(){
+  if(_spiralTex) return _spiralTex;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const path = () => { g.beginPath(); for(let i = 0; i <= 140; i++){ const a = i / 140 * Math.PI * 5, r = 4 + 46 * i / 140; const x = 64 + Math.cos(a) * r, y = 64 + Math.sin(a) * r; i ? g.lineTo(x, y) : g.moveTo(x, y); } };
+  g.lineCap = g.lineJoin = 'round';
+  path(); g.lineWidth = 15; g.strokeStyle = '#3a1d00'; g.stroke();
+  path(); g.lineWidth = 7.5; g.strokeStyle = '#fff6c8'; g.stroke();
+  _spiralTex = new THREE.CanvasTexture(c); _spiralTex.colorSpace = THREE.SRGBColorSpace; return _spiralTex;
+}
 
 // Versus alternate colors on a 2D card, without touching the art file: clothing hues
 // rotate, while skin tones (browns / tans / peaches, any depth), hair blacks and
@@ -419,18 +455,27 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   resize();
   const ro = new ResizeObserver(resize); ro.observe(stage);
 
-  // Dizzy (Amber, Dec 14): when a fighter's bar is low, stars circle their head and they sway on
-  // their feet. setDizzy(side, on) is called whenever the bars are redrawn; it eases in and out.
-  const DIZZY_STARS = 5, _dz = new THREE.Vector3();
+  // Dizzy (Amber, Dec 14): when a fighter is nearly out (6 HP or less), stars swirl round their
+  // head and they sway on their feet. setDizzy(side, on) is called whenever the bars are redrawn;
+  // it eases in and out. The ring: five stars, a comet-tail swirl they ride on, and two little
+  // spirals going the other way inside it.
+  const DIZZY_STARS = 5, RING_DEPTH = 0.16, RING_DROP = 0.085, RING_TILT = Math.asin(RING_DROP / RING_DEPTH), _dz = new THREE.Vector3();
   function dizzyStars(f){
     if(f.dz) return f.dz;
-    const g = new THREE.Group(), stars = [];
+    const g = new THREE.Group(), stars = [], spirals = [];
+    const flat = o => ({transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, ...o});
+    const swirl = new THREE.Mesh(new THREE.PlaneGeometry(2 / SWIRL_R, 2 / SWIRL_R), new THREE.MeshBasicMaterial(flat({map: swirlTexture(DIZZY_STARS), side: THREE.DoubleSide})));
+    swirl.renderOrder = 5; g.add(swirl);
+    for(let i = 0; i < 2; i++){
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial(flat({map: spiralTexture()})));
+      sp.renderOrder = 6; g.add(sp); spirals.push(sp);
+    }
     for(let i = 0; i < DIZZY_STARS; i++){
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: starTexture(), transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false}));
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial(flat({map: starTexture()})));
       sp.renderOrder = 6; g.add(sp); stars.push(sp);
     }
     scene.add(g);
-    return (f.dz = {g, stars});
+    return (f.dz = {g, stars, swirl, spirals});
   }
   // how far the fighter leans this instant (radians): two sways of different speeds, so it never
   // settles into a tidy rock. Eased by dizzyK; none while they are a ghost or going down.
@@ -458,15 +503,30 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     else if(f.topY !== undefined){ _dz.y = f.group.position.y + f.topY * K; lift = 0.1 * u; }
     else lift = Math.max(0.2 * u, (f.card.userData.h || f.heightM * UNITS) * K * 0.14 + 0.07 * u);
     const rx = (portrait ? 0.25 : 0.32) * u;   // upright phones: the fighters stand at the screen's edges
+    const cx = _dz.x, cy = _dz.y + lift + 0.04 * u, cz = _dz.z + 0.1, spin = (still ? 0 : t * 3.3) + ph;   // the ring tips toward the camera, so its near edge needs a little more room above the hair
     for(let i = 0; i < dz.stars.length; i++){
-      const a = (still ? 0 : t * 3.3) + i * Math.PI * 2 / dz.stars.length + ph, sp = dz.stars[i];
+      const a = spin + i * Math.PI * 2 / dz.stars.length, sp = dz.stars[i];
       const near = Math.sin(a);                                                // +1 nearest the camera, -1 round the back
-      sp.position.set(_dz.x + Math.cos(a) * rx, _dz.y + lift + near * -0.045 * u, _dz.z + 0.1 + near * 0.16 * u);
+      sp.position.set(cx + Math.cos(a) * rx, cy - near * RING_DROP * u, cz + near * RING_DEPTH * u);
       const size = (0.185 + 0.04 * near + (i % 2 ? 0 : 0.025)) * u * (0.6 + 0.4 * k);
       sp.scale.set(size, size, 1);
       sp.material.rotation = still ? 0 : t * (i % 2 ? 2.4 : -1.9);
       sp.material.opacity = k * (0.78 + 0.22 * near);
       sp.renderOrder = near > 0 ? 7 : 6;
+    }
+    // the swirl lies in the stars' own tilted circle and turns with them, a tail behind each star
+    dz.swirl.position.set(cx, cy, cz);
+    dz.swirl.rotation.set(Math.PI / 2 + RING_TILT, 0, spin);
+    dz.swirl.scale.set(rx, RING_DEPTH * u / Math.cos(RING_TILT), 1);
+    dz.swirl.material.opacity = k * 0.9;
+    // two spirals circle the other way, inside the ring and a little above it
+    for(let i = 0; i < dz.spirals.length; i++){
+      const a = -spin * 0.7 + i * Math.PI, sp = dz.spirals[i], near = Math.sin(a);
+      sp.position.set(cx + Math.cos(a) * rx * 0.42, cy + 0.07 * u - near * RING_DROP * u * 0.42, cz + near * RING_DEPTH * u * 0.42);
+      const size = (0.15 + 0.025 * near) * u * (0.6 + 0.4 * k);
+      sp.scale.set(size, size, 1);
+      sp.material.rotation = still ? i * 1.3 : -t * 5 + i * 1.3;
+      sp.material.opacity = k * (0.8 + 0.2 * near);
     }
     return lean;
   }

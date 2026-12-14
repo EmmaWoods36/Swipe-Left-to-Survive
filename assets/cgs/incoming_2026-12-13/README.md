@@ -6,14 +6,19 @@ of them are now used by the test copy; the files here are still her originals, u
 
 | Original here | Web-sized copy | Used in |
 |---|---|---|
-| 01, 02 | endings/cg_ending_min_aquarium_ray.webp, _jellyfish.webp | Min's date ending card (js/scenes/dateEndings.js) |
+| 02 | endings/cg_ending_min_aquarium_jellyfish.webp | Min's date ending card (js/scenes/dateEndings.js) |
 | 03a | endings/cg_ending_andrew_dinner_black_blazer.webp | Andrew's date ending card |
 | 04 | endings/cg_ending_james_movie_casual.webp | James's date ending card |
 | 05 | endings/cg_ending_mia_beach_cafe_sunset.webp | Mia's date ending card |
-| 06 | endings/cg_ending_malik_beach_lantern.webp | Malik's ending card (js/scenes/bestieEndings.js) |
-| 08 | endings/cg_ending_christy_spa_robes.webp | Christy's date ending card |
-| 09, 10, 11, 12 | story/cg_story_ending_takeout / _scrolling / _lounging / _delete_loveloop.webp | the story's ending (js/scenes/storyEnding.js) |
+| 09, 11 | story/cg_story_ending_takeout.webp, story/cg_story_ending_lounging.webp | the story's ending (js/scenes/storyEnding.js) |
 | 13 | story/cg_story_pattern_mirrors.webp | the story's ending, "I know you." |
+
+**Amber's picks, Dec 14 (one picture per ending):** she crossed out 01 (Min with the ray), 06 (Malik,
+beach night with the lantern) and 08 (the spa in white robes), and kept the earlier picture for Christy
+and for Malik. She also crossed out the earlier pictures of Min, Mia, Andrew and James, so those four
+use the Dec 13 picture alone. Xavier keeps his planetarium picture. In the story's ending she crossed
+out 10 (scrolling profiles) and 12 (deleting LoveLoop), with their lines. The web-sized copies of 01,
+06, 08, 10 and 12 were removed again; the originals are still here.
 
 Still waiting for a home: 03b (second render of the dinner; 03a is the one used), 07 (the couple
 from behind under the moon: he wears glasses, so Xavier or Malik?), 14 and 15 (eye cut-ins), and
