@@ -692,6 +692,8 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   }
   S = {
     renderer, ro, raf: ()=>raf, canvas, scene, models: () => [amy.model, enemy.model].filter(Boolean),
+    // QA only (model checks): play one named clip on a fighter, no effects or damage
+    qaPlay(side, clip){ const f = fighters[side]; if(f.model && !f.modelOff){ f.model.play(clip, {force: true}); return true; } return false; },
     attack(side, moveName){
       const atk = fighters[side], def = fighters[side === 'amy' ? 'enemy' : 'amy'];
       const spec = runMoveVisual(side, moveName, 'attack');
@@ -767,6 +769,7 @@ export const stage3d = {
   transform: (url, done) => S ? S.transform(url, done) : (done && done()),
   defeat: side => S && S.defeat(side),
   attack: (side, moveName) => S && S.attack(side, moveName),
+  qaPlay: (side, clip) => !!(S && S.qaPlay(side, clip)),
   special: (side, moveName) => S && S.special(side, moveName),
   guard: (side, moveName) => S && S.guard(side, moveName),
   hit: side => S && S.hit(side),
