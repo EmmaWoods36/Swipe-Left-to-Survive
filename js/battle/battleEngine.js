@@ -22,6 +22,7 @@ import {playToxicGameOver} from '../scenes/toxicGameOver.js';
 import {markFought, markGreenForm, markCleared, markBeaten} from '../profile.js';
 import {BESTIE_ENDINGS, playBestieEnding} from '../scenes/bestieEndings.js';
 import {hasDateEnding, playDateEnding} from '../scenes/dateEndings.js';
+import {artId, talkArt} from '../../data/artAlias.js';
 import {playStoryEnding} from '../scenes/storyEnding.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from './ghosting.js';
@@ -50,7 +51,7 @@ const VERIFIED_BATTLE_SPRITES = Object.freeze({
   love_bomber: ['assets/sprites/clean/battle/love_bomber.png'],
   lucien_reservation_mirage: ['assets/sprites/clean/battle/lucien_reservation_mirage.png'],
   millionaire: ['assets/sprites/clean/battle/millionaire.png'],
-  nico_boundary_pusher: ['assets/sprites/clean/battle/nico_boundary_pusher.png'],
+  nico_boundary_pusher: ['assets/sprites/clean/battle/roman_industry_mystery.png'],   // Nico's drawings are filed under Roman's name (data/artAlias.js)
   normal_fake: ['assets/sprites/clean/battle/normal_fake.png'],
   old_young: ['assets/sprites/clean/battle/old_young.png'],
   pattern: ['assets/sprites/clean/battle/pattern.png'],
@@ -73,7 +74,7 @@ function enemyBattleSprite(enemy){
     : enemy?.battleSprite || VERIFIED_BATTLE_SPRITES[id] || enemy?.sprite;
   const rendered = renderedArt(id, 'stance');   // a rendered set only when approved or previewed (?sprites=)
   const list = [rendered, ...(Array.isArray(main) ? main : [main])].filter(Boolean);
-  return [...new Set([...list, `assets/sprites/clean/battle/previous/${id}.png`, `assets/sprites/clean/fullbody/${id}.png`, SILHOUETTE])];
+  return [...new Set([...list, `assets/sprites/clean/battle/previous/${artId(id, 'battle')}.png`, `assets/sprites/clean/fullbody/${id}.png`, SILHOUETTE])];
 }
 
 // Attack pose sprites — shown briefly when enemy attacks
@@ -174,7 +175,7 @@ export function startBattleRaw(id, {bgKey=null}={}){
     enemySub:state.lang==='ja'?enemy.jaClassName:enemy.className,
     playerImg:Asset.portraits.amy, playerArt: renderedArt('amy', 'cutin') || undefined,
     enemyImg:enemyPortrait(enemy),
-    enemyArt:`assets/sprites/clean/talk/${enemy.id}.png`,
+    enemyArt:talkArt(enemy.id),
     enemyFlip: false,  // VS is top/bottom now: talk art already faces left, toward Amy's side
     playerStrip: eyeStrip('amy', 'vs'), enemyStrip: eyeStrip(enemy.id, 'vs'),
     enemyColor: (enemy.id==='algorithm'||enemy.id==='pattern') ? '#a14dff' : '#ff3f6c'

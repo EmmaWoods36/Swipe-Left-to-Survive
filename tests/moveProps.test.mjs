@@ -1,9 +1,10 @@
 // The prop rule (Amber, Dec 14): "each playable character should probably have 5 props. 4 for regular moves and the
 // 5th one is their big move." Run: node --test tests/
 import test from 'node:test';
+import {isRetired, RETIRED} from '../data/artAlias.js';
 import assert from 'node:assert/strict';
 import {ROSTER_BY_ID} from '../data/versusRoster.js';
-import {RED_FLAGS} from '../data/redFlags.js';
+import {RED_FLAGS, STORY_ORDER} from '../data/redFlags.js';
 import {GREEN_FLAGS} from '../data/greenFlags.js';
 import {MOVE_VISUALS, moveVisualFor} from '../data/moveVisuals.js';
 import {EXTRA_MOVE_VISUALS, SUPPORT_PROPS} from '../data/moveVisualsExtra.js';
@@ -57,6 +58,7 @@ test('every prop a move names is drawn, and every motion exists', () => {
 test('every move in the extra table is a real move of that character', () => {
   const wrong = [];
   for(const [id, moves] of Object.entries(EXTRA_MOVE_VISUALS)){
+    if(isRetired(id)) continue;   // a retired character's entries stay on file, unused (data/artAlias.js)
     const real = new Set([...(RED_FLAGS[id] ? RED_FLAGS[id].moves.map(m => m.name) : []), ...(GREEN_FLAGS[id] ? [GREEN_FLAGS[id].attack] : []),
       ...Object.values(ROSTER_BY_ID).filter(f => (f.base || f.id) === id).flatMap(f => [...f.moves, f.big].filter(Boolean).map(m => m.name))]);
     for(const name of Object.keys(moves)) if(!real.has(name)) wrong.push(`${id}: ${name}`);
@@ -66,4 +68,12 @@ test('every move in the extra table is a real move of that character', () => {
 
 test('each of Amy\'s five friends has two support props', () => {
   for(const id of ['malik', 'min', 'jade', 'chloe', 'mia']) assert.equal((SUPPORT_PROPS[id] || []).length, 2, id);
+});
+
+test('a retired character is in no list the player can reach', () => {
+  for(const id of RETIRED){
+    assert.ok(!STORY_ORDER.includes(id), id + ' is still in the story order');
+    assert.ok(!ROSTER_BY_ID[id], id + ' is still in the Versus roster');
+    assert.ok(RED_FLAGS[id], id + ': the record itself stays on file');
+  }
 });

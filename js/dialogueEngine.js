@@ -1,4 +1,5 @@
 import {state, andrewName} from './state.js';
+import {talkArt} from '../data/artAlias.js';
 import {t} from './localization.js';
 import {imageWithFallback,Asset, setBackground} from './assets.js';
 import {RED_FLAGS} from '../data/redFlags.js';
@@ -61,7 +62,7 @@ function speakerName(characterId){
 const CLEAN_TALK_SPRITES = new Set(["algorithm", "andrew", "blake_disruptor", "body_bag", "broke_dreamer", "camila_reyes", "christy", "coworker", "dark_humor", "demon", "house_date", "ivy_mercer", "james", "julian_softboi_savior", "love_bomber", "lucien_reservation_mirage", "millionaire", "nico_boundary_pusher", "normal_fake", "old_young", "pattern", "preference", "roman_industry_mystery", "simone_brooks", "two_am", "xavier"]);
 function resolveSceneSprite(characterId, lineIndex){
   if(!characterId) return null;
-  if(CLEAN_TALK_SPRITES.has(characterId)) return `assets/sprites/clean/talk/${characterId}.png`;
+  if(CLEAN_TALK_SPRITES.has(characterId)) return talkArt(characterId);
   const expressions = SCENE_SPRITES[characterId];
   if(expressions?.length) return expressions[(lineIndex || 0) % expressions.length];
   // Use battle sprites for villains

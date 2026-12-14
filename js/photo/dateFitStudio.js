@@ -6,6 +6,7 @@
 //   canon height. Photos save to a gallery and can be downloaded.
 // If WebGL isn't available, the original polaroid studio is used.
 import * as THREE from '../vendor/three.module.min.js';
+import {artId, isRetired} from '../../data/artAlias.js';
 import {state, autosave, andrewName, andrewRevealed} from '../state.js';
 import {tx} from '../localization.js';
 import {clearStage, button, renderHud} from '../screens.js';
@@ -32,7 +33,7 @@ import {hasFought} from '../profile.js';
 const COMPANION_NAMES = {malik:['Malik','マリク'],min:['Min','ミン'],jade:['Jade','ジェイド'],chloe:['Chloe','クロエ'],mia:['Mia','ミア'],xavier:['Xavier','ザビエル'],james:['James','ジェームズ'],andrew:['Andrew','アンドリュー'],christy:['Christy','クリスティ'],
   val:['Val','ヴァル'],sabrina:['Sabrina','サブリナ'],eli:['Eli','エリ']};
 const BOSSES = ['algorithm', 'pattern'];
-const RED_IDS = Object.keys(RED_FLAGS).filter(id => !BOSSES.includes(id));
+const RED_IDS = Object.keys(RED_FLAGS).filter(id => !BOSSES.includes(id) && !isRetired(id));
 // "THE 2 A.M. SUMMONER" -> "The 2 A.M. Summoner"
 const titleCase = n => String(n).toLowerCase().split(' ').map(w => w.includes('.') ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 // Andrew's name follows the one reveal state (??? on park visits 1 and 2 -> Andrew at his intro line)
@@ -57,7 +58,7 @@ const PARTIAL = {
 };
 // the 2D art a companion stands in when there's no 3D model
 const companionArt = c => PARTIAL[c] ? PARTIAL[c].art
-  : renderedArt(c, 'idle_front') || (RED_FLAGS[c] ? `assets/sprites/clean/battle/${c}.png` : `assets/sprites/clean/fullbody/${c}.png`);
+  : renderedArt(c, 'idle_front') || (RED_FLAGS[c] ? `assets/sprites/clean/battle/${artId(c, 'battle')}.png` : `assets/sprites/clean/fullbody/${c}.png`);
 const frameFor = () => opts.frame === 'full' && PARTIAL[opts.companion] ? 'waist' : opts.frame;
 const captionFor = (companion, placeKey) => { const pl = PLACES.find(p => p[0] === placeKey); return `${companion === 'solo' || !companion ? 'Amy' : 'Amy + ' + companionName(companion)}${pl ? ' · ' + L(pl[1], pl[2]) : ''}`; };
 const PLACES = [

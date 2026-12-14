@@ -8,12 +8,13 @@ import {motionReduced} from '../settings.js';
 import {AudioManager} from '../audioManager.js';
 import {eyeStrip} from '../../data/eyeStrips.js';
 import {fitStrip} from './vfx.js';
+import {artId, talkArt} from '../../data/artAlias.js';
 
 const T = (en, ja) => state.lang === 'ja' ? (ja || en) : en;
-const TALK = id => `assets/sprites/clean/talk/${id}.png`;
+const TALK = id => talkArt(id);
 
 // Where each character's eyes are in their art (fraction of the image height), measured by hand.
-const EYES = {two_am: .165, preference: .17, coworker: .135, house_date: .15, demon: .19, broke_dreamer: .195,
+const EYES = {two_am: .165, two_am_dec14: .166, preference: .17, coworker: .135, house_date: .15, demon: .19, broke_dreamer: .195,
   millionaire: .18, body_bag: .2, dark_humor: .175, old_young: .19, lucien_reservation_mirage: .165,
   roman_industry_mystery: .18, nico_boundary_pusher: .15, blake_disruptor: .15, julian_softboi_savior: .16,
   love_bomber: .205, ivy_mercer: .16, simone_brooks: .185, camila_reyes: .15, normal_fake: .175};
@@ -177,7 +178,7 @@ export function playBigMove({who, side = 'enemy', moveName, characterName, subti
       }
     }catch(e){}
     if(theme.faceX !== undefined) cx = theme.faceX;
-    const eyeFrac = theme.face ?? EYES[who] ?? top + .1;
+    const eyeFrac = theme.face ?? EYES[artId(who, 'talk')] ?? EYES[who] ?? top + .1;   // by whose drawing is shown (data/artAlias.js)
     const bgW = strip.clientWidth * (theme.eyeZoom || 2.0), bgH = bgW * probe.height / probe.width;
     eyes.style.backgroundSize = `${bgW}px ${bgH}px`;
     eyes.style.backgroundPosition = `${strip.clientWidth * .6 - cx * bgW}px ${strip.clientHeight / 2 - eyeFrac * bgH}px`;

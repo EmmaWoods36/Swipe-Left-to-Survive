@@ -1,4 +1,5 @@
 import {renderedArt} from './renderedSprites.js';
+import {artId, isRetired} from './artAlias.js';
 // Versus mode roster: everyone you can play as, their moves and how they unlock.
 // Moves: kind 'attack' (damage), 'guard' (halves the next hit, builds hype),
 // 'heal' (restores HP, twice per fight). Every fighter has one BIG MOVE that
@@ -82,6 +83,7 @@ const FIXED = [
 // red flags: built from their story data (bosses excluded)
 const BOSS_IDS = ['algorithm', 'pattern'];
 const RED = Object.values(RED_FLAGS)
+  .filter(e => !isRetired(e.id))   // Roman Vega is out of play (data/artAlias.js)
   .map(e => {
     const boss = BOSS_IDS.includes(e.id);
     const normals = (e.moves || []).filter(a => a.type !== 'special' && !a.ghost);
@@ -103,6 +105,6 @@ export function fighterArt(f){
   const id = f.base || f.id;
   if(!f.base && renderedArt(id)) return renderedArt(id);   // previewed/approved 3D-rendered set
   if(f.art) return f.art;
-  if(f.group === 'red' || f.group === 'boss') return `assets/sprites/clean/battle/${id}.png`;
+  if(f.group === 'red' || f.group === 'boss') return `assets/sprites/clean/battle/${artId(id, 'battle')}.png`;
   return `assets/sprites/clean/fullbody/${id}.png`;
 }

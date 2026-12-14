@@ -107,6 +107,10 @@ HANDED = {'amy': {"neutral_long": [0.1725, 0.2344], "amused_long": [0.1569, 0.21
 # table has every portrait the game shows.
 HANDED['algorithm'] = {"neutral": [0.375, 0.455], "smug": [0.315, 0.4], "menacing": [0.44, 0.53], "upset": [0.385, 0.49], "defeated": [0.47, 0.52], "triumphant": [0.305, 0.41]}
 HANDED['pattern'] = {"neutral": [0.335, 0.405], "smug": [0.29, 0.36], "menacing": [0.395, 0.465], "upset": [0.295, 0.37], "defeated": [0.375, 0.44], "triumphant": [0.285, 0.35]}
+# Jay's Dec 14 conversation picture (assets/portraits/talk/two_am_dec14/neutral.webp, 532x900): eye line y=129 (his head
+# tilts: eyes at 116 and 142), chin y=207. He is drawn to mid-thigh, not torso-up like the other villains, so without a
+# measured face he came out small next to Amy. With one he is drawn at her scale, like the friends and green flags.
+HANDED['two_am'] = {"neutral": [0.1433, 0.23]}
 for cid, rows in HANDED.items(): out.setdefault(cid, {}).update(rows)
 
 body = ',\n'.join(' %s: {%s}' % (json.dumps(cid), ', '.join('%s: %s' % (json.dumps(n), json.dumps(v)) for n, v in files.items()))
