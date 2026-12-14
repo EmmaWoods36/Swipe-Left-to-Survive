@@ -23,7 +23,7 @@ const FACE = {
 // assets/sprites/clean/fullbody/amy.png is untouched), Jay's dating profile photo, and (below, in FEED) four
 // illustrated thumbnails for the posts she scrolls past.
 const AMY_ART = 'test/assets/intro/sprites/amy_prologue_clean.png';
-const TWO_AM_PROFILE = 'test/assets/portraits/loveloop/two_am.webp';
+const TWO_AM_PROFILE = 'test/assets/portraits/loveloop/two_am_dec14.webp';   // Amber's Dec 14 photo ("Updated Jay for prologue and dating profile")
 // Jay's camera roll: five photos, the first is the one above (ChatGPT's gallery set, Dec 13). His card is about 110 px
 // wide and the whole scene moves on with a tap, so there are no buttons to flip them: the card turns to the next
 // photo by itself as the story reads his profile, with the same thin bars a LoveLoop card has.
@@ -38,7 +38,7 @@ function jayPhoto(s, i){
 // Amber (Dec 12-13): no 2D fighters before the 3D ones, and nobody kicks. The stand-off before the fight used Amy's old
 // 2D low-stance sprite and Jay's old 2D battle sprite; it now uses the same conversation art as the rest of the scene.
 const AMY_FIGHT = AMY_ART;
-const TWO_AM_TALK = 'assets/sprites/clean/talk/two_am.png';
+const TWO_AM_TALK = 'test/assets/sprites/clean/talk_dec14/two_am.png';   // Amber's Dec 14 conversation picture of Jay
 const TWO_AM_BATTLE = TWO_AM_TALK;
 const ease = 'cubic-bezier(.2,.7,.2,1)';
 const anim = (el, frames, ms, extra = {}) => el && el.animate(frames, {duration: ms, easing: ease, fill: 'forwards', ...extra});

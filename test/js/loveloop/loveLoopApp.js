@@ -23,6 +23,7 @@ import {AudioManager} from '../audioManager.js';
 import {RED_FLAGS, STORY_ORDER, GIRL_RED_FLAGS} from '../../data/redFlags.js';
 import {LOVELOOP_PROFILES, LL_NAGS, LL_DATE_NAGS, LL_OPTIONAL_DATE_NAGS} from '../../data/loveLoopProfiles.js';
 import {LOVELOOP_GALLERY} from '../../data/loveLoopGallery.js';
+import {artId, talkArt, isRetired} from '../../data/artAlias.js';
 import {HEIGHTS_CM} from '../../data/characterHeights.js';
 import {getLocationBg} from '../../data/locations.js';
 
@@ -45,7 +46,7 @@ export function ll(){
   if(s.day !== state.day){ s.day = state.day; s.likes = 0; s.passed = []; }
   if(!s.evan) s.evan = {met: false, dates: [], lastDay: -1};
   if(!s.evanAt) s.evanAt = 7 + Math.floor(Math.random() * 3);   // Amy hits her limit after 7–9 dates
-  s.matches = (s.matches || []).filter(id => !state.defeated.has(id));
+  s.matches = (s.matches || []).filter(id => !state.defeated.has(id) && !isRetired(id));   // a save that had matched Roman lets him go (data/artAlias.js)
   return s;
 }
 function storyIds(){
@@ -79,9 +80,9 @@ const nameOf = id => L(LOVELOOP_PROFILES[id]?.name) || RED_FLAGS[id]?.name || id
 // no photo, or whose photo fails to load, shows the old cut-out over a location backdrop.
 const PROFILE_PHOTOS = new Set(['preference', 'house_date', 'demon', 'broke_dreamer', 'millionaire', 'body_bag', 'dark_humor', 'old_young', 'lucien_reservation_mirage',
   'roman_industry_mystery', 'nico_boundary_pusher', 'blake_disruptor', 'julian_softboi_savior', 'love_bomber', 'normal_fake', 'ivy_mercer', 'simone_brooks', 'camila_reyes']);
-const cutoutOf = id => `assets/sprites/clean/talk/${id}.png`;
+const cutoutOf = id => talkArt(id);
 const hasPhoto = id => PROFILE_PHOTOS.has(id);
-const photoOf = id => hasPhoto(id) ? `test/assets/portraits/loveloop/${id}.webp` : cutoutOf(id);
+const photoOf = id => hasPhoto(id) ? `test/assets/portraits/loveloop/${artId(id, 'photo')}.webp` : cutoutOf(id);
 // ---- five photos per profile (Dec 13) ----
 // The cover stays the picture everywhere else (match circles, chat rows, the recap). On a profile card the player can
 // flip through all five with the round buttons at the sides; thin bars along the top show which one is up. Flipping

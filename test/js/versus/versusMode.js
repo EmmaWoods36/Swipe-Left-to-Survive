@@ -8,6 +8,7 @@ import {tx} from '../localization.js';
 import {clearStage, setActions, renderHud, button} from '../screens.js';
 import {setBackground, Asset} from '../assets.js';
 import {renderHealthBar, hpForBars, isLowHp} from '../battle/healthBars.js';
+import {talkArt} from '../../data/artAlias.js';
 import {popFx, playVsIntro, screenShake, showLifeNotification, playSupportCutin} from '../battle/vfx.js';
 import {FRIENDS} from '../../data/characters.js';
 import {SUPPORT_MOMENTS, WINGMAN_MOMENTS, pickMoment} from '../../data/supportMoments.js';
@@ -85,7 +86,7 @@ function card(f){
   const b = document.createElement('button');
   b.type = 'button';
   b.className = `vsel-card g-${f.group}${open ? '' : ' locked'}${sel.p1 === f.id ? ' p1' : ''}${sel.p2 === f.id ? ' p2' : ''}`;
-  const talk = (f.group === 'red' || f.group === 'boss') ? `assets/sprites/clean/talk/${f.id}.png` : fighterArt(f);
+  const talk = (f.group === 'red' || f.group === 'boss') ? talkArt(f.id) : fighterArt(f);
   b.innerHTML = `<span class="vsel-card-art" style="background-image:url('${talk}')"></span>
     <span class="vsel-card-name">${open ? fname(f) : '???'}</span>
     ${open ? '' : `<span class="vsel-card-lock">🔒 ${lockHint(f)}</span>`}
@@ -200,8 +201,8 @@ export function startVersus(id1, id2, events = true, cpu = 1, online = null){
   log(`${fname(f1)} ${L('vs', '対')} ${fname(f2)} · ${online ? `${L('Online', 'オンライン')} · ${online.theirTag}` : `CPU ${L(lv.en, lv.ja)}`}`);
   setActions([]);
   playVsIntro({hold: preloadFighters([f1.base || f1.id, f2.base || f2.id], state.outfit), playerName: fname(f1), enemyName: fname(f2), enemySub: online ? online.theirTag : f2.className ? L(f2.className, f2.jaClassName) : f2.id === 'amy' ? L('Main Character', '主人公') : (f2.group === 'red' ? 'Red Flag' : f2.group === 'friend' ? L('Bestie', '親友') : L('Green Flag', 'グリーンフラッグ')),
-    playerImg: fighterArt(f1), playerArt: f1.group === 'red' ? `assets/sprites/clean/talk/${f1.id}.png` : (!f1.base && renderedArt(f1.id, 'cutin')) || fighterArt(f1),
-    enemyImg: fighterArt(f2), enemyArt: f2.group === 'red' ? `assets/sprites/clean/talk/${f2.id}.png` : (!f2.base && renderedArt(f2.id, 'cutin')) || fighterArt(f2),
+    playerImg: fighterArt(f1), playerArt: f1.group === 'red' ? talkArt(f1.id) : (!f1.base && renderedArt(f1.id, 'cutin')) || fighterArt(f1),
+    enemyImg: fighterArt(f2), enemyArt: f2.group === 'red' ? talkArt(f2.id) : (!f2.base && renderedArt(f2.id, 'cutin')) || fighterArt(f2),
     // same facing rule as the fight itself, so the two always face each other
     playerFlip: (f1.group === 'red' || f1.group === 'boss') && !renderedArt(f1.id), enemyFlip: f2.group !== 'red' && f2.group !== 'boss',   // player 2 faces left: red-flag talk art already does, everyone else's art faces right
     playerStrip: eyeStrip(f1.id, 'vs'), enemyStrip: eyeStrip(f2.id, 'vs'), playerSub: online ? L('You', 'あなた') : L('Player 1', 'プレイヤー1'),

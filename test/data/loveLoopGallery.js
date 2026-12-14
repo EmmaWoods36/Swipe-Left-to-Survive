@@ -2,6 +2,8 @@
 // cover, the same file used for match circles and chat rows; photos 2-5 are four moments from that person's life.
 // Keyed by the exact profile id. `prologue` is separate: Jay has no LoveLoop profile, his roll is for the opening card.
 // Written out in full (not built from a pattern) so tools/make_test_area.py can carry each file into the test copy.
+// Dec 14 2026 (see data/artAlias.js): Nico's five are the photos filed under Roman's name (they are Nico), and Jay's
+// cover is Amber's new diner photo.
 export const LOVELOOP_GALLERY = {
  "profiles": {
   "preference": [
@@ -75,11 +77,11 @@ export const LOVELOOP_GALLERY = {
    "test/assets/portraits/loveloop/galleries/roman_industry_mystery/05.webp"
   ],
   "nico_boundary_pusher": [
-   "test/assets/portraits/loveloop/nico_boundary_pusher.webp",
-   "test/assets/portraits/loveloop/galleries/nico_boundary_pusher/02.webp",
-   "test/assets/portraits/loveloop/galleries/nico_boundary_pusher/03.webp",
-   "test/assets/portraits/loveloop/galleries/nico_boundary_pusher/04.webp",
-   "test/assets/portraits/loveloop/galleries/nico_boundary_pusher/05.webp"
+   "test/assets/portraits/loveloop/roman_industry_mystery.webp",
+   "test/assets/portraits/loveloop/galleries/roman_industry_mystery/02.webp",
+   "test/assets/portraits/loveloop/galleries/roman_industry_mystery/03.webp",
+   "test/assets/portraits/loveloop/galleries/roman_industry_mystery/04.webp",
+   "test/assets/portraits/loveloop/galleries/roman_industry_mystery/05.webp"
   ],
   "blake_disruptor": [
    "test/assets/portraits/loveloop/blake_disruptor.webp",
@@ -133,7 +135,7 @@ export const LOVELOOP_GALLERY = {
  },
  "prologue": {
   "two_am": [
-   "test/assets/portraits/loveloop/two_am.webp",
+   "test/assets/portraits/loveloop/two_am_dec14.webp",
    "test/assets/portraits/loveloop/galleries/two_am/02.webp",
    "test/assets/portraits/loveloop/galleries/two_am/03.webp",
    "test/assets/portraits/loveloop/galleries/two_am/04.webp",
