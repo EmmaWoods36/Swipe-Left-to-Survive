@@ -39,7 +39,7 @@ CAST = {
     'malik':         ('Malik',     'relaxed', None),        # Dec 13: Amber's Tripo model (Malik.zip)
     'body_bag':      ('Reggie',    'relaxed', None),        # Dec 13: True Crime Date (ChatGPT review roster; face on hold)
     'normal_fake':   ('Evan',      'relaxed', None),        # Dec 13: clean Evan (no mask or lightning: both are game-side)
-    'two_am':        ('Jay',       'relaxed', None),        # Dec 13: Amber's Tripo model (Jay.zip), The 2 A.M. Summoner
+    'two_am':        ('Jay',       'relaxed', None),        # Dec 13: Amber's Tripo model, rebuilt from Jay_Left_Eye_Approved (both eyes match), The 2 A.M. Summoner
     'simone_brooks': ('Simone',    'relaxed', 'clipboard'),
     'camila_reyes':  ('Camila',    'hip',     'phone_rose'),
     'ivy_mercer':    ('Ivy',       'relaxed', 'notebook'),
