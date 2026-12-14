@@ -21,7 +21,7 @@ export const TALK_FACES = {
  "coworker": {"neutral": [0.2361, 0.3444], "smug": [0.2361, 0.3444], "menacing": [0.2361, 0.3444], "upset": [0.2361, 0.3444], "defeated": [0.2361, 0.3444], "triumphant": [0.2361, 0.3444]},
  "house_date": {"neutral": [0.2056, 0.3139], "smug": [0.2056, 0.3139], "menacing": [0.2056, 0.3139], "upset": [0.2056, 0.3139], "defeated": [0.2056, 0.3139], "triumphant": [0.2056, 0.3139]},
  "demon": {"neutral": [0.1986, 0.3083], "smug": [0.1986, 0.3083], "menacing": [0.1986, 0.3083], "upset": [0.1986, 0.3083], "defeated": [0.1986, 0.3083], "triumphant": [0.1986, 0.3083]},
- "broke_dreamer": {"neutral": [0.1958, 0.3306], "smug": [0.1958, 0.3306], "menacing": [0.1958, 0.3306], "upset": [0.1958, 0.3306], "defeated": [0.1958, 0.3306], "triumphant": [0.1958, 0.3306]},
+ "broke_dreamer": {"neutral": [0.1958, 0.3], "smug": [0.1958, 0.3], "menacing": [0.1958, 0.3], "upset": [0.1958, 0.3], "defeated": [0.1958, 0.3], "triumphant": [0.1958, 0.3]},
  "millionaire": {"neutral": [0.35, 0.4653], "smug": [0.35, 0.4653], "menacing": [0.35, 0.4653], "upset": [0.35, 0.4653], "defeated": [0.35, 0.4653], "triumphant": [0.35, 0.4653]},
  "body_bag": {"neutral": [0.2319, 0.3583], "smug": [0.2319, 0.3583], "menacing": [0.2319, 0.3583], "upset": [0.2319, 0.3583], "defeated": [0.2319, 0.3583], "triumphant": [0.2319, 0.3583]},
  "dark_humor": {"neutral": [0.1694, 0.2806], "smug": [0.1903, 0.3111], "menacing": [0.1903, 0.3111], "upset": [0.1903, 0.3111], "defeated": [0.1903, 0.3111], "triumphant": [0.1903, 0.3111]},
