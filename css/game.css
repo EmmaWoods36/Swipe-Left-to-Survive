@@ -1207,3 +1207,8 @@ body.reduced-motion .goddess-rise *, .goddess-rise.calm *{animation-duration:.01
    stands in, are seen (they sit behind the bottom panel otherwise) */
 #stage .battle-actions, #stage .battle-bars{transition:opacity .5s ease}
 #stage.goddess-dim .battle-actions, #stage.goddess-dim .battle-bars{opacity:0}
+
+/* 3D Amy in the Closet / fitting room (js/closet/doll3d.js) */
+.paper-doll-stage .doll3d-canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.paper-doll-stage .doll3d-canvas:active{cursor:grabbing}
+.paper-doll-stage .doll3d-loading{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(32,14,31,.72);color:#ffe4f2;font-size:13px;font-weight:700;pointer-events:none}

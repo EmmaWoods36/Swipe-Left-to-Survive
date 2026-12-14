@@ -4,6 +4,7 @@ import {clearStage,button,renderHud,screenLayer} from '../screens.js';
 import {setBackground,imageWithFallback} from '../assets.js';
 import {CLOSET_CATEGORIES,CLOSET_ITEMS} from '../../data/closetManifest.js';
 import {renderPaperDoll} from './paperDoll.js';
+import {renderDoll3d} from './doll3d.js';
 import {initializeWardrobe,ownsItem,equipItem,unequipItem,canRemove,purchaseItem,outfitItems} from './outfit.js';
 import {wardrobeVisible} from '../../data/closet3d.js';
 import {AudioManager} from '../audioManager.js';
@@ -48,7 +49,8 @@ function openWardrobe(mode){
     document.querySelector('.wardrobe-heading')?.append(talk);
   }
 }
-function renderDoll(){ renderPaperDoll(document.getElementById('paperDollStage'),state.screen==='fittingRoom'?preview:state.outfit); }
+// 3D Amy, same as the Date Fit Studio (falls back to the 2D paper doll only if 3D can't run)
+function renderDoll(){ renderDoll3d(document.getElementById('paperDollStage'),state.screen==='fittingRoom'?preview:state.outfit); }
 function status(message){ document.getElementById('wardrobeStatus').textContent=message; }
 function renderCategories(){
   const box=document.getElementById('wardrobeCats'); box.replaceChildren();
