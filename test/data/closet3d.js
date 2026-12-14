@@ -13,6 +13,9 @@
 // Example (when the files exist):
 //   'top_pink_heart_crop': {glb: 'assets/3d/characters/amy/parts/top_pink_heart_crop.glb', hides: ['Amy_Top']},
 //   'acc_gold_hoops':      {glb: 'assets/3d/characters/amy/parts/acc_gold_hoops.glb', bone: 'Head'},
+//   snug   Dec 14 (Amber: "a lot of the skirts should be smaller. They're way too big on her"). Every piece is already
+//          narrowed with the dress-up body to regular Amy's measurements (js/battle/bodyFit.js); a piece that still
+//          hangs wide after that gets this much more of the same (1.5 = half as much again).
 //   canonical  true for pieces of Amy's own everyday outfit: regular Amy already wears them, so wearing only
 //              canonical pieces keeps regular Amy; anything else switches her to the dress-up base + pieces
 import {DEV_MODELS} from './characterModels.js';
@@ -36,8 +39,8 @@ export const CLOSET_PARTS = {
   amy_shoes_011: {glb: 'assets/3d/characters/amy/parts/amy3d_shoes_regular_pink_boots.glb', mask: 'assets/3d/characters/amy/parts/amy3d_shoes_regular_pink_boots.mask.json', canonical: true},
   // Dec 13: first auto-fitted (tools/fit_amy_garment.py), now the Blender fits from the latest wardrobe handoff
   amy3d_top_knit_crop:     {glb: 'assets/3d/characters/amy/parts/amy3d_top_knit_crop.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_knit_crop.mask.json'},
-  amy3d_bottom_knit_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_knit_skirt.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_knit_skirt.mask.json'},
-  amy3d_dress_red_ruched:  {glb: 'assets/3d/characters/amy/parts/amy3d_dress_red_ruched.glb', mask: 'assets/3d/characters/amy/parts/amy3d_dress_red_ruched.mask.json'},
+  amy3d_bottom_knit_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_knit_skirt.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_knit_skirt.mask.json', snug: 1.6},
+  amy3d_dress_red_ruched:  {glb: 'assets/3d/characters/amy/parts/amy3d_dress_red_ruched.glb', mask: 'assets/3d/characters/amy/parts/amy3d_dress_red_ruched.mask.json', snug: 1.6},
   amy3d_dress_gold_gown:   {glb: 'assets/3d/characters/amy/parts/amy3d_dress_gold_gown.glb', mask: 'assets/3d/characters/amy/parts/amy3d_dress_gold_gown.mask.json'},
   // Dec 13: Wardrobe Pack 01, fitted in Blender on the dress-up base (tools/build_amy_piece.py --compress)
   amy3d_dress_gothic_01: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_gothic_01.glb', mask: 'assets/3d/characters/amy/parts/amy3d_dress_gothic_01.mask.json'},
@@ -65,7 +68,7 @@ export const CLOSET_PARTS = {
   amy3d_bottom_black_leather_harness_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_black_leather_harness_skirt.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_black_leather_harness_skirt.mask.json'},
   amy3d_bottom_black_leather_jacket_skirt_shorts: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_black_leather_jacket_skirt_shorts.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_black_leather_jacket_skirt_shorts.mask.json'},
   amy3d_bottom_black_purple_track_set_leggings: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_black_purple_track_set_leggings.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_black_purple_track_set_leggings.mask.json'},
-  amy3d_bottom_brown_pencil_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_brown_pencil_skirt.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_brown_pencil_skirt.mask.json'},
+  amy3d_bottom_brown_pencil_skirt: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_brown_pencil_skirt.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_brown_pencil_skirt.mask.json', snug: 1.35},
   amy3d_bottom_denim_shorts: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_denim_shorts.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_denim_shorts.mask.json'},
   amy3d_bottom_formal_trousers: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_formal_trousers.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_formal_trousers.mask.json'},
   amy3d_bottom_lavender_sweatpants: {glb: 'assets/3d/characters/amy/parts/amy3d_bottom_lavender_sweatpants.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_lavender_sweatpants.mask.json'},
