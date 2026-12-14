@@ -11,15 +11,6 @@ import {renderPaperDoll} from './paperDoll.js';
 import {tx} from '../localization.js';
 
 const UNITS = 1.9 / 1.73;          // same scale as the Date Fit Studio
-// In front of the mirror she stands still. Her standing animation is a ten-second fidget made for fights and scenes:
-// one second in she has dropped her head 40 degrees, so her afro hides her face (Amber, Dec 13: "different hairstyle..."),
-// and later she swings a leg out, which pushes every skirt out of shape. Here she keeps to its first instant, where she
-// faces you with her arms clear of her sides, and the slow turn shows the outfit.
-const CALM_SPAN = 0.3;             // seconds of the idle she stays within (her head moves under 2 degrees in it)
-function calm(m, t){
-  const a = m.current; if(!a || m.currentName !== 'idle') return;
-  a.timeScale = 0; a.time = CALM_SPAN * 0.5 * (1 - Math.cos(t * 1.4));
-}
 let V = null;                      // the live viewer: {stage, renderer, scene, camera, amy, raf, token, ...}
 let noGL = false;
 
@@ -82,7 +73,6 @@ function mount(stage){
       v.yaw += (home - v.yaw) * k;
     }
     if(v.amy){
-      v.calmT = (v.calmT || 0) + dt; calm(v.amy.model, v.calmT);
       v.amy.model.update(dt);
       v.amy.model.yawGroup.rotation.y = v.yaw;
       const H = v.amy.h, vTan = Math.tan(camera.fov * Math.PI / 360);

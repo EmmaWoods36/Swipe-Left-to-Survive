@@ -90,10 +90,10 @@ export const CLOSET_ITEMS = [
   {
     "id": "amy_hair_001",
     "category": "hair",
-    "name": "Curly Afro Hairpiece",
+    "name": "Curly Afro",
     "ja": "カーリーアフロ",
     "price": 0,
-    "thumb": "assets/dressup/01_hair/001_curly_afro_hairpiece_on_transparent_background.png",
+    "thumb": "assets/dressup/3d/hair_amy_afro.png",
     "overlay": "assets/dressup/01_hair/001_curly_afro_hairpiece_on_transparent_background.png",
     "renderLayer": 10,
     "ownedByDefault": true,

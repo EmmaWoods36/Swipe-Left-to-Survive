@@ -382,6 +382,8 @@ body.stage3d .fighter-row{visibility:hidden}
 .sc-profile.photo img{filter:none;object-position:50% 18%}
 .sc-profile.photo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(180deg,transparent,rgba(12,4,20,.86));pointer-events:none}
 .sc-profile.photo .sc-pname,.sc-profile.photo .sc-bio{z-index:1}
+.sc-roll{position:absolute;left:6px;right:6px;top:5px;display:flex;gap:3px;z-index:1}   /* which of his five photos is up */
+.sc-roll i{flex:1;height:2px;border-radius:2px;background:rgba(255,255,255,.4)}.sc-roll i.on{background:#fff}
 .sc-pname{position:absolute;left:10px;bottom:44px;color:#fff;font-weight:900;font-size:15px;text-shadow:0 2px 6px #000}
 .sc-bio{position:absolute;left:10px;right:10px;bottom:8px;color:#fff;font-size:10px;line-height:1.3;text-shadow:0 1px 4px #000}
 .sc-swipe{display:flex;justify-content:space-around;padding:4px 0}.sc-swipe span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.15)}
@@ -714,6 +716,18 @@ body.stage3d .fighter-row{visibility:hidden}
 .toxic-over.waking .to-wake{animation:toWake .5s cubic-bezier(.3,1.6,.5,1) both;text-shadow:0 0 30px #ff2050,4px 0 0 rgba(255,0,80,.7),-4px 0 0 rgba(0,200,255,.7)}
 .toxic-over.waking2 .to-wake{animation:toShake .12s linear infinite;color:#ffe9ec}
 .toxic-over.flash{animation:toFlash .7s ease forwards}
+/* Dec 14: the way out of a lost fight is LoveLoop's own rewind ("Undo last swipe?"), not "WAKE UP". After a boss loss
+   three messages from her friends come first. (The .to-wake rules above are left for reference; nothing uses them now.) */
+.to-out{display:grid;justify-items:center;gap:16px;font-family:system-ui,sans-serif;min-height:0}
+.to-undo{display:grid;justify-items:center;gap:10px;padding:18px 28px 20px;border-radius:22px;background:linear-gradient(160deg,#ff6fb0,#8b3dff);color:#fff;box-shadow:0 0 44px rgba(255,80,170,.45);animation:toWake .45s cubic-bezier(.3,1.5,.5,1) both;cursor:default}
+.to-undo small{font-weight:900;letter-spacing:.18em;font-size:11px;opacity:.92}
+.to-undo b{font-size:clamp(20px,3.2vw,30px);font-weight:900;line-height:1.15}
+.to-undo button{appearance:none;border:0;border-radius:999px;padding:12px 30px;min-height:44px;font:900 17px/1 system-ui;color:#8b1a6b;background:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.to-undo button:focus-visible{outline:3px solid #ffe36b;outline-offset:3px}
+.to-undo.done button{display:none}
+.to-chat{display:grid;gap:8px;justify-items:start;width:min(420px,84vw)}
+.to-msg{background:#f4f0f7;color:#22122c;border-radius:16px 16px 16px 4px;padding:9px 14px;font-size:16px;font-weight:700;text-align:left;animation:toWake .35s ease both}
+.to-msg i{display:block;font-style:normal;font-size:10px;letter-spacing:.14em;color:#8b3dff;font-weight:900}
 @keyframes toGlitch{0%{transform:translate(0)}50%{transform:translate(-3px,1px) skewX(-4deg)}100%{transform:translate(3px,-1px)}}
 @keyframes toWake{from{transform:scale(3);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes toShake{0%{transform:translate(0)}25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,-2px)}}
@@ -774,6 +788,17 @@ body.stage3d .fighter-row{visibility:hidden}
    down and blow it up; a photo fills its frame instead, centred a little above the middle so hairline and chin both stay in */
 .ll-photo img.ll-real,.ll-mini-photo img.ll-real{left:0;top:0;bottom:auto;width:100%;height:100%;object-fit:cover;object-position:50% 22%;transform:none;filter:none}
 .ll-circle img.ll-real{height:100%;object-position:50% 12%;transform:scale(1.5);transform-origin:50% 22%}
+/* Dec 13: five photos per profile. Thin bars along the top show which photo is up; the round buttons at the sides flip
+   them (44 px, a full touch target). Only the buttons take taps, so dragging the photo still swipes the card. */
+.ll-gal{position:absolute;inset:0;z-index:3;pointer-events:none}
+.ll-gal-bars{position:absolute;left:10px;right:10px;top:6px;display:flex;gap:4px}
+.ll-gal-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.4);box-shadow:0 0 2px rgba(0,0,0,.4)}
+.ll-gal-bars i.on{background:#fff}
+.ll-gal button{appearance:none;position:absolute;top:36%;width:44px;height:44px;min-width:44px;padding:0;display:grid;place-items:center;border:1px solid rgba(255,255,255,.6);border-radius:50%;background:rgba(21,10,28,.5);color:#fff;font:700 24px/1 system-ui;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.ll-gal button[data-ll-step="-1"]{left:8px}.ll-gal button[data-ll-step="1"]{right:8px}
+.ll-gal button:hover{background:rgba(21,10,28,.72)}
+.ll-gal button:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px #672757}
+.ll-gal-count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* read out by screen readers; the bars show it to everyone else */
 .ll-name{position:absolute;left:16px;right:16px;bottom:30px;z-index:2;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5)}
 .ll-name b{font-size:30px;font-weight:900}.ll-name span{font-size:24px;font-weight:500}
 .ll-name small{display:block;font-size:13px;font-weight:600;opacity:.95;margin-top:2px}

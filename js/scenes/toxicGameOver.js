@@ -1,7 +1,10 @@
 // Story-mode loss: Amy ends up in a toxic relationship. Black screen, unsettling
-// lines type out one by one (different every time), then WAKE UP. She wakes in
-// her own bed at the start of the same day, full HP: it was a nightmare, and she
-// gets another chance.
+// lines type out one by one (different every time), then LoveLoop offers its own
+// way out: "Undo last swipe?" Taking it puts her back in her own bed at the start
+// of the same day, full HP, with another chance.
+// (Dec 14, Amber: this replaces the old "WAKE UP. / WAKE UP, AMY." ending. After a
+// loss to The Pattern or The Algorithm her friends reach her first: three messages
+// buzz in through the dark, then the same offer.)
 import {state} from '../state.js';
 import {AudioManager} from '../audioManager.js';
 
@@ -59,6 +62,44 @@ const BOSS = {
   }
 };
 
+const FRIENDS = [['MALIK', 'マリク', 'you good?', '大丈夫？'], ['JADE', 'ジェイド', 'Answer your phone.', '電話に出て。'], ['CHLOE', 'クロエ', 'We’re outside.', '外にいるよ。']];
+// The way out of the game-over screen. slot: the empty element under the last line. friends: boss losses only.
+function offerUndo(root, slot, onWake, {friends = false} = {}){
+  let gone = false, auto = 0, armed = 0;
+  const leave = () => {
+    if(gone) return; gone = true; clearTimeout(auto);
+    try{ AudioManager.playSfx('swipe'); }catch(e){}
+    const card = slot.querySelector('.to-undo');
+    if(card){ card.classList.add('done'); card.querySelector('b').textContent = L('Swipe undone.', 'スワイプを取り消しました。'); }
+    setTimeout(() => root.classList.add('flash'), 550);
+    setTimeout(() => { root.remove(); onWake && onWake(); }, 1250);
+  };
+  const offer = () => {
+    if(gone) return;
+    const card = document.createElement('div'); card.className = 'to-undo';
+    card.innerHTML = `<small>♥ LOVELOOP</small><b>${L('Undo last swipe?', '最後のスワイプを取り消しますか？')}</b><button type="button">↩ ${L('Undo', '取り消す')}</button>`;
+    slot.append(card);
+    try{ AudioManager.playSfx('notification'); }catch(e){}
+    const btn = card.querySelector('button');
+    btn.addEventListener('click', e => { e.stopPropagation(); leave(); });
+    // a tap anywhere takes it too (there is no other way on from here), but not a tap still in flight from the lines
+    armed = performance.now() + 700;
+    root.addEventListener('click', () => { if(performance.now() > armed) leave(); });
+    try{ btn.focus({preventScroll: true}); }catch(e){}
+    auto = setTimeout(leave, 12000);
+  };
+  // GAME OVER and the line under it stay on screen above the offer
+  if(!friends) return void setTimeout(offer, 600);
+  const chat = document.createElement('div'); chat.className = 'to-chat'; slot.append(chat);
+  FRIENDS.forEach(([en, ja, textEn, textJa], k) => setTimeout(() => {
+    if(gone) return;
+    const m = document.createElement('div'); m.className = 'to-msg';
+    const who = document.createElement('i'); who.textContent = L(en, ja); m.append(who, L(textEn, textJa)); chat.append(m);
+    try{ AudioManager.playSfx('notification'); }catch(e){}
+  }, 600 + k * 1100));
+  setTimeout(offer, 600 + FRIENDS.length * 1100 + 500);
+}
+
 export function playToxicGameOver({enemyName = '', enemyId = '', reason = 'hp'} = {}, onWake){
   if(BOSS[enemyId]) return playBossGameOver(BOSS[enemyId], enemyId, onWake);
   const stage = document.getElementById('stage');
@@ -70,9 +111,9 @@ export function playToxicGameOver({enemyName = '', enemyId = '', reason = 'hp'} 
   if(reason === 'delusion') pool.unshift(['She talked herself into him.', '彼女は自分を言いくるめた。']);
   const root = document.createElement('div');
   root.className = 'toxic-over';
-  root.innerHTML = `<div class="to-title">${L('GAME OVER', 'ゲームオーバー')}</div><div class="to-sub">${L('Amy ended up in a toxic relationship.', 'エイミーは有害な関係に落ちた。')}</div><div class="to-line"></div><div class="to-wake"></div>`;
+  root.innerHTML = `<div class="to-title">${L('GAME OVER', 'ゲームオーバー')}</div><div class="to-sub">${L('Amy ended up in a toxic relationship.', 'エイミーは有害な関係に落ちた。')}</div><div class="to-line"></div><div class="to-out"></div>`;
   stage.append(root);
-  const lineEl = root.querySelector('.to-line'), wake = root.querySelector('.to-wake');
+  const lineEl = root.querySelector('.to-line'), wake = root.querySelector('.to-out');
   let i = -1, timer = 0, typing = 0, done = false;
   const type = (text, el, ms = 45) => new Promise(res => {
     let n = 0; el.textContent = ''; clearInterval(typing);
@@ -80,12 +121,8 @@ export function playToxicGameOver({enemyName = '', enemyId = '', reason = 'hp'} 
   });
   const finish = () => {
     if(done) return; done = true; clearTimeout(timer); clearInterval(typing);
-    lineEl.textContent = ''; root.classList.add('waking');
-    wake.textContent = L('WAKE UP.', '起きて。');
-    try{ AudioManager.playSfx('damage'); }catch(e){}
-    setTimeout(() => { wake.textContent = L('WAKE UP, AMY.', '起きて、エイミー。'); root.classList.add('waking2'); }, 1100);
-    setTimeout(() => { root.classList.add('flash'); }, 2200);
-    setTimeout(() => { root.remove(); onWake && onWake(); }, 2900);
+    lineEl.textContent = '';
+    offerUndo(root, wake, onWake);
   };
   const next = async () => {
     if(done) return;
@@ -106,20 +143,16 @@ function playBossGameOver(cfg, id, onWake){
   const root = document.createElement('div');
   root.className = `toxic-over boss-${id}`;
   root.innerHTML = `<div class="to-art"><img src="${cfg.img}" alt="" onerror="this.parentNode.classList.add('none')"><div class="to-fallback">${id === 'algorithm' ? '📱⛓️' : '🔁💔'}</div></div>
-    <div class="to-title">${L(...cfg.title)}</div><div class="to-sub">${L(...cfg.sub)}</div><div class="to-line"></div><div class="to-wake"></div>`;
+    <div class="to-title">${L(...cfg.title)}</div><div class="to-sub">${L(...cfg.sub)}</div><div class="to-line"></div><div class="to-out"></div>`;
   stage.append(root);
-  const lineEl = root.querySelector('.to-line'), wake = root.querySelector('.to-wake');
+  const lineEl = root.querySelector('.to-line'), wake = root.querySelector('.to-out');
   let i = -1, timer = 0, typing = 0, done = false;
   const type = text => new Promise(res => { let n = 0; lineEl.textContent = ''; clearInterval(typing);
     typing = setInterval(() => { n++; lineEl.textContent = text.slice(0, n); if(n >= text.length){ clearInterval(typing); res(); } }, 42); });
   const finish = () => {
     if(done) return; done = true; clearTimeout(timer); clearInterval(typing);
-    lineEl.textContent = ''; root.classList.add('waking');
-    wake.textContent = L('WAKE UP.', '起きて。');
-    try{ AudioManager.playSfx('damage'); }catch(e){}
-    setTimeout(() => { wake.textContent = L('WAKE UP, AMY.', '起きて、エイミー。'); root.classList.add('waking2'); }, 1100);
-    setTimeout(() => root.classList.add('flash'), 2200);
-    setTimeout(() => { root.remove(); onWake && onWake(); }, 2900);
+    lineEl.textContent = '';
+    offerUndo(root, wake, onWake, {friends: true});
   };
   const next = async () => { if(done) return; i++; if(i >= cfg.lines.length) return finish(); root.classList.toggle('glitch', id === 'algorithm' && Math.random() < .5); await type(L(...cfg.lines[i])); timer = setTimeout(next, 1350); };
   root.addEventListener('click', () => { if(done) return; clearTimeout(timer); clearInterval(typing); next(); });

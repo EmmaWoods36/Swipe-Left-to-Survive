@@ -22,6 +22,7 @@ import {setBackground} from '../assets.js';
 import {AudioManager} from '../audioManager.js';
 import {RED_FLAGS, STORY_ORDER, GIRL_RED_FLAGS} from '../../data/redFlags.js';
 import {LOVELOOP_PROFILES, LL_NAGS, LL_DATE_NAGS, LL_OPTIONAL_DATE_NAGS} from '../../data/loveLoopProfiles.js';
+import {LOVELOOP_GALLERY} from '../../data/loveLoopGallery.js';
 import {HEIGHTS_CM} from '../../data/characterHeights.js';
 import {getLocationBg} from '../../data/locations.js';
 
@@ -81,6 +82,41 @@ const PROFILE_PHOTOS = new Set(['preference', 'house_date', 'demon', 'broke_drea
 const cutoutOf = id => `assets/sprites/clean/talk/${id}.png`;
 const hasPhoto = id => PROFILE_PHOTOS.has(id);
 const photoOf = id => hasPhoto(id) ? `assets/portraits/loveloop/${id}.webp` : cutoutOf(id);
+// ---- five photos per profile (Dec 13) ----
+// The cover stays the picture everywhere else (match circles, chat rows, the recap). On a profile card the player can
+// flip through all five with the round buttons at the sides; thin bars along the top show which one is up. Flipping
+// is only looking: it never likes or passes, and a new card always opens on the cover.
+const galleryOf = id => (LOVELOOP_GALLERY.profiles[id] || []);
+const photoLabel = (i, n) => tx(`Photo ${i + 1} of ${n}`, `写真 ${i + 1} / ${n}`);
+function galleryControls(id){
+  const n = galleryOf(id).length; if(n < 2) return '';
+  return `<div class="ll-gal" data-ll-gal role="group" aria-label="${tx('Profile photos','プロフィール写真')}">
+      <div class="ll-gal-bars" aria-hidden="true">${galleryOf(id).map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>
+      <button type="button" data-ll-step="-1" aria-label="${tx('Previous photo','前の写真')}"><span aria-hidden="true">‹</span></button>
+      <span class="ll-gal-count" role="status">${photoLabel(0, n)}</span>
+      <button type="button" data-ll-step="1" aria-label="${tx('Next photo','次の写真')}"><span aria-hidden="true">›</span></button></div>`;
+}
+function showPhoto(ph, i){
+  const id = ph.dataset.llGallery, list = galleryOf(id), img = ph.querySelector('img');
+  if(!img || !list.length) return;
+  ph.dataset.llI = String(i);
+  img.classList.add('ll-real');
+  // a photo that can't load: back to the cover; a cover that can't load: the old cut-out
+  img.onerror = () => { img.onerror = null; if(i) showPhoto(ph, 0); else { img.classList.remove('ll-real'); img.src = cutoutOf(id); } };
+  img.src = list[i];
+  ph.querySelectorAll('.ll-gal-bars i').forEach((b, k) => b.classList.toggle('on', k === i));
+  const c = ph.querySelector('.ll-gal-count'); if(c) c.textContent = photoLabel(i, list.length);
+  if(list.length > 1) new Image().src = list[(i + 1) % list.length];   // only the next one is fetched ahead
+}
+function flipPhoto(ph, step){
+  const n = ph ? galleryOf(ph.dataset.llGallery).length : 0;
+  if(n > 1) showPhoto(ph, ((Number(ph.dataset.llI) || 0) + step + n) % n);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-ll-step]'); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  flipPhoto(b.closest('.ll-photo[data-ll-gallery]'), Number(b.dataset.llStep));
+});
 const photoImg = (id, attrs = '') => `<img src="${photoOf(id)}" alt=""${attrs}${hasPhoto(id) ? ` class="ll-real" onerror="this.onerror=null;this.classList.remove('ll-real');this.src='${cutoutOf(id)}'"` : ''}>`;
 const bgOf = id => getLocationBg(PHOTO_SPOTS[id] || 'park', 'day') || getLocationBg(PHOTO_SPOTS[id] || 'park', 'night') || '';
 function heightStr(id){
@@ -168,7 +204,7 @@ function profileHtml(id){
   const p = LOVELOOP_PROFILES[id];
   const prompts = p.prompts.map(([q, a]) => `<div class="ll-prompt"><small>${esc(L(q))}</small><p>${esc(fill(L(a)))}</p></div>`).join('');
   const tags = p.tags.map(t => `<span>${esc(L(t))}</span>`).join('');
-  return `<div class="ll-photo" style="background-image:url('${bgOf(id)}')">${photoImg(id, ' draggable="false"')}${id === LAST ? `<div class="ll-badge">💚 ${tx('98% compatible','相性98%')}</div>` : ''}
+  return `<div class="ll-photo"${galleryOf(id).length > 1 ? ` data-ll-gallery="${id}" data-ll-i="0"` : ''} style="background-image:url('${bgOf(id)}')">${photoImg(id, ' draggable="false"')}${galleryControls(id)}${id === LAST ? `<div class="ll-badge">💚 ${tx('98% compatible','相性98%')}</div>` : ''}
       <div class="ll-stamp like">${tx('LIKE','いいね')}</div><div class="ll-stamp nope">${tx('NOPE','ナシ')}</div>
       <div class="ll-name"><b>${esc(L(p.name))}</b> <span>${p.age}</span><small>💼 ${esc(L(p.job))}</small><small>📍 ${tx(`${p.miles} ${p.miles===1?'mile':'miles'} away`,`${Math.round(p.miles*1.6)}km先`)} · 📏 ${heightStr(id)}</small></div>
       <div class="ll-more">${tx('scroll to read','スクロールして読む')} ⌄</div></div>
@@ -225,8 +261,14 @@ function swipe(id, like){
 }
 
 // keyboard: ← nope, → like (same as the buttons; ignored while typing in a field)
+// With a photo button focused the arrows flip photos instead. A held-down key, a key with Ctrl/Alt/Cmd, or a key
+// pressed while a sheet or the match screen covers the card never votes.
 window.addEventListener('keydown', e => {
   if(state.screen !== 'loveloop' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const galBtn = document.activeElement?.closest?.('[data-ll-step]');
+  if(galBtn){ e.preventDefault(); if(!e.repeat) flipPhoto(galBtn.closest('.ll-photo[data-ll-gallery]'), e.key === 'ArrowLeft' ? -1 : 1); return; }
+  if(e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('.ll-sheet,.ll-match,.ll-auto-ov')) return;
   const k = e.key === 'ArrowLeft' ? '#llNo' : e.key === 'ArrowRight' ? '#llYes' : null;
   const btn = k && document.querySelector(k);
   if(btn){ e.preventDefault(); btn.click(); }
@@ -235,7 +277,8 @@ window.addEventListener('keydown', e => {
 function enableDrag(card, id){
   const photo = card.querySelector('.ll-photo');
   let x0 = null, y0 = 0, dx = 0, dragging = false;
-  photo.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; dx = 0; dragging = false; });
+  photo.addEventListener('pointerdown', e => { if(e.target.closest('[data-ll-gal] button')) return;   // a photo button is not the start of a swipe
+    x0 = e.clientX; y0 = e.clientY; dx = 0; dragging = false; });
   window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   function move(e){
     if(x0 == null || !card.isConnected) return;

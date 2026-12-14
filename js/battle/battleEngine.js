@@ -672,7 +672,7 @@ function gameOver(reason='hp'){
   state.battle = null;
   setActions([]);
   AudioManager.playSfx('damage');
-  // Amy ends up in a toxic relationship... then wakes up at the start of the same day.
+  // Amy ends up in a toxic relationship... then LoveLoop's "Undo last swipe?" puts her back at the start of the same day.
   playToxicGameOver({enemyName: titleCase(shortName), enemyId, reason}, () => {
     state.clockMinutes = 8 * 60;              // morning of the same day
     // Fair checkpoint: back to how she woke up this morning (never below 60%), not a free full heal
@@ -683,7 +683,7 @@ function gameOver(reason='hp'){
     // boss loss offer the rematch right here instead of making the player hunt for it.
     const boss = enemyId === 'algorithm' || enemyId === 'pattern';
     const bossName = enemyId === 'algorithm' ? tx('The Algorithm','アルゴリズム') : tx('The Pattern','パターン');
-    showMessage(tx('It was a nightmare.','悪夢だった。'), tx('Amy wakes up in her own bed. Same day. Second chance. Her boundaries are right where she left them.','エイミーは自分のベッドで目を覚ます。同じ日、二度目のチャンス。境界線はちゃんとそこにある。') + `\nHP ${state.amyHp}/${state.amyMaxHp} · ${tx('8:00 AM','午前8時')}` + (boss ? `\n${tx(`Eat, rest or see a friend first if you want — ${bossName} will be waiting.`,`先に食事や休憩、友だちに会ってもいい。${bossName}は待っている。`)}` : ''), [
+    showMessage(tx('Swipe undone.','スワイプを取り消した。'), tx('Amy is back in her own bed, on the morning of the same day. Second chance. Her boundaries are right where she left them.','エイミーは自分のベッドに戻っていた。同じ日の朝。もう一度チャンスがある。境界線は置いた場所にちゃんとある。') + `\nHP ${state.amyHp}/${state.amyMaxHp} · ${tx('8:00 AM','午前8時')}` + (boss ? `\n${tx(`Eat, rest or see a friend first if you want — ${bossName} will be waiting.`,`先に食事や休憩、友だちに会ってもいい。${bossName}は待っている。`)}` : ''), [
       ...(boss ? [{label:tx(`Face ${bossName} again`,`${bossName}にもう一度挑む`), onClick:()=>startBattle(enemyId), className:'danger'}] : []),
       {label:tx('Get Up','起きる'), onClick:()=>showMap(onMapHandlers), className:'primary'}
     ]);

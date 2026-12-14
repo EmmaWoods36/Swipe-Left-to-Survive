@@ -1,4 +1,4 @@
-import {eat, quietTime, prepChips, foodTag} from './prep.js';
+import {eat, quietTime, prepChips, foodTag, sip, drinkTag} from './prep.js';
 import {secretRoutesArmed} from './profile.js';
 import {canAskOut, askOut, bestieBeatFor} from './scenes/dateAsk.js';
 import {state,hasSaveData,deleteSave,resetCampaign,autosave,advanceGameMinutes,TIME_COSTS,sleepUntilMorning,isDayZeroSleepLocked,getClockPeriod,formatClockTime,getClockHour,getDaypartFromClock,startPassiveClock,stopPassiveClock} from './state.js';
@@ -531,7 +531,7 @@ function showBarOrderMenu({goBattle, showCloset, showPhoto}={}){
   const g = document.getElementById('barOrderActions');
   BAR_MENU.forEach(item => {
     const label = tx(item.label.en, item.label.ja);
-    g.append(button(`${label} (${item.price}${item.food ? ` · ${foodTag(item.price)}` : ''})`, () => {
+    g.append(button(`${label} · ${item.price} SLF · ${item.food ? foodTag(item.price) : drinkTag()}`, () => {
       if(state.funds < item.price){
         showMessage(tx('Not Enough Funds','資金不足'), tx('Amy can\'t afford that right now.','今はそれを買う余裕がない。'),
           [{label:tx('Back','戻る'), className:'primary', onClick:() => showBarOrderMenu({goBattle, showCloset, showPhoto})}]);
@@ -540,9 +540,9 @@ function showBarOrderMenu({goBattle, showCloset, showPhoto}={}){
       state.funds -= item.price;
       // Use per-item time cost (snacks/drinks are short, not 2 hours)
       advanceGameMinutes(item.timeCostMinutes || 30);
-      const fed = item.food ? '\n' + eat(item.price) : '';
+      const fed = item.food ? eat(item.price) : sip();
       renderHud();
-      showMessage(tx('Ordered','注文'), tx(`Amy ordered ${label}. Soft Life Funds: ${state.funds}.\nTime advanced to ${formatClockTime()}.`, `エイミーは${label}を注文した。ソフトライフファンド: ${state.funds}。\n時間が${formatClockTime()}に進んだ。`) + fed,
+      showMessage(tx('Ordered','注文'), orderedText(label, item.price, fed),
         [{label:tx('Back','戻る'), className:'primary', onClick:() => showBarOrderMenu({goBattle, showCloset, showPhoto})}]);
     }));
   });
@@ -707,6 +707,13 @@ function showBeachsideCafeMenu({goBattle, showCloset, showPhoto}={}){
   renderHud();
 }
 
+// What an order tells the player (Amber, Dec 14): the price of what she just bought, what it did, and the time.
+// It used to print her remaining balance ("Soft Life Funds: 1380"), which read as the price of the drink.
+function orderedText(label, price, effect){
+  return tx(`Amy ordered ${label} for ${price} SLF.`, `エイミーは${label}を${price} SLFで注文した。`) + (effect ? '\n' + effect : '') +
+    '\n' + tx(`It’s now ${formatClockTime()}.`, `現在${formatClockTime()}。`);
+}
+
 // === CAFE DRINK SUBMENU ===
 function showCafeDrinkMenu({goBattle, showCloset, showPhoto}={}){
   redraw = () => showCafeDrinkMenu(arguments[0]);
@@ -720,7 +727,7 @@ function showCafeDrinkMenu({goBattle, showCloset, showPhoto}={}){
   const g = document.getElementById('cafeDrinkActions');
   CAFE_DRINKS.forEach(item => {
     const label = tx(item.label.en, item.label.ja);
-    g.append(button(`${label} (${item.price})`, () => {
+    g.append(button(`${label} · ${item.price} SLF · ${drinkTag()}`, () => {
       if(state.funds < item.price){
         showMessage(tx('Not Enough Funds','資金不足'), tx('Amy can\'t afford that right now.','今はそれを買う余裕がない。'),
           [{label:tx('Back','戻る'), className:'primary', onClick:() => showCafeDrinkMenu({goBattle, showCloset, showPhoto})}]);
@@ -729,8 +736,9 @@ function showCafeDrinkMenu({goBattle, showCloset, showPhoto}={}){
       state.funds -= item.price;
       // Use per-item time cost (drinks are quick, not 2 hours)
       advanceGameMinutes(item.timeCostMinutes || 20);
+      const sipped = sip();
       renderHud();
-      showMessage(tx('Ordered','注文'), tx(`Amy ordered ${label}. Soft Life Funds: ${state.funds}.\nTime advanced to ${formatClockTime()}.`, `エイミーは${label}を注文した。ソフトライフファンド: ${state.funds}。\n時間が${formatClockTime()}に進んだ。`),
+      showMessage(tx('Ordered','注文'), orderedText(label, item.price, sipped),
         [{label:tx('Back','戻る'), className:'primary', onClick:() => showCafeDrinkMenu({goBattle, showCloset, showPhoto})}]);
     }));
   });
@@ -751,7 +759,7 @@ function showCafeFoodMenu({goBattle, showCloset, showPhoto}={}){
   const g = document.getElementById('cafeFoodActions');
   CAFE_FOOD.forEach(item => {
     const label = tx(item.label.en, item.label.ja);
-    g.append(button(`${label} (${item.price} · ${foodTag(item.price)})`, () => {
+    g.append(button(`${label} · ${item.price} SLF · ${foodTag(item.price)}`, () => {
       if(state.funds < item.price){
         showMessage(tx('Not Enough Funds','資金不足'), tx('Amy can\'t afford that right now.','今はそれを買う余裕がない。'),
           [{label:tx('Back','戻る'), className:'primary', onClick:() => showCafeFoodMenu({goBattle, showCloset, showPhoto})}]);
@@ -762,7 +770,7 @@ function showCafeFoodMenu({goBattle, showCloset, showPhoto}={}){
       advanceGameMinutes(item.timeCostMinutes || 30);
       const fed = eat(item.price);
       renderHud();
-      showMessage(tx('Ordered','注文'), tx(`Amy ordered ${label}. Soft Life Funds: ${state.funds}.\nTime advanced to ${formatClockTime()}.`, `エイミーは${label}を注文した。ソフトライフファンド: ${state.funds}。\n時間が${formatClockTime()}に進んだ。`) + '\n' + fed,
+      showMessage(tx('Ordered','注文'), orderedText(label, item.price, fed),
         [{label:tx('Back','戻る'), className:'primary', onClick:() => showCafeFoodMenu({goBattle, showCloset, showPhoto})}]);
     }));
   });
@@ -925,7 +933,7 @@ export function showRestaurantMenu({foodCourt=false,onReturn=()=>showMap()}={}){
     clearStage();setLocationBg('restaurant');
     screenLayer().innerHTML=`<div class="center-screen"><section class="panel"><h2>${tx('Order Food','料理を注文')}</h2><div id="mealActions" class="menu-grid"></div></section></div>`;
     const menu=document.getElementById('mealActions');
-    RESTAURANT_MENU.forEach(item=>menu.append(button(`${tx(item.label.en,item.label.ja)} (${item.price} · ${foodTag(item.price)})`,()=>{
+    RESTAURANT_MENU.forEach(item=>menu.append(button(`${tx(item.label.en,item.label.ja)} · ${item.price} SLF · ${foodTag(item.price)}`,()=>{
       if(state.funds<item.price){showMessage(tx('Not Enough Funds','資金不足'),tx('Choose something within your budget.','予算に合うものを選ぼう。'),[{label:tx('Back','戻る'),onClick:back}]);return;}
       state.funds-=item.price;advanceGameMinutes(item.timeCostMinutes);
       const fed=eat(item.price);renderHud();
