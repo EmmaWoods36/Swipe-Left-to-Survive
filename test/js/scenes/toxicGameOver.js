@@ -34,7 +34,8 @@ const LINES = [
   ['Her boundaries became “suggestions.”', '彼女の境界線は「提案」になった。'],
   ['A year passed. It felt like one long night.', '一年が過ぎた。長い一夜のようだった。']
 ];
-// {N}: who she lost to. {he}/{He}: he or she by that person's gender in data/redFlags.js ("they" if it isn't given),
+// {N}: who she lost to, by first name (data/callNames.js: "Terrence", not "House Date Economist").
+// {he}/{He}: he or she by that person's gender in data/redFlags.js ("they" if it isn't given),
 // so Ivy, Simone and Camila are no longer called "he".
 const NAMED = [
   ['{N} said {he}’d change.', '{N}は変わると言った。'],
@@ -145,7 +146,10 @@ export function playToxicGameOver({enemyName = '', enemyId = '', reason = 'hp'} 
   const later = general.filter(([en]) => /^(Three months later|Six months later|A year passed)/.test(en));
   const opener = later.length ? pick(later) : pick(general);
   const pool = [opener, ...general.filter(l => l !== opener).sort(() => Math.random() - .5).slice(0, 1)];
-  if(enemyName){ const n = pick(NAMED); pool.push([n[0].replace('{N}', enemyName).replace('{he}', he).replace('{He}', He), n[1].replace('{N}', enemyName)]); }
+  // enemyName is what people call them ("Terrence"; "the Coworker" has no first name in the story yet), so it gets a
+  // capital when it opens the sentence
+  const Name = enemyName.charAt(0).toUpperCase() + enemyName.slice(1);
+  if(enemyName){ const n = pick(NAMED); pool.push([n[0].replace(/^\{N\}/, Name).replace('{N}', enemyName).replace('{he}', he).replace('{He}', He), n[1].replace('{N}', enemyName)]); }
   if(foe.quote){ const q = pick(QUOTED); pool.push([q[0].replace('{Q}', foe.quote), q[1].replace('{Q}', QUOTE_JA[enemyId] || foe.quote)]); }
   if(reason === 'delusion') pool.unshift(foe.gender === 'male' ? ['She talked herself into him.', '彼女は自分を言いくるめた。'] : ['She talked herself into it.', '彼女は自分を言いくるめた。']);
   const root = document.createElement('div');
