@@ -11,13 +11,17 @@ How it works: test/index.html sets <base href="../">, so every picture, model an
 from the live assets/ folder (nothing is duplicated: the copy is about 3 MB), while the stylesheets
 and scripts are loaded from test/. Saves are shared with the live game (same site, same save keys).
 
+Art that is new on this branch (committed here, not on origin/main) and named in css/, js/ or data/
+is copied to test/assets/... and the test copy's own code points there. So the live assets/ folder
+gets no new files either, and the test game still shows the new art.
+
 In the test game:
   - the polish look is on           (add ?polish=0 to see the current look)
   - every staged model is shown     (add ?model=none to see the drawings; a model is "staged" when its
                                      registry entry is 'pending' and its .glb exists)
 Run this again after changing css/, js/ or data/ on the branch, then commit test/.
 """
-import os, re, shutil, sys
+import os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'test')
@@ -29,11 +33,32 @@ def staged_models():
         if os.path.exists(os.path.join(ROOT, glb)): ids.append(cid)
     return ids
 
+def carry_new_art():
+    """Copy art added on this branch into test/assets and point the test copy's code at it."""
+    r = subprocess.run(['git', '-C', ROOT, 'diff', '--name-only', '--diff-filter=A', 'origin/main', 'HEAD', '--', 'assets'],
+                       capture_output=True, text=True)
+    if r.returncode: sys.exit('git diff against origin/main failed: ' + r.stderr.strip())
+    new_art = [p for p in r.stdout.split('\n') if p]
+    texts = [os.path.join(d, f) for folder in ('css', 'js', 'data') for d, _, fs in os.walk(os.path.join(OUT, folder))
+             for f in fs if f.endswith(('.js', '.css')) and 'vendor' not in d]
+    carried = 0
+    for t in texts:
+        src = open(t, encoding='utf-8').read(); out = src
+        for p in new_art:
+            if p in out:
+                out = out.replace(p, 'test/' + p)
+                dst = os.path.join(OUT, p)
+                if not os.path.exists(dst):
+                    os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy2(os.path.join(ROOT, p), dst); carried += 1
+        if out != src: open(t, 'w', encoding='utf-8').write(out)
+    return carried
+
 def main():
     if os.path.isdir(OUT): shutil.rmtree(OUT)
     os.makedirs(OUT)
     for folder in ('css', 'js', 'data'):
         shutil.copytree(os.path.join(ROOT, folder), os.path.join(OUT, folder), ignore=shutil.ignore_patterns('__pycache__', '*.map'))
+    carried = carry_new_art()
     html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
     ids = staged_models()
     models = ','.join(f'{i}:{i}' for i in ids)
@@ -64,7 +89,8 @@ def main():
   </script>''' + html[end:]
     open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(html)
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(OUT) for f in fs)
-    print(f'test/ built: {size / 1e6:.1f} MB, staged models on by default: {", ".join(ids) or "none"}')
+    print(f'test/ built: {size / 1e6:.1f} MB, {carried} new art files carried in test/assets, '
+          f'staged models on by default: {", ".join(ids) or "none"}')
 
 if __name__ == '__main__':
     main()

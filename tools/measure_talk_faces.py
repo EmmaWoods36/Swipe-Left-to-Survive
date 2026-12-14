@@ -20,10 +20,10 @@ TALK = os.path.join(ROOT, 'assets/portraits/talk')
 REF = {
     'amy':     ('neutral.webp',    276, 364, 267),
     'malik':   ('neutral_04.webp', 152, 248, 230),   # Dec 11 set
-    'james':   ('neutral.webp',    126, 207, None),
-    'xavier':  ('neutral.webp',    140, 213, None),
-    'christy': ('neutral.webp',    139, 211, None),
-    'andrew':  ('neutral.webp',    125, 219, None),
+    'james':   ('neutral_02.webp', 302, 412, 264),   # Dec 13 set (was neutral.webp 126, 207)
+    'xavier':  ('neutral_01.webp', 180, 274, 340),   # Dec 13 set (was neutral.webp 140, 213)
+    'christy': ('neutral_01.webp', 178, 268, 350),   # Dec 13 set (was neutral.webp 139, 211)
+    'andrew':  ('neutral_02.webp', 229, 327, 393),   # Dec 13 set (was neutral.webp 125, 219)
     'val':     ('neutral_01.webp', 218, 299, 400),   # Dec 11 set
     'sabrina': ('neutral_02.webp', 212, 300, 370),   # Dec 11 set
     'eli':     ('neutral_01.webp', 172, 270, 330),   # Dec 11 set
@@ -40,7 +40,7 @@ NO_FACE = {
 # Sets that the portrait build brings to one head size (Dec 11 v2 sets): the face sits the same
 # distance below the top of the hair in every pose, which is steadier than template matching
 # when the head turns or tilts.
-BY_HAIRLINE = {'malik', 'min', 'sabrina', 'eli', 'val'}
+BY_HAIRLINE = {'malik', 'min', 'sabrina', 'eli', 'val', 'xavier', 'james', 'andrew', 'christy'}
 
 def hair_top(path):
     a = np.array(Image.open(path).convert('RGBA'))[..., 3] > 40
@@ -52,6 +52,14 @@ def gray(path):
     al = a[..., 3:4] / 255
     rgb = a[..., :3] * al + 128 * (1 - al)
     return cv2.cvtColor(rgb.astype(np.uint8), cv2.COLOR_RGB2GRAY)
+
+# The four green flags keep their old single portrait (neutral.webp) in the folder, unused, next to
+# the Dec 13 set. Only the portraits the build lists for them are measured.
+_m = open(os.path.join(ROOT, 'data/talkPortraitManifest.js')).read()
+MANIFEST = json.loads(_m[_m.index('{'):_m.rindex('}') + 1])
+LISTED_ONLY = {'xavier', 'james', 'andrew', 'christy'}
+def listed(cid):
+    return {os.path.basename(f)[:-5] for fs in MANIFEST[cid]['moods'].values() for f in fs}
 
 out = {}
 for cid, (ref, eye, chin, cx) in REF.items():
@@ -68,6 +76,7 @@ for cid, (ref, eye, chin, cx) in REF.items():
     for f in sorted(glob.glob(os.path.join(d, '*.webp'))):
         name = os.path.basename(f)[:-5]
         if name in NO_FACE.get(cid, []): continue
+        if cid in LISTED_ONLY and name not in listed(cid): continue
         H = Image.open(f).height
         if os.path.basename(f) == ref:
             files[name] = [round(eye / H, 4), round(chin / H, 4)]; continue

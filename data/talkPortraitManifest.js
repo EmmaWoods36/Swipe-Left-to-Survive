@@ -248,64 +248,100 @@ export const TALK_PORTRAIT_MANIFEST = {
   }
  },
  "andrew": {
-  "source": "assets/sprites/clean/talk/andrew.png",
+  "source": "assets/sprites/scenes/green_flags/andrew/v2/",
   "moods": {
    "neutral": [
-    "assets/portraits/talk/andrew/neutral.webp"
+    "assets/portraits/talk/andrew/neutral_02.webp",
+    "assets/portraits/talk/andrew/neutral_03.webp",
+    "assets/portraits/talk/andrew/neutral_04.webp"
+   ],
+   "amused": [
+    "assets/portraits/talk/andrew/amused_01.webp",
+    "assets/portraits/talk/andrew/amused_05.webp",
+    "assets/portraits/talk/andrew/amused_06.webp"
+   ],
+   "skeptical": [
+    "assets/portraits/talk/andrew/skeptical_08.webp"
+   ],
+   "uncomfortable": [
+    "assets/portraits/talk/andrew/uncomfortable_07.webp",
+    "assets/portraits/talk/andrew/uncomfortable_09.webp",
+    "assets/portraits/talk/andrew/uncomfortable_10.webp"
    ]
-  },
-  "pending": [
-   "amused",
-   "skeptical",
-   "uncomfortable",
-   "angry",
-   "determined"
-  ]
+  }
  },
  "xavier": {
-  "source": "assets/sprites/clean/talk/xavier.png",
+  "source": "assets/sprites/scenes/green_flags/xavier/v2/",
   "moods": {
    "neutral": [
-    "assets/portraits/talk/xavier/neutral.webp"
+    "assets/portraits/talk/xavier/neutral_01.webp",
+    "assets/portraits/talk/xavier/neutral_02.webp",
+    "assets/portraits/talk/xavier/neutral_03.webp"
+   ],
+   "amused": [
+    "assets/portraits/talk/xavier/amused_04.webp",
+    "assets/portraits/talk/xavier/amused_10.webp"
+   ],
+   "skeptical": [
+    "assets/portraits/talk/xavier/skeptical_05.webp"
+   ],
+   "uncomfortable": [
+    "assets/portraits/talk/xavier/uncomfortable_06.webp",
+    "assets/portraits/talk/xavier/uncomfortable_08.webp",
+    "assets/portraits/talk/xavier/uncomfortable_09.webp"
+   ],
+   "determined": [
+    "assets/portraits/talk/xavier/determined_07.webp"
    ]
-  },
-  "pending": [
-   "amused",
-   "skeptical",
-   "uncomfortable",
-   "angry",
-   "determined"
-  ]
+  }
  },
  "james": {
-  "source": "assets/sprites/clean/talk/james.png",
+  "source": "assets/sprites/scenes/green_flags/james/v2/",
   "moods": {
    "neutral": [
-    "assets/portraits/talk/james/neutral.webp"
+    "assets/portraits/talk/james/neutral_01.webp",
+    "assets/portraits/talk/james/neutral_02.webp",
+    "assets/portraits/talk/james/neutral_03.webp",
+    "assets/portraits/talk/james/neutral_04.webp"
+   ],
+   "amused": [
+    "assets/portraits/talk/james/amused_05.webp",
+    "assets/portraits/talk/james/amused_06.webp"
+   ],
+   "skeptical": [
+    "assets/portraits/talk/james/skeptical_08.webp"
+   ],
+   "uncomfortable": [
+    "assets/portraits/talk/james/uncomfortable_07.webp",
+    "assets/portraits/talk/james/uncomfortable_09.webp",
+    "assets/portraits/talk/james/uncomfortable_10.webp"
    ]
-  },
-  "pending": [
-   "amused",
-   "skeptical",
-   "uncomfortable",
-   "angry",
-   "determined"
-  ]
+  }
  },
  "christy": {
-  "source": "assets/sprites/clean/talk/christy.png",
+  "source": "assets/sprites/scenes/green_flags/christy/v2/",
   "moods": {
    "neutral": [
-    "assets/portraits/talk/christy/neutral.webp"
+    "assets/portraits/talk/christy/neutral_01.webp",
+    "assets/portraits/talk/christy/neutral_02.webp",
+    "assets/portraits/talk/christy/neutral_03.webp",
+    "assets/portraits/talk/christy/neutral_04.webp",
+    "assets/portraits/talk/christy/neutral_10.webp"
+   ],
+   "amused": [
+    "assets/portraits/talk/christy/amused_05.webp",
+    "assets/portraits/talk/christy/amused_06.webp"
+   ],
+   "skeptical": [
+    "assets/portraits/talk/christy/skeptical_07.webp"
+   ],
+   "uncomfortable": [
+    "assets/portraits/talk/christy/uncomfortable_08.webp"
+   ],
+   "determined": [
+    "assets/portraits/talk/christy/determined_09.webp"
    ]
-  },
-  "pending": [
-   "amused",
-   "skeptical",
-   "uncomfortable",
-   "angry",
-   "determined"
-  ]
+  }
  },
  "love_bomber": {
   "source": "assets/sprites/clean/talk/love_bomber.png",
