@@ -214,7 +214,7 @@ function updateUi(){
   [0, 1].forEach(i => {
     const p = V.p[i], card = document.getElementById(i === 0 ? 'amyHpCard' : 'enemyHpCard'); if(!card) return;
     renderHealthBar(card, {name: fname(p.f), hp: Math.max(0, p.hp), maxHp: p.max, bars: p.bars});
-    showDizzy(i === 0 ? 'amy' : 'enemy', isLowHp(p.hp, p.max));   // low bar: stars round the head and a sway
+    showDizzy(i === 0 ? 'amy' : 'enemy', isLowHp(p.hp));   // nearly out (6 HP or less): stars swirl round the head, and a sway
     const h = Math.min(100, Math.round(p.hype));
     card.insertAdjacentHTML('beforeend', `<div class="hype-meter${h >= 100 ? ' full' : ''}"><span>${L('Hype', 'ハイプ')}</span><div><i style="width:${h}%"></i></div><b>${h >= 100 ? L('BIG MOVE!', '必殺技！') : h}</b></div>`);
   });

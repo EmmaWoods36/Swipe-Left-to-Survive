@@ -17,9 +17,7 @@ const BLUSH = 'assets/cgs/amy_reactions/amy_reaction_blushing_soft_filled.webp';
 export const BESTIE_ENDINGS = {
   malik: {
     bg: 'beachSunset',
-    cg: 'assets/cgs/endings/cg_ending_malik_beach_filled.webp',   // repaired copy; the original PNG has see-through specks
-    // the card's pictures take turns, newest first (Amber's Dec 13 picture, then the one above)
-    cgs: ['test/assets/cgs/endings/cg_ending_malik_beach_lantern.webp', 'assets/cgs/endings/cg_ending_malik_beach_filled.webp'],
+    cg: 'assets/cgs/endings/cg_ending_malik_beach_filled.webp',   // repaired copy; the original PNG has see-through specks. Amber kept this one over the Dec 13 lantern picture.
     title: {en: 'MALIK — RIGHT HERE ALL ALONG', ja: 'マリク —— ずっとここに'},
     epigraph: {en: 'Sometimes love isn’t someone new entering your life. Sometimes it’s seeing someone familiar in an entirely new light.',
                ja: '恋は、新しい誰かがやってくることだけじゃない。見慣れた誰かを、まったく新しい光で見ることでもある。'},
