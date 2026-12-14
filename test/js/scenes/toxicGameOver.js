@@ -133,14 +133,18 @@ export function playToxicGameOver({enemyName = '', enemyId = '', reason = 'hp'} 
   const stage = document.getElementById('stage');
   if(!stage){ onWake && onWake(); return; }
   try{ AudioManager.playSceneMusic('defeat'); }catch(e){}
-  // Four lines. Two general ones first (different every time), then the two about the person she just lost to:
+  // Four lines. Two general ones first (a time-has-passed line, then one more), then the two about the person she just lost to:
   // one with their name, and last one built on their own catchphrase. That last line stays up for the offer.
   const foe = RED_FLAGS[enemyId] || {};
   const he = foe.gender === 'female' ? 'she' : foe.gender === 'male' ? 'he' : 'they', He = he[0].toUpperCase() + he.slice(1);
   // the general lines that say "he" are only for a man
   const general = LINES.filter(([en]) => foe.gender === 'male' || !/\b(he|him|his)\b/i.test(en));
-  const pool = [...general].sort(() => Math.random() - .5).slice(0, 2);
   const pick = list => list[Math.floor(Math.random() * list.length)];
+  // The first line is always one where time has passed ("Six months later, she didn't recognize her own laugh."):
+  // the beat Amber remembered from her own playthrough (Dec 14). Then one other general line.
+  const later = general.filter(([en]) => /^(Three months later|Six months later|A year passed)/.test(en));
+  const opener = later.length ? pick(later) : pick(general);
+  const pool = [opener, ...general.filter(l => l !== opener).sort(() => Math.random() - .5).slice(0, 1)];
   if(enemyName){ const n = pick(NAMED); pool.push([n[0].replace('{N}', enemyName).replace('{he}', he).replace('{He}', He), n[1].replace('{N}', enemyName)]); }
   if(foe.quote){ const q = pick(QUOTED); pool.push([q[0].replace('{Q}', foe.quote), q[1].replace('{Q}', QUOTE_JA[enemyId] || foe.quote)]); }
   if(reason === 'delusion') pool.unshift(foe.gender === 'male' ? ['She talked herself into him.', '彼女は自分を言いくるめた。'] : ['She talked herself into it.', '彼女は自分を言いくるめた。']);
