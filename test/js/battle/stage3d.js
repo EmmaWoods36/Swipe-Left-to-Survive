@@ -170,6 +170,7 @@ function fitCard(f, url){
   f.card.userData.w = w; f.card.userData.h = h;
   const feet = -(1 - fig.bottom) * h + (ghost ? 0.35 * UNITS : 0);   // lowest visible pixel on the floor (a ghost hovers)
   f.feet = feet; f.card.position.y = feet; f.rim.position.y = feet;
+  f.topY = feet + (1 - fig.top) * h;   // the highest visible pixel of the drawing (poses are drawn with empty space above)
 }
 
 // Where each painting's floor meets its back wall, as a fraction of the picture's height
@@ -450,9 +451,12 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     const dz = dizzyStars(f); dz.g.visible = true;
     headPos(f, _dz);
     const u = (f.heightM || 1.7) / 1.7 * UNITS * K;                            // this fighter's own scale
-    // the ring sits just above the hair, however tall the hair is (Amy's afro, a hat)
-    const hair = is3d ? (f.model.heightUnits - f.dzRest) * K : (f.card.userData.h || f.heightM * UNITS) * K * 0.14;
-    const lift = Math.max(0.2 * u, hair + 0.07 * u);
+    // the ring sits just above the hair, however tall the hair is (Amy's afro, a hat). A model: its
+    // head point plus the hair above it. A drawing: the top of what is actually drawn.
+    let lift;
+    if(is3d) lift = Math.max(0.2 * u, (f.model.heightUnits - f.dzRest) * K + 0.07 * u);
+    else if(f.topY !== undefined){ _dz.y = f.group.position.y + f.topY * K; lift = 0.1 * u; }
+    else lift = Math.max(0.2 * u, (f.card.userData.h || f.heightM * UNITS) * K * 0.14 + 0.07 * u);
     const rx = (portrait ? 0.25 : 0.32) * u;   // upright phones: the fighters stand at the screen's edges
     for(let i = 0; i < dz.stars.length; i++){
       const a = (still ? 0 : t * 3.3) + i * Math.PI * 2 / dz.stars.length + ph, sp = dz.stars[i];
