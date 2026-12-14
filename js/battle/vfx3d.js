@@ -4,6 +4,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {loadGLB} from './models3d.js';
 import {extraGlow} from './propsExtra.js';
+import {friendsGlow} from './propsFriends.js';
+import {redFlagsGlow} from './propsRedFlags.js';
+import {redFlagsGlow2} from './propsRedFlags2.js';
 import {state} from '../state.js';
 
 const VFX_DIR = 'assets/3d/vfx/';
@@ -139,15 +142,23 @@ const GLOW = {
   })}
 };
 // Dec 14: the props for the fighters who had none (js/battle/propsExtra.js), drawn with the helpers above
-Object.assign(GLOW, extraGlow({canvasTex, glow, rrect, heartPath, neon}));
+const KIT = {canvasTex, glow, rrect, heartPath, neon};
+Object.assign(GLOW, extraGlow(KIT), friendsGlow(KIT), redFlagsGlow(KIT), redFlagsGlow2(KIT));   // Dec 14: five props for every playable character
 export const glowKinds = GLOW;   // for checks: draw every prop on one sheet
 
 // label: words written on the prop (a speech bubble's line, a stamp), given by the move as text or [English, Japanese]
-function makeGlowProp(file, size, color, label = ''){
+// A prop drawn facing right (a car, a megaphone) is shown mirrored when the fighter on the right uses it.
+function mirrored(t){
+  if(t.userData.mirror) return t.userData.mirror;
+  const m = t.clone(); m.wrapS = THREE.RepeatWrapping; m.repeat.x = -1; m.offset.x = 1; m.needsUpdate = true; m.userData.keep = true;
+  return (t.userData.mirror = m);
+}
+function makeGlowProp(file, size, color, label = '', faceLeft = false){
   const kind = GLOW[file];
   if(!kind) return makeProp(file, size, color);
   const col = '#' + new THREE.Color(color || kind.color || DEFAULT_COLOR[file] || '#ffffff').getHexString();
-  const mat = new THREE.SpriteMaterial({map: kind.tex(col, label), transparent: true, depthWrite: false, depthTest: false, fog: false,
+  const tex0 = kind.tex(col, label);
+  const mat = new THREE.SpriteMaterial({map: faceLeft && kind.flip ? mirrored(tex0) : tex0, transparent: true, depthWrite: false, depthTest: false, fog: false,
     blending: kind.add ? THREE.AdditiveBlending : THREE.NormalBlending});
   const sp = new THREE.Sprite(mat);
   const h = size, w = size * kind.aspect;
@@ -159,7 +170,7 @@ function makeGlowProp(file, size, color, label = ''){
   return Promise.resolve(prop);
 }
 const DEFAULT_COLOR = {phone_projectile: '#59c8ff', receipts_projectile: '#9fe7ff', love_bomb: '#ff4f8b', pattern_chain: '#ff2a4a', algorithm_halo: '#b06bff', evan_mask: '#d24bff', boundary_flag: '#ff7cc7', boundary_barrier: '#ff9ad5'};
-const propFor = (file, size, color, label) => file === 'evan_mask' ? makeMaskProp(size) : MESH_PROPS && !(GLOW[file] && GLOW[file].color) ? makeProp(file, size, color) : makeGlowProp(file, size, color, label);
+const propFor = (file, size, color, label, faceLeft) => file === 'evan_mask' ? makeMaskProp(size) : MESH_PROPS && !(GLOW[file] && GLOW[file].color) ? makeProp(file, size, color) : makeGlowProp(file, size, color, label, faceLeft);
 const labelOf = l => Array.isArray(l) ? (state.lang === 'ja' ? l[1] : l[0]) : (l || '');
 
 
@@ -317,7 +328,7 @@ export function playMoveVisual(ctx, spec, side){
 function runProp(ctx, p, atk, def, dir, impact, recovery, impactColor, start = 0){
   const n = p.count || 1;
   for(let i = 0; i < n; i++){
-    propFor(p.file, p.size || 0.4, p.color, labelOf(p.label)).then(prop => {
+    propFor(p.file, p.size || 0.4, p.color, labelOf(p.label), dir < 0).then(prop => {
       if(!ctx.alive()) return kill(ctx.scene, prop);
       ctx.scene.add(prop);
       if(prop.userData.glow && ['throw', 'lob', 'wave', 'trap'].includes(p.mode || 'throw')) prop.userData.trail = addTrail(ctx, prop);
@@ -377,6 +388,22 @@ function runProp(ctx, p, atk, def, dir, impact, recovery, impactColor, start = 0
           prop.position.set(c.x + Math.cos(a) * 0.65, c.y + Math.sin(t * 3 + i) * 0.12, c.z + Math.sin(a) * 0.45);
           prop.rotation.y += dt * 3;
           fade(prop, t < dur - 0.25 ? Math.min(1, t / 0.15) : Math.max(0, (dur - t) / 0.25));
+          if(t >= dur){ kill(ctx.scene, prop); return false; }
+          return true;
+        }
+        if(m === 'hold'){
+          // Dec 14: the one who made it keeps it with them. anchor 'front': held up in front of the chest (a shield);
+          // 'side': floating at their shoulder on the side away from the opponent (above the head would leave the
+          // picture: the fight camera frames the fighters closely); 'head': sitting on top of the head (a crown).
+          const c = point(ctx, atk, 'chest'), d3 = prop.userData.glow ? prop.userData.dims : {x: p.size || 0.4, y: p.size || 0.4};
+          if(p.anchor === 'head') c.y = fighterHeight(ctx, atk) + d3.y * 0.3;
+          else if(p.anchor === 'side'){ c.x -= dir * (0.5 + d3.x * 0.2); c.y += 0.28; }
+          else { c.x += dir * (0.5 + d3.x * 0.12); c.y -= 0.05; }
+          const dur = Math.max(recovery, 0.9), pop = ease(t / 0.18);
+          prop.position.set(c.x + (i - (n - 1) / 2) * 0.5, c.y + Math.sin(t * 5 + i) * 0.05 - (1 - pop) * 0.25, c.z + 0.1);
+          prop.scale.setScalar(0.55 + 0.45 * pop);
+          prop.rotation.z = p.still ? Math.sin(t * 7 + i) * 0.06 : prop.rotation.z + dt * 5 * dir;   // a record spins, a shield only trembles
+          fade(prop, t < dur - 0.25 ? Math.min(1, t / 0.12) : Math.max(0, (dur - t) / 0.25));
           if(t >= dur){ kill(ctx.scene, prop); return false; }
           return true;
         }

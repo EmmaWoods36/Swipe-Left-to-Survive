@@ -6,17 +6,22 @@
 // sprite that flies, drops, rises or circles like the first eight.
 //
 // A prop here:  name: {aspect (width / height), add (true = light that adds, false = a solid picture),
+//                      flip (true = drawn facing right; mirrored when the fighter on the right uses it),
 //                      color (its own colour when a move doesn't give one), tex(colour, label)}
 // label: a few words written ON the prop (a speech bubble's line, the stamp on a sheet of paper, a badge). Moves give
 // it as [English, Japanese] in data/moveVisuals.js.
 //
 // vfx3d.js hands in its own drawing helpers so both files draw in one style.
-export function extraGlow({canvasTex, glow, rrect, heartPath, neon}){
+// The drawing kit every prop file uses: the helpers vfx3d.js hands in, plus short forms for shapes.
+//   T(key, w, h, draw)  a prop's texture maker: draw(g, w, h, colour, label), cached per colour and label
+//   lit(g, col, blur, fn)  draw fn's shapes with a soft coloured glow behind them
+//   write(g, text, x, y, maxW, px, colour)  centred text that shrinks until it fits
+//   F(g, fill, d) / K(g, stroke, width, d)  fill / stroke a shape written as an SVG path
+//   E ellipse, R rounded rectangle, P polygon, heart: filled shapes
+export function drawKit({canvasTex, glow, rrect, heartPath, neon}){
   const INK = '#2a172b', GOLD = '#e9c46a';
   const T = (key, w, h, draw) => (col, label = '') => canvasTex(key + '|' + col + '|' + label, w, h, (g, W, H) => draw(g, W, H, col, label));
-  // a shape with a soft coloured glow behind it
   const lit = (g, col, blur, fn) => { g.save(); g.shadowColor = col; g.shadowBlur = blur; fn(); g.restore(); };
-  // text that shrinks until it fits
   const write = (g, text, x, y, maxW, px, color = INK, weight = '900') => {
     let s = px; g.textAlign = 'center'; g.textBaseline = 'middle';
     do{ g.font = `${weight} ${s}px system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif`; s -= 2; }while(g.measureText(text).width > maxW && s > 9);
@@ -26,6 +31,17 @@ export function extraGlow({canvasTex, glow, rrect, heartPath, neon}){
   const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
   const shade = (g, a) => { g.fillStyle = a < 0 ? `rgba(0,0,0,${-a})` : `rgba(255,255,255,${a})`; };
   const sparkle = (g, pts) => pts.forEach(([x, y, r]) => glow(g, x, y, r * 4, '#ffffff', 0.9));
+  const F = (g, fill, d) => { g.fillStyle = fill; g.fill(new Path2D(d)); };
+  const K = (g, stroke, w, d) => { g.strokeStyle = stroke; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(new Path2D(d)); };
+  const E = (g, fill, x, y, rx, ry = rx, rot = 0) => { g.fillStyle = fill; ell(g, x, y, rx, ry, rot); g.fill(); };
+  const R = (g, fill, x, y, w, h, r = 0) => { g.fillStyle = fill; rrect(g, x, y, w, h, r); g.fill(); };
+  const P = (g, fill, pts) => { g.fillStyle = fill; poly(g, pts); g.fill(); };
+  const heart = (g, fill, x, y, s) => { g.fillStyle = fill; heartPath(g, x, y, s); g.fill(); };
+  return {canvasTex, glow, rrect, heartPath, neon, INK, GOLD, T, lit, write, ell, poly, shade, sparkle, F, K, E, R, P, heart};
+}
+
+export function extraGlow(h){
+  const {canvasTex, glow, rrect, heartPath, neon, INK, GOLD, T, lit, write, ell, poly, shade, sparkle} = drawKit(h);
 
   return {
     // ---------- things people say ----------

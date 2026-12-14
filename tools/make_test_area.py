@@ -37,14 +37,15 @@ def carry_new_art():
     """Copy art added on this branch into test/assets and point the test copy's code at it.
 
     New art = files under assets/ that the live game (origin/main) doesn't have: committed on this branch or still
-    uncommitted in the working tree. A file is carried when the test copy's code names it, either in full
+    uncommitted in the working tree. A file MOVED on this branch counts as new at its new path (--no-renames), since
+    the live site only has it at the old one. A file is carried when the test copy's code names it, either in full
     ('assets/intro/feed/soft_glam.webp') or by its folder in a template ('assets/portraits/loveloop/${id}.webp').
     """
     def git(*a):
         r = subprocess.run(['git', '-C', ROOT, *a], capture_output=True, text=True)
         if r.returncode: sys.exit('git ' + ' '.join(a) + ' failed: ' + r.stderr.strip())
         return [p for p in r.stdout.split('\n') if p]
-    new_art = sorted(set(git('diff', '--name-only', '--diff-filter=A', 'origin/main', '--', 'assets') +
+    new_art = sorted(set(git('diff', '--name-only', '--no-renames', '--diff-filter=A', 'origin/main', '--', 'assets') +
                          git('ls-files', '--others', '--exclude-standard', '--', 'assets')))
     new_art = [p for p in new_art if os.path.isfile(os.path.join(ROOT, p))]
     by_dir = {}

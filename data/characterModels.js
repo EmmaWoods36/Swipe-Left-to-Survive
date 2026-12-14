@@ -73,8 +73,11 @@ export const CHARACTER_MODELS = {
   dark_humor: {name: "Derrick / Dark Humor Guy", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/dark_humor/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   old_young: {name: "Victor / Old Young-Girl Guy", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/old_young/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   lucien_reservation_mirage: {name: "Lucien Moreau", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/lucien_reservation_mirage/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
-  roman_industry_mystery: {name: "Roman Vega", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/roman_industry_mystery/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
-  nico_boundary_pusher: {name: "Nico Hart", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/nico_boundary_pusher/model.glb'},
+  // Dec 14 (Amber): "The 3D character you have under Roman is actually Nico." The Dec 13 roster file was labelled
+  // Roman, so it was built and registered as Roman; it is Nico Hart. The same model now stands for Nico, and Roman
+  // goes back to his drawing until Amber finds which model is his.
+  roman_industry_mystery: {name: "Roman Vega", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/roman_industry_mystery/model.glb'},
+  nico_boundary_pusher: {name: "Nico Hart", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/nico_boundary_pusher/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster (file labelled "Roman"), build_cast_model
   blake_disruptor: {name: "Blake Sterling", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/blake_disruptor/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model; face still on ChatGPT's hold list
   julian_softboi_savior: {name: "Julian Cross", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/julian_softboi_savior/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/love_bomber/model.glb', clips: CAST_CLIPS, props: true},

@@ -11,7 +11,7 @@ import {modelFor} from '../../data/characterModels.js';
 import {partsForOutfit, dressedEntry} from '../../data/closet3d.js';
 import {loadGLB} from './models3d.js';
 import {playMoveVisual, attachAmbient} from './vfx3d.js';
-import {moveVisualFor, ambientFor} from '../../data/moveVisuals.js';
+import {moveVisualFor, ambientFor, supportVisualFor} from '../../data/moveVisuals.js';
 import {motionReduced} from '../settings.js';
 
 // One real-world scale for everyone: world units per metre (Amy, 1.63 m, stands 1.9 units tall).
@@ -572,7 +572,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
         width: 0.05 + Math.random() * 0.05, tint: i % 3});
     }
     scene.add(swirls); const pts = swirls;
-    const ex = {side, glitch, strikeUrl, feet: ()=>feet, ensurePlaced: ()=>{ if(!placed) placed = place(); return placed; }, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1};
+    const ex = {side, glitch, strikeUrl, id: friendId, feet: ()=>feet, ensurePlaced: ()=>{ if(!placed) placed = place(); return placed; }, m, glow, aura, floorGlow, pts, seeds, cx, cz, life: 0, dur, strike: -1};
     extras.push(ex);
     // Amber (Dec 12): supports (and Versus wingmen) appear as their 3D models when they have one; the 2D
     // pose art is only the fallback. The aura, floor glow and swirls stay the same around the model.
@@ -598,6 +598,9 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     if(e.model) e.model.play('throw', {force: true});   // 3D friend: their own throw / blast
     else if(e.strikeUrl){ const t2 = tex(e.strikeUrl); e.m.material.map = t2; e.glow.material.map = t2; e.m.material.needsUpdate = e.glow.material.needsUpdate = true; }
     const target = e.side === 'enemy' ? amy : enemy;
+    // Dec 14: the friend throws one of their own two props (data/moveVisualsExtra.js SUPPORT_PROPS)
+    const sup = e.id && supportVisualFor(e.id);
+    if(sup) try{ playMoveVisual(fxCtx, sup, e.side === 'enemy' ? 'enemy' : 'amy'); }catch(err){ console.warn('VFX support prop failed:', err); }
     setTimeout(()=>{ target.flash = 1.2; target.knock = 1.2; cam.shake = 0.2; burst(target.baseX, e.side === 'enemy' ? 0xff6080 : 0x7cc4ff); }, 220);
   }
   let pillar = null;
