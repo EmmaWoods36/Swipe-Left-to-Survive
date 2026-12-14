@@ -215,11 +215,14 @@ function makeSet(map, url, heavy){
     let a = (TOP - vLine) / Math.max(0.05, 1 - (qFeet + 0.11));
     a = Math.min(a, 0.96 / k, 1 / Math.max(0.2, 1 - qFeet + 0.03));
     a = Math.max(0.55, Math.min(a, crop));
+    let v0 = TOP - a, panNow = pan;   // v0: the height of the painting that sits at the bottom of the screen
+    const fit = window.SLTS_POLISH && window.SLTS_POLISH.fit({url, qFeet, k, a, v0, pan});   // test look (?polish=1): js/polish/polish.js
+    if(fit){ a = fit.a; v0 = fit.v0; panNow = fit.pan; }
     const sx = a * k;
-    const ox = Math.max(0, Math.min(1 - sx, 0.5 - 0.5 * sx + pan * sx));   // never past the painting's edge
-    mat.uniforms.uvMap.value.set(sx, ox, a, TOP - a);
+    const ox = Math.max(0, Math.min(1 - sx, 0.5 - 0.5 * sx + panNow * sx));   // never past the painting's edge
+    mat.uniforms.uvMap.value.set(sx, ox, a, v0);
     // where the painting's floor line lands on screen, then on the ground: the wall stands there
-    const qy = (vLine - (TOP - a)) / a;
+    const qy = (vLine - v0) / a;
     _p.set(0, qy * 2 - 1, 0.5).unproject(proj); _d.copy(_p).sub(proj.position).normalize();
     let seam = -45;
     if(_d.y < -0.004) seam = proj.position.z + _d.z * (-proj.position.y / _d.y);
@@ -237,6 +240,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   const giant = giantL || giantR;
   const shiftL = giantL ? (amyHeight - 1.75) * 0.32 : 0, shiftR = giantR ? (enemyHeight - 1.75) * 0.32 : 0;
   disposeStage3D();
+  if(window.SLTS_POLISH) bgUrl = window.SLTS_POLISH.room(bgUrl) || bgUrl;   // test look (?polish=1): js/polish/polish.js
   let renderer;
   try{
     renderer = new THREE.WebGLRenderer({antialias: QUALITY.antialias, alpha: false, powerPreference: 'high-performance'});
@@ -297,6 +301,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       f.group.add(m.group); m.setPalette(palette);
       f.model = m; f.card.visible = false; f.rim.visible = false; f.awaitingModel = false;
       addModelLights();
+      if(window.SLTS_POLISH) window.SLTS_POLISH.model({THREE, scene, renderer, group: m.group, fighters: [amy, enemy], quality: QUALITY.tier});   // test look (?polish=1)
       const amb = ambientFor(id); if(amb) attachAmbient(fxCtx, f, amb);   // halos / chain rings stay separate from the body
       // 3D Amy wears the closet pieces that have 3D versions (the rest: her base outfit; her afro if her hair isn't built yet)
       if(entry.parts && f.side === 'amy') for(const {slot, part} of partsForOutfit(amyOutfit, {hairBaked: !!entry.hairBaked}))
@@ -391,6 +396,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     // giants: low camera looking up at them, so they loom
     cam.base.y = giant ? (portrait ? 0.7 : 0.9) : (portrait ? 1.0 : 1.55);
     cam.look.y = giant ? (portrait ? tallest * 0.22 : tallest * 0.44) : (portrait ? 0.05 : 1.05);
+    if(window.SLTS_POLISH) window.SLTS_POLISH.frame({cam, camera, portrait, giant, tallest, reach, units: UNITS, stage, redo: resize});   // test look (?polish=1): js/polish/polish.js
     set.aim(camera, cam.base, cam.look);   // re-project the set from the new resting camera
   }
   resize();

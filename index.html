@@ -9,6 +9,9 @@
   <title>Swipe Left to Survive v2</title>
   <link rel="stylesheet" href="css/game.css?v=33" />
   <link rel="icon" href="data:,">
+  <!-- Visual polish, pass 1 (TEST). Off unless the address has ?polish=1; ?polish=0 turns it off again. -->
+  <link rel="stylesheet" href="css/polish.css?v=1" />
+  <script>try{var q=new URLSearchParams(location.search).get('polish');if(q==='1')sessionStorage.setItem('slts_polish','1');if(q==='0')sessionStorage.removeItem('slts_polish');if(sessionStorage.getItem('slts_polish')==='1')document.documentElement.classList.add('polish');}catch(e){}</script>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -33,5 +36,6 @@
   </div>
 
   <script type="module" src="js/main.js?v=139"></script>
+  <script type="module">if(document.documentElement.classList.contains('polish')) import('./js/polish/polish.js?v=1').catch(e => console.warn('polish look not loaded', e));</script>
 </body>
 </html>
