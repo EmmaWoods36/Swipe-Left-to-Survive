@@ -53,7 +53,7 @@ function openWardrobe(mode){
           <div id="wardrobeItems" class="wardrobe-grid"></div><div id="wardrobePager" class="pager closet-pager"></div></div>
       </div>
       <p class="wardrobe-rules">${shop || fitting
-        ? tx(`Try-ons are free. Buying a piece takes ${TIME_COSTS.shopping/60} hr of shopping. Bought pieces go to your closet; choose “Wear” to put them on.`,`試着は無料。購入は1点につき${TIME_COSTS.shopping/60}時間。買った服はクローゼットへ。「着る」を選ぶと着替える。`)
+        ? tx(`Try-ons are free. Bought pieces go to your closet; choose “Wear” to put them on.`,`試着は無料。買った服はクローゼットへ。「着る」を選ぶと着替える。`)
         : ''} ${tx('A new collection is arriving piece by piece. Everything here is 3D: 3D Amy wears it in the Date Fit Studio, and in fights once she fights in 3D.','新しいコレクションが少しずつ入荷中。ここの服はすべて3D。3Dのエイミーがデートコーデスタジオで着て、3Dで戦うようになったらバトルでも着る。')}</p>
       <p id="wardrobeStatus" class="wardrobe-status" role="status" aria-live="polite"></p>
       <footer id="wardrobeActions" class="wardrobe-actions"></footer>
@@ -113,7 +113,7 @@ function renderItems(){
       const tryBtn=button(mode==='fittingRoom'?(trying?tx('✓ Trying on','✓ 試着中'):tx('Try on','試着')):tx('Fitting room','試着室'),()=>{if(mode==='boutique')showFittingRoom(item);else{preview=equipItem(preview,item);renderDoll();renderItems();renderActions();}},trying?'selected':'');
       if(mode==='fittingRoom')tryBtn.setAttribute('aria-pressed',String(trying));
       card.append(tryBtn);
-      if(!owned){const buy=button(tx(`Buy · ${TIME_COSTS.shopping/60} hr`,`買う · ${TIME_COSTS.shopping/60}時間`),()=>buyItem(item),'primary');buy.disabled=state.funds<item.price;buy.title=tx(`Costs ${item.price} SLF and ${TIME_COSTS.shopping/60} hours`,`${item.price} SLFと${TIME_COSTS.shopping/60}時間かかる`);card.append(buy);}
+      if(!owned){const cost=item.price.toLocaleString('en-US');const buy=button(tx(`Buy · ${cost} SLF`,`買う · ${cost} SLF`),()=>buyItem(item),'primary');buy.disabled=state.funds<item.price;buy.title=tx(`Costs ${cost} SLF`,`${cost} SLFかかる`);card.append(buy);}
     }
     grid.append(card);
   }
@@ -126,8 +126,10 @@ function renderItems(){
 function buyItem(item){
   const result=purchaseItem(state,item);
   if(result==='purchased'){
-    advanceGameMinutes(TIME_COSTS.shopping);saveGame();renderHud();renderItems();renderActions();
-    status(tx(`Sabrina: Lovely choice! It’s in your closet — choose “Wear” to put it on. (−${item.price} SLF · now ${formatClockTime()})`,`サブリナ：素敵なチョイス！クローゼットに入れておいたよ。「着る」で着替えてね。（−${item.price} SLF・現在${formatClockTime()}）`));
+    // Buying costs Soft Life Funds only (Amber, Dec 14: two hours "for one piece of clothing is crazy"). It used to
+    // move the clock on by TIME_COSTS.shopping for every piece.
+    saveGame();renderHud();renderItems();renderActions();
+    status(tx(`Sabrina: Lovely choice! It’s in your closet — choose “Wear” to put it on. (−${item.price.toLocaleString('en-US')} SLF)`,`サブリナ：素敵なチョイス！クローゼットに入れておいたよ。「着る」で着替えてね。（−${item.price.toLocaleString('en-US')} SLF）`));
   }else if(result==='insufficient')status(tx('Not enough SLF yet.','SLFが足りないよ。'));
 }
 function renderActions(){

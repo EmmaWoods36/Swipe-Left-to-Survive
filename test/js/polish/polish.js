@@ -129,7 +129,7 @@ function watch(){
 
 // ------------------------------------------------------------------ battle stage hooks (called from js/battle/stage3d.js)
 const INK = 0x2a0f2e;
-const INK_DEFAULT = 'on';   // the outline shown when the address doesn't ask for one (see INK_STYLE below)
+const INK_DEFAULT = 'soft';   // Amber picked the thinner plum line (Dec 14); ?ink=on and ?ink=off still show the other two   // the outline shown when the address doesn't ask for one (see INK_STYLE below)
 const SHOE = 0.17;          // a fighter's front shoe reaches about this share of their height toward the viewer
 // Per-painting placement for fit(): [which backgrounds, feet line, pan, zoom]. Anything not listed uses 0.965, no pan, zoom 1.
 const ROOMS = [

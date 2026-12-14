@@ -5,6 +5,7 @@
 import {state} from '../state.js';
 import {AudioManager} from '../audioManager.js';
 import {startParticles} from './bossCinematic.js';
+import {LOVELOOP_GALLERY} from '../../data/loveLoopGallery.js';
 
 const L = (en, ja) => state.lang === 'ja' ? ja : en;
 const BG = {
@@ -23,6 +24,17 @@ const FACE = {
 // illustrated thumbnails for the posts she scrolls past.
 const AMY_ART = 'test/assets/intro/sprites/amy_prologue_clean.png';
 const TWO_AM_PROFILE = 'test/assets/portraits/loveloop/two_am.webp';
+// Jay's camera roll: five photos, the first is the one above (ChatGPT's gallery set, Dec 13). His card is about 110 px
+// wide and the whole scene moves on with a tap, so there are no buttons to flip them: the card turns to the next
+// photo by itself as the story reads his profile, with the same thin bars a LoveLoop card has.
+const TWO_AM_ROLL = (LOVELOOP_GALLERY.prologue && LOVELOOP_GALLERY.prologue.two_am) || [TWO_AM_PROFILE];
+function jayPhoto(s, i){
+  const card = s.screen.querySelector('.sc-profile'), img = card && card.querySelector('img'), u = TWO_AM_ROLL[i];
+  if(!img || !u) return;
+  img.onerror = () => { img.onerror = null; img.src = TWO_AM_PROFILE; };   // a photo that can't load: back to the first
+  img.src = u; anim(img, [{opacity: .35}, {opacity: 1}], 320);
+  card.querySelectorAll('.sc-roll i').forEach((b, k) => b.classList.toggle('on', k === i));
+}
 // Amber (Dec 12-13): no 2D fighters before the 3D ones, and nobody kicks. The stand-off before the fight used Amy's old
 // 2D low-stance sprite and Jay's old 2D battle sprite; it now uses the same conversation art as the rest of the scene.
 const AMY_FIGHT = AMY_ART;
@@ -162,12 +174,12 @@ const AFTER_CUES = [
   ['Amy sat up.', s => amyBounce(s, -5)],
   ['Her phone kept buzzing', s => buzz(s, 6)],
   ['That’s suspicious', s => floatText(s, '🤨', 'emoji')],
-  ['A profile card slid', s => { screen(s, 'match', `<div class="sc-profile photo"><img src="${TWO_AM_PROFILE}" alt="" onerror="this.onerror=null;this.src='${TWO_AM_TALK}';this.parentNode.classList.remove('photo')"><div class="sc-pname">${L('Jay', 'ジェイ')}, 29</div><div class="sc-bio"></div></div>
+  ['A profile card slid', s => { screen(s, 'match', `<div class="sc-profile photo"><img src="${TWO_AM_PROFILE}" alt="" onerror="this.onerror=null;this.src='${TWO_AM_TALK}';this.parentNode.classList.remove('photo')"><div class="sc-roll" aria-hidden="true">${TWO_AM_ROLL.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div><div class="sc-pname">${L('Jay', 'ジェイ')}, 29</div><div class="sc-bio"></div></div>
       <div class="sc-swipe"><span class="no">✕</span><span class="yes">♥</span></div>`); sfx('swipe'); }],
-  ['Bio:', s => { const b = s.screen.querySelector('.sc-bio'); if(b) b.textContent = L('Bio:', '自己紹介:'); }],
-  ['Not on here much', s => { const b = s.screen.querySelector('.sc-bio'); if(b) b.textContent = L('not on here much · just seeing what’s out there · no drama · come over?', 'あんまり見てない・様子見・面倒なの無理・来る？'); }],
-  ['Match now?', s => s.screen.querySelector('.sc-swipe')?.classList.add('ask')],
-  ['Amy should have swiped left', s => { const no = s.screen.querySelector('.no'); no && anim(no, [{transform: 'scale(1)'}, {transform: 'scale(1.25)'}, {transform: 'scale(1)'}], 700); }],
+  ['Bio:', s => { jayPhoto(s, 1); const b = s.screen.querySelector('.sc-bio'); if(b) b.textContent = L('Bio:', '自己紹介:'); }],
+  ['Not on here much', s => { jayPhoto(s, 2); const b = s.screen.querySelector('.sc-bio'); if(b) b.textContent = L('not on here much · just seeing what’s out there · no drama · come over?', 'あんまり見てない・様子見・面倒なの無理・来る？'); }],
+  ['Match now?', s => { jayPhoto(s, 3); s.screen.querySelector('.sc-swipe')?.classList.add('ask'); }],
+  ['Amy should have swiped left', s => { jayPhoto(s, 4); const no = s.screen.querySelector('.no'); no && anim(no, [{transform: 'scale(1)'}, {transform: 'scale(1.25)'}, {transform: 'scale(1)'}], 700); }],
   ['She tapped.', s => { const y = s.screen.querySelector('.yes'); y && anim(y, [{transform: 'scale(1)'}, {transform: 'scale(.8)'}, {transform: 'scale(1.3)'}], 400); sfx('click'); }],
   ['IT’S A MATCH', s => { sfx('match'); heartBurst(s, 40); s.root.classList.add('pinkflash'); setTimeout(() => s.root.classList.remove('pinkflash'), 900);
     const t = document.createElement('div'); t.className = 'sc-match'; t.textContent = L('IT’S A MATCH!', 'マッチしました！'); s.overlay.append(t);
@@ -202,7 +214,7 @@ const CHAT_SPEAKERS = {pre: ['MALIK', 'JADE', 'CHLOE', 'AMY'], after: ['JAY', 'A
 export function playOpeningCinematic(part, lines, onDone){
   if(!document.getElementById('stage') || !Element.prototype.animate) return false;
   const s = buildStage(part);
-  (part === 'pre' ? [AMY_ART, ...FEED.map(f => f[3])] : [AMY_ART, TWO_AM_PROFILE, TWO_AM_TALK]).forEach(u => { new Image().src = u; });
+  (part === 'pre' ? [AMY_ART, ...FEED.map(f => f[3])] : [AMY_ART, ...TWO_AM_ROLL, TWO_AM_TALK]).forEach(u => { new Image().src = u; });
   s.stopFx = startParticles(s.fx, 'bokeh');
   const cues = part === 'pre' ? PRE_CUES : AFTER_CUES;
   const used = new Set();
