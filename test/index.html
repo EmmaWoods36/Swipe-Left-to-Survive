@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <base href="../" />
+  <meta name="robots" content="noindex" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Swipe Left to Survive v2 (TEST)</title>
+  <link rel="stylesheet" href="test/css/game.css?v=33" />
+  <link rel="icon" href="data:,">
+  <!-- Visual polish, pass 1 (TEST). Off unless the address has ?polish=1; ?polish=0 turns it off again. -->
+  <link rel="stylesheet" href="test/css/polish.css?v=1" />
+  <script>
+    // TEST GAME defaults (tools/make_test_area.py): polish look on, staged 3D models shown.
+    try{
+      var p = new URLSearchParams(location.search);
+      if(p.get('polish') !== '0') document.documentElement.classList.add('polish');
+      
+    }catch(e){}
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header id="topBar" class="top-bar">
+      <div class="brand">
+        <div class="brand-mark">♡</div>
+        <div>
+          <h1 data-i18n="title">Swipe Left to Survive</h1>
+          <small data-i18n="tagline">A turn-based dating survival RPG</small>
+        </div>
+      </div>
+      <div id="hud" class="hud"></div>
+    </header>
+
+    <main id="stage" class="stage">
+      <div id="sceneBg" class="scene-bg"></div>
+      <div id="screenLayer" class="screen-layer"></div>
+      <div id="spriteLayer" class="sprite-layer"></div>
+      <div id="fxLayer" class="fx-layer"></div>
+      <div id="dialogueLayer" class="dialogue-layer hidden"></div>
+    </main>
+  </div>
+
+  <script type="module" src="test/js/main.js?v=139"></script>
+  <script type="module">if(document.documentElement.classList.contains('polish')) import('./test/js/polish/polish.js?v=1').catch(e => console.warn('polish look not loaded', e));</script>
+</body>
+</html>
