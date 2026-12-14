@@ -5,7 +5,7 @@ import {RED_FLAGS} from '../data/redFlags.js';
 import {GREEN_FLAGS} from '../data/greenFlags.js';
 import {SCENE_SPRITES} from '../data/sceneSprites.js';
 import {FRIENDS} from '../data/characters.js';
-import {talkPortraitActive, talkPortrait, moodFor, amyPortraitId, lineText as portraitSeed} from '../data/talkPortraits.js';
+import {talkPortraitActive, talkPortrait, talkPortraitFallback, moodFor, amyPortraitId, lineText as portraitSeed} from '../data/talkPortraits.js';
 import {applyTalkFrame} from '../data/talkFraming.js';
 
 let current = null;
@@ -322,7 +322,7 @@ function renderLine(){
       const spritePath = line.sceneSprite || line.reactions?.[sceneId] || portrait || resolveSceneSprite(sceneId,Math.max(0,turn));
       const isPortrait = !!portrait && spritePath === portrait;
       spriteEl.classList.toggle('talk-portrait', isPortrait);
-      if(isPortrait){ spriteEl.classList.remove('framed'); spriteEl.style.setProperty('--vn-box-top', boxTop() + 'px'); }
+      if(isPortrait){ spriteEl.classList.remove('framed'); spriteEl.style.setProperty('--vn-box-top', boxTop() + 'px'); footShade(); }
       spriteEl.classList.toggle('speaking', !isPortrait || speakerId === sceneId);
       if(spritePath){
         const img = imageWithFallback(spritePath, speakerName(current.lastSceneCharacter), 'vn-scene-sprite-img');
@@ -430,6 +430,8 @@ function measureFigure(img){
 }
 // Expression portraits stand ON the dialogue box: distance from the bottom of the screen to the
 // box's top edge (not the whole panel, which also holds the name tabs).
+// the shaded foot of the screen behind the dialogue box starts at the box's top edge (css: .vn-wrap::before)
+function footShade(){ const w = document.querySelector('#dialogueLayer .vn-wrap'); if(w) w.style.setProperty('--vn-foot', boxTop() + 'px'); }
 function boxTop(){
   const box = document.getElementById('vnNestedBorders') || document.getElementById('vnActiveBox');
   if(!box) return 190;
@@ -445,11 +447,15 @@ function renderAmyPortrait(line, speakerId){
   const lastAmy = mine[mine.length - 1];
   const src = talkPortrait(amyPortraitId(), moodFor(lastAmy), portraitSeed(lastAmy));
   lay.classList.add('with-amy');
-  el.style.setProperty('--vn-box-top', boxTop() + 'px');
+  el.style.setProperty('--vn-box-top', boxTop() + 'px'); footShade();
   el.classList.toggle('speaking', speakerId === 'amy' || speakerId === 'goddess_amy');
   el.classList.toggle('waiting', !mine.length);   // hasn't spoken yet: just a little dimmer
   let img = el.querySelector('img');
-  if(!img){ img = document.createElement('img'); img.alt = 'Amy'; el.append(img); }
+  if(!img){
+    img = document.createElement('img'); img.alt = 'Amy'; el.append(img);
+    // a long picture that can't load: her bust of the same mood, framed by its own numbers
+    img.addEventListener('error', () => { const fb = talkPortraitFallback(img.getAttribute('src')); if(fb){ img.src = fb; applyTalkFrame(img, amyPortraitId(), fb); } });
+  }
   if(src && !img.src.endsWith(src)) img.src = src;
   applyTalkFrame(img, amyPortraitId(), src);
 }

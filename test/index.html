@@ -4,6 +4,23 @@
   <meta charset="UTF-8" />
   <base href="../" />
   <meta name="robots" content="noindex" />
+  <script>
+  (function(){
+    var P = 'test:', S = Storage.prototype, get = S.getItem, set = S.setItem, del = S.removeItem;
+    try{
+      var ls = window.localStorage;
+      if(get.call(ls, P + 'seeded') === null){
+        var keys = []; for(var i = 0; i < ls.length; i++) keys.push(ls.key(i));
+        keys.forEach(function(k){ if(k && k.indexOf('slts') === 0 && get.call(ls, P + k) === null) set.call(ls, P + k, get.call(ls, k)); });
+        set.call(ls, P + 'seeded', '1');
+      }
+      var mine = function(st, k){ return st === ls && String(k).indexOf(P) !== 0; };
+      S.getItem = function(k){ return get.call(this, mine(this, k) ? P + k : k); };
+      S.setItem = function(k, v){ return set.call(this, mine(this, k) ? P + k : k, v); };
+      S.removeItem = function(k){ return del.call(this, mine(this, k) ? P + k : k); };
+    }catch(e){}
+  })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
@@ -12,7 +29,7 @@
   <link rel="stylesheet" href="test/css/game.css?v=33" />
   <link rel="icon" href="data:,">
   <!-- Visual polish, pass 1 (TEST). Off unless the address has ?polish=1; ?polish=0 turns it off again. -->
-  <link rel="stylesheet" href="test/css/polish.css?v=1" />
+  <link rel="stylesheet" href="test/css/polish.css?v=4" />
   <script>
     // TEST GAME defaults (tools/make_test_area.py): polish look on, staged 3D models shown.
     try{
@@ -45,6 +62,6 @@
   </div>
 
   <script type="module" src="test/js/main.js?v=139"></script>
-  <script type="module">if(document.documentElement.classList.contains('polish')) import('./test/js/polish/polish.js?v=1').catch(e => console.warn('polish look not loaded', e));</script>
+  <script type="module">if(document.documentElement.classList.contains('polish')) import('./test/js/polish/polish.js?v=3').catch(e => console.warn('polish look not loaded', e));</script>
 </body>
 </html>
