@@ -24,7 +24,19 @@ os.makedirs(out, exist_ok=True)
 
 # (x, y) points, in source pixels, inside leftover background that the automatic pass can't reach
 BG_POINTS = {'sabrina': {1: [(850, 1500)], 2: [(885, 1500)], 7: [(163, 1337)], 8: [(566, 130)]},   # 7: inside a bracelet; 8: between strands on top
-             'min': {9: [(665, 158)]}}   # white inside a loop of hair
+             'min': {9: [(665, 158)]},   # white inside a loop of hair
+             # Dec 13 green-flag sets: their baked checkerboard has more contrast than the Dec 11 art, so the
+             # flat-pocket rule misses it. Each point is inside a pocket looked at on a contact sheet: the gap
+             # between an arm and the body, between Xavier's raised hand and his neck, slivers in Christy's bob.
+             'xavier': {1: [(846, 1072)], 2: [(327, 1052)], 3: [(807, 1082)], 4: [(856, 1204)], 6: [(860, 1144)], 7: [(836, 1051)], 8: [(438, 450), (817, 1061)], 10: [(442, 519), (846, 1084)]},
+             'james': {7: [(741, 1187)], 9: [(793, 1060), (199, 1437)]},
+             'andrew': {1: [(204, 694)], 2: [(295, 1064)], 5: [(850, 1061), (607, 52)], 6: [(305, 1435)], 7: [(281, 1444)]},
+             'christy': {1: [(324, 402), (782, 356)], 2: [(782, 296), (798, 316), (798, 331), (789, 387), (369, 483)], 3: [(322, 414), (773, 283), (788, 302), (788, 320), (327, 346)], 4: [(417, 398), (846, 268), (426, 362)], 5: [(293, 383), (289, 457), (758, 293), (774, 330), (294, 426), (316, 482)], 6: [(314, 305), (502, 527), (769, 305), (782, 340), (344, 494), (770, 393), (308, 422)], 7: [(288, 433), (752, 270), (779, 395), (775, 411), (506, 517)], 8: [(306, 400), (344, 460), (768, 295), (780, 308), (776, 311), (773, 312), (772, 354)], 9: [(316, 421), (772, 300), (330, 336), (352, 480)], 10: [(736, 301), (260, 434), (720, 275), (273, 350), (266, 361)]},
+             }
+
+# (lightest channel, mean brightness) a spot between hair strands must reach to count as background.
+# Christy's Dec 13 art: the checkerboard between the strands of her bob is greyer than the Dec 11 white.
+HAIR_GAP = {'christy': (185, 205)}
 
 def smear(img, known, sigma):
     """Average of the known pixels around each pixel (normalised blur): a colour estimate that
@@ -115,14 +127,15 @@ for n, f in enumerate(files, 1):
     # within 40 px of the background. Eye whites sit further in; a white nail tip or a cream trim
     # has skin or fabric round it, not hair.
     near = cv2.dilate(bg.astype(np.uint8), np.ones((81, 81), np.uint8)).astype(bool)
-    spot = ((mx - mn < 25) & (mn > 200) & ~bg).astype(np.uint8)
+    gap_min, gap_lum = HAIR_GAP.get(cid, (200, 236))
+    spot = ((mx - mn < 25) & (mn > gap_min) & ~bg).astype(np.uint8)
     k3, lab3, st3, _ = cv2.connectedComponentsWithStats(spot, connectivity=8)
     for i in range(1, k3):
         if not 12 <= st3[i, 4] <= 3000: continue
         x, y, w, h = st3[i, :4]
         if not near[y:y + h, x:x + w].any(): continue
         m = lab3 == i
-        if lum[m].mean() < 236: continue
+        if lum[m].mean() < gap_lum: continue
         ring = cv2.dilate(m.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool) & ~m & ~bg
         if ring.any() and np.median(lum[ring]) < 110:
             bg |= m; print(f'   hair gap at {(int(x), int(y))}: {st3[i, 4]} px')

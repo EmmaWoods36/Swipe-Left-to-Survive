@@ -1,0 +1,240 @@
+/* Swipe Left to Survive: visual polish, pass 1 (TEST).
+ *
+ * Nothing in this file applies unless <html> has the class "polish". index.html adds that class
+ * only when the address has ?polish=1 (and removes it again with ?polish=0), so the normal game
+ * looks exactly as before. The matching script is js/polish/polish.js.
+ *
+ * Sections: 1 type and colour · 2 buttons and panels · 3 header · 4 title screen · 5 map
+ *           6 location screens · 7 battle · 8 results card · 9 closet/boutique · 10 motion
+ */
+
+@font-face{font-family:"SLTS Display";src:url(fonts/fredoka-latin-wght-normal.woff2) format("woff2");font-weight:300 700;font-style:normal;font-display:swap}
+@font-face{font-family:"SLTS Text";src:url(fonts/nunito-latin-wght-normal.woff2) format("woff2");font-weight:200 1000;font-style:normal;font-display:swap}
+
+/* ---------- 1. type and colour ---------- */
+html.polish{
+  --display:"SLTS Display","Hiragino Maru Gothic ProN","Zen Maru Gothic","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --text:"SLTS Text","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --ink:#16081c; --glass:rgba(22,9,30,.8); --glass-line:rgba(255,226,243,.26);
+  --hot2:#ff4fb6; --grape:#7b3fe4;
+}
+html.polish body{font-family:var(--text);font-weight:600;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+html.polish h1,html.polish h2,html.polish h3,html.polish h4,
+html.polish .btn,html.polish .hud-chip,html.polish .lang-toggle,html.polish .pin-label,
+html.polish .hp-label,html.polish .vn-tab-name,html.polish .map-clock-chip{font-family:var(--display)}
+html.polish h2{font-weight:600;letter-spacing:.005em}
+html.polish .muted{color:#e6cfe0}
+
+/* ---------- 2. buttons and panels ---------- */
+html.polish .btn{font-weight:600;letter-spacing:.01em;border-radius:14px;border:1px solid rgba(255,222,240,.38);
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05)),linear-gradient(180deg,rgba(122,61,178,.72),rgba(70,28,112,.78));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 16px rgba(8,2,12,.34);transition:transform .12s ease,filter .12s ease,border-color .12s ease}
+html.polish .btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.12);border-color:rgba(255,236,247,.7)}
+html.polish .btn:active:not(:disabled){transform:translateY(1px);filter:brightness(.96)}
+html.polish .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html.polish .btn.primary{border-color:rgba(255,214,238,.7);
+  background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0) 55%),linear-gradient(180deg,var(--hot2),#b02a9c 60%,#7d2bb0)}
+html.polish .btn.danger{background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 55%),linear-gradient(180deg,#e8415f,#a31f47)}
+html.polish .btn.disabled,html.polish .btn:disabled{filter:saturate(.45) brightness(.8);box-shadow:none}
+html.polish .btn-sub{font-family:var(--text);font-weight:700}
+html.polish .panel{border-radius:24px;border:1px solid var(--glass-line);background:var(--glass);
+  box-shadow:0 22px 60px rgba(6,1,10,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+
+/* ---------- 3. header: a slim status bar ---------- */
+html.polish .top-bar{background:linear-gradient(90deg,rgba(24,8,30,.96),rgba(58,20,66,.92));border-bottom:1px solid rgba(255,220,240,.2);box-shadow:0 6px 22px rgba(0,0,0,.3)}
+html.polish .brand h1{font-weight:700;letter-spacing:.005em;color:#fff;text-shadow:0 2px 0 #a3257f}
+html.polish .brand small{font-family:var(--text);font-weight:700;color:#f3c9e3}
+html.polish .brand-mark{border-radius:13px;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 6px 16px rgba(255,79,182,.35)}
+html.polish .hud-chip,html.polish .lang-toggle{font-weight:500;border-color:rgba(255,226,243,.3);background:rgba(255,255,255,.08)}
+html.polish .hud-chip b{font-weight:700}
+@media (min-width:901px){
+  html.polish .btn{font-size:15px}
+  html.polish .app-shell{grid-template-rows:56px minmax(0,1fr)}
+  html.polish .top-bar{padding:6px 16px}
+  html.polish .brand{gap:11px}
+  html.polish .brand-mark{width:38px;height:38px;font-size:23px}
+  html.polish .brand h1{font-size:23px}
+  html.polish .brand small{display:none}
+  html.polish .hud-chip,html.polish .lang-toggle{padding:6px 11px;font-size:13.5px}
+  html.polish .hud-chip[data-k]{display:inline-flex;align-items:center;gap:6px}
+  html.polish .hud-chip[data-k]::before{content:"";width:15px;height:15px;flex:none;background:currentColor;opacity:.92;
+    -webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+  html.polish .hud-chip[data-k="day"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 2v3M17 2v3M4 9h16M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")}
+  html.polish .hud-chip[data-k="clock"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3Cpath d='M12 7v5.500l3.500 2' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")}
+  html.polish .hud-chip[data-k="hp"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.3C.9 8.200 2.800 4.500 6.300 4.500c2 0 3.600 1 4.700 2.600l1 1.500 1-1.500c1.100-1.600 2.700-2.600 4.700-2.600 3.500 0 5.400 3.700 3.900 7.200C19.500 16.400 12 21 12 21z'/%3E%3C/svg%3E");color:#ff9ad0}
+  html.polish .hud-chip[data-k="hp"] b,html.polish .hud-chip[data-k="funds"] b{color:#fff}
+  html.polish .hud-chip[data-k="funds"]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 7.500A2.500 2.500 0 0 1 5.500 5H18v3h1.500A1.500 1.500 0 0 1 21 9.500v8A2.500 2.500 0 0 1 18.500 20h-13A2.500 2.500 0 0 1 3 17.500v-10zM16 12.500a1.500 1.500 0 1 0 0 3h3v-3h-3z'/%3E%3C/svg%3E");color:var(--gold)}
+}
+
+/* ---------- 4. title screen ---------- */
+@media (min-width:901px) and (min-height:540px){
+  html.polish body[data-screen="title"] .brand{visibility:hidden}
+  html.polish body[data-screen="title"] .center-screen{place-items:center start;padding:0;
+    background:linear-gradient(90deg,rgba(20,6,26,.86),rgba(20,6,26,.62) 34%,rgba(20,6,26,0) 62%)}
+  html.polish body[data-screen="title"] .panel{width:min(600px,92vw);margin-left:clamp(18px,5.5vw,84px);padding:0;border:0;background:none;box-shadow:none;overflow:visible;max-height:none}
+  html.polish body[data-screen="title"] .panel>h2{margin:0 0 18px}
+  html.polish body[data-screen="title"] .panel>p{margin:0 0 6px;max-width:30em;font-size:17px;line-height:1.45;color:#fbe6f2;text-shadow:0 2px 10px rgba(10,2,14,.8)}
+  html.polish body[data-screen="title"] .panel>p.subtitle{font-family:var(--display);font-weight:500;font-size:15px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+  html.polish body[data-screen="title"] .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px;max-width:440px}
+  html.polish body[data-screen="title"] .menu-grid .btn{padding:13px 14px;font-size:16.5px;border-radius:16px}
+  html.polish body[data-screen="title"] .menu-grid .btn.primary{grid-column:1/-1;font-size:19px;padding:15px 14px}
+}
+/* the lettering logo (built by polish.js from the title text) */
+html.polish .slts-logo{display:inline-block;font-family:var(--display);font-weight:700;line-height:.9;transform:rotate(-3deg);transform-origin:0 100%;filter:drop-shadow(0 14px 22px rgba(8,1,12,.55))}
+html.polish .slts-logo .l1{display:flex;align-items:center;gap:.16em;font-size:clamp(50px,7.4vw,98px);color:#fff;-webkit-text-stroke:.085em #a3197c;paint-order:stroke fill;text-shadow:0 .075em 0 #6d1173}
+html.polish .slts-logo .l2{display:inline-flex;align-items:center;gap:.22em;margin:.16em 0 0 .5em;padding:.12em .5em .16em;font-size:clamp(24px,3.5vw,46px);color:#3a0f3f;background:linear-gradient(180deg,#ffe38a,var(--gold));border-radius:.5em;transform:rotate(1.5deg);box-shadow:0 .14em 0 #b9741f}
+html.polish .slts-logo svg{width:.74em;height:.74em;flex:none}
+html.polish .slts-logo .x{filter:drop-shadow(0 .05em 0 #6d1173)}
+html.polish .slts-logo.ja .l1{font-size:clamp(40px,5.6vw,76px)}
+@media not all and (min-width:901px) and (min-height:540px){
+  html.polish .slts-logo{transform:rotate(-2deg);margin:2px 0 6px}
+  html.polish .slts-logo .l1{font-size:clamp(30px,8.6vw,46px)}
+  html.polish .slts-logo .l2{font-size:clamp(15px,4.2vw,22px)}
+  html.polish .slts-logo.ja .l1{font-size:clamp(24px,7vw,38px)}
+}
+
+/* ---------- 5. city map ---------- */
+html.polish .map-pin .pin-label{font-weight:600;letter-spacing:.01em;box-shadow:0 4px 12px rgba(20,4,26,.4)}
+html.polish .map-pin{transition:transform .14s ease}
+html.polish .map-pin:hover{transform:translate(-50%,-100%) scale(1.12)}
+
+/* ---------- 6. location screens: a dock along the bottom, so the room stays in view ---------- */
+@media (min-width:901px){
+  html.polish body.loc-screen .center-screen{place-items:end center;padding:0 22px 20px}
+  html.polish body.loc-screen .center-screen>.panel{width:min(1180px,100%);padding:14px 18px 16px;border-radius:22px;background:rgba(20,8,27,.84)}
+  html.polish body.loc-screen .center-screen>.panel>h2{margin:0;font-size:25px;display:inline-block;margin-right:14px}
+  html.polish body.loc-screen .center-screen>.panel>h2+p{display:inline;font-size:15px}
+  html.polish body.loc-screen .center-screen>.panel .menu-grid{margin-top:12px;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+  html.polish body.loc-screen .center-screen>.panel .menu-grid .btn{padding:11px 12px}
+}
+
+/* ---------- 7. battle: the fight gets the whole screen, the interface floats over it ---------- */
+html.polish .hp-label{font-weight:600;letter-spacing:.01em}
+html.polish .hp-face{display:none}
+@media (min-width:901px) and (min-height:540px){
+  html.polish body.in-battle[data-screen="battle"] .app-shell{grid-template-rows:minmax(0,1fr)}
+  html.polish body.in-battle[data-screen="battle"] .top-bar{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:40;padding:0;height:auto;background:none;border:0;box-shadow:none}
+  html.polish body.in-battle[data-screen="battle"] .brand,html.polish body.in-battle[data-screen="battle"] .hud-chip{display:none}
+  html.polish body.in-battle[data-screen="battle"] .hud{gap:6px;flex-wrap:nowrap}
+  html.polish body.in-battle[data-screen="battle"] .lang-toggle{padding:4px 9px;font-size:12px;background:rgba(18,6,24,.6);opacity:.6;transition:opacity .15s}
+  html.polish body.in-battle[data-screen="battle"] .lang-toggle:hover,html.polish body.in-battle[data-screen="battle"] .lang-toggle:focus-visible{opacity:1}
+
+  html.polish body.in-battle[data-screen="battle"] .battle-layout{grid-template-rows:auto minmax(0,1fr) auto}
+  html.polish body.in-battle[data-screen="battle"] .battle-bars{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;padding:14px 18px 0}
+  html.polish body.in-battle[data-screen="battle"] .hp-card{position:relative;width:min(37%,440px);min-height:66px;padding:8px 14px 9px 70px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(28,10,36,.9),rgba(18,6,24,.8));border:1px solid rgba(255,226,243,.24);box-shadow:0 10px 26px rgba(6,1,10,.45)}
+  html.polish body.in-battle[data-screen="battle"] #enemyHpCard{padding:8px 70px 9px 14px}
+  html.polish body.in-battle[data-screen="battle"] .hp-face{display:block;position:absolute;left:9px;top:8px;width:50px;height:50px;border-radius:50%;object-fit:cover;object-position:50% 10%;
+    background:#2a1030;border:2.5px solid var(--pink);box-shadow:0 0 0 2px rgba(18,6,24,.9)}
+  html.polish body.in-battle[data-screen="battle"] #enemyHpCard .hp-face{left:auto;right:9px;border-color:var(--red)}
+  html.polish body.in-battle[data-screen="battle"] .battle-layout.green #enemyHpCard .hp-face{border-color:var(--green)}
+  html.polish body.in-battle[data-screen="battle"] .hp-label{font-size:16px;margin-bottom:5px}
+  html.polish body.in-battle[data-screen="battle"] #enemyHpCard .hp-label span:first-child{letter-spacing:.04em}
+
+  html.polish body.in-battle[data-screen="battle"] .battle-actions{grid-template-columns:minmax(0,1fr) minmax(0,700px);align-items:end;gap:18px;padding:34px 18px 14px;border-top:0;
+    background:linear-gradient(180deg,rgba(12,3,16,0),rgba(12,3,16,.74) 30%,rgba(12,3,16,.93))}
+  html.polish body.in-battle[data-screen="battle"] .battle-log{align-self:end;border:0;background:none;border-radius:0;padding:0 6px 6px;max-height:112px;overflow:hidden;
+    font-size:18px;line-height:1.38;font-weight:700;color:#fff;text-shadow:0 2px 10px rgba(6,1,10,.9)}
+  html.polish body.in-battle[data-screen="battle"] .battle-log .log-kept{font-size:15px;opacity:.8;margin-bottom:4px}
+  html.polish body.in-battle[data-screen="battle"] .battle-buttons{border:0;background:none;border-radius:0;padding:0;overflow:visible;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  html.polish body.in-battle[data-screen="battle"] .battle-buttons .btn{min-height:50px;padding:7px 8px;font-size:14.5px;line-height:1.12;border-radius:14px}
+  html.polish body.in-battle[data-screen="battle"] .battle-buttons .btn-sub{font-size:10.5px;line-height:1.15;opacity:.82;margin-top:2px}
+  html.polish body.in-battle[data-screen="battle"] .battle-buttons .btn.wide{grid-column:span 2}
+  html.polish body.in-battle[data-screen="battle"] .battle-buttons .btn.danger{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0)),rgba(120,24,52,.72);border-color:rgba(255,150,170,.45)}
+}
+
+/* ---------- 8. results card ---------- */
+html.polish .panel.results-card{position:relative;width:min(560px,92vw);padding:30px 30px 24px;text-align:center;overflow:visible;
+  background:linear-gradient(180deg,#fff7ef,#ffe9f4);color:#3a1140;border:0;border-radius:26px;box-shadow:0 30px 80px rgba(6,1,10,.6),0 0 0 6px rgba(255,255,255,.14)}
+html.polish .panel.results-card>h2{margin:0 0 2px;font-size:44px;font-weight:700;color:#d91c8e;letter-spacing:.02em}
+html.polish .panel.results-card .msg-body{margin:10px 0 0;font-size:16px;line-height:1.5;color:#4a2350;font-weight:700;white-space:pre-line}
+html.polish .results-stamp{position:absolute;right:-16px;top:-22px;padding:8px 14px;border:4px solid #d4213f;border-radius:10px;color:#d4213f;background:rgba(255,247,239,.9);
+  font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.14em;text-transform:uppercase;transform:rotate(9deg);box-shadow:0 6px 16px rgba(60,10,30,.25);animation:sltsStamp .5s cubic-bezier(.2,1.6,.4,1) .25s both}
+html.polish .results-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px 0 4px}
+html.polish .results-chips span{padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #f2bfd9;font-family:var(--display);font-weight:600;font-size:14.5px;color:#6a1f6e}
+html.polish .results-chips span b{color:#d91c8e}
+html.polish .panel.results-card .choice-grid{margin-top:18px}
+html.polish .panel.results-card .btn{color:#fff}
+@keyframes sltsStamp{0%{opacity:0;transform:rotate(9deg) scale(2.2)}100%{opacity:1;transform:rotate(9deg) scale(1)}}
+
+/* ---------- 9. closet and boutique ---------- */
+html.polish .wardrobe-panel{border-radius:24px}
+html.polish .wardrobe-card{border-radius:14px}
+html.polish .wardrobe-tabs .btn{font-size:13px;padding:7px 10px;min-width:0}
+html.polish .wardrobe-tabs{flex-wrap:wrap}
+
+/* ---------- 10. motion ---------- */
+html.polish body[data-screen] .center-screen>.panel{animation:sltsRise .28s ease both}
+@keyframes sltsRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+html.polish body.reduced-motion .center-screen>.panel,html.polish body.reduced-motion .results-stamp{animation:none}
+@media (prefers-reduced-motion:reduce){html.polish .center-screen>.panel,html.polish .results-stamp{animation:none}}
+
+/* a small marker so nobody mistakes the test look for the live one. It sits in the top bar with the chips
+   (js/polish/polish.js puts it there), so it takes its own space and never covers a chip or a notice. */
+html.polish .polish-tag{flex:none;align-self:center;padding:2px 8px;border-radius:999px;background:rgba(255,214,107,.14);border:1px dashed rgba(255,226,160,.65);
+  color:#ffe2a0;font:700 10.5px/1.5 var(--display);letter-spacing:.09em;white-space:nowrap;pointer-events:none}
+@media (min-width:901px){html.polish body:not(.in-battle) .polish-tag::after{content:" LOOK · pass 1"}}
+
+/* ---------- 11. big screens: the interface grows with the window instead of staying phone-sized ---------- */
+@media (min-width:1600px) and (min-height:860px){
+  html.polish{--big:1.28}
+}
+@media (min-width:1900px) and (min-height:1000px){
+  html.polish{--big:1.5}
+}
+@media (min-width:2500px) and (min-height:1300px){
+  html.polish{--big:1.9}
+}
+@media (min-width:1600px) and (min-height:860px){
+  html.polish .app-shell{grid-template-rows:calc(56px * var(--big)) minmax(0,1fr)}
+  html.polish .top-bar>*{zoom:var(--big)}
+  html.polish body.in-battle[data-screen="battle"] .app-shell{grid-template-rows:minmax(0,1fr)}
+  html.polish body.in-battle[data-screen="battle"] .battle-bars,
+  html.polish body.in-battle[data-screen="battle"] .battle-actions,
+  html.polish body[data-screen="title"] .center-screen>.panel,
+  html.polish body.loc-screen .center-screen>.panel,
+  html.polish .panel.results-card{zoom:var(--big)}
+  html.polish body.in-battle[data-screen="battle"] .hp-card{width:min(37%,calc(1480px / var(--big) * .37))}
+}
+
+/* ---- Store, fitting room and closet on phones (Dec 13) ----
+   Held sideways, the heading, the rules text and the buttons took the whole panel and the item grid shrank to
+   nothing: the store showed no clothes at all, and the fitting room a doll 88px tall. Upright, the store's cards
+   were cut off just under their pictures. Here the panel fills the screen, the long rules text steps aside (the Buy
+   button already says "2 hr", and Sabrina says where a bought piece went), and cards are compact. */
+@media (max-height:560px){
+  html.polish .wardrobe-screen{padding:6px;align-items:stretch}
+  html.polish .wardrobe-panel{height:100%;max-height:100%;padding:10px 12px;gap:6px}
+  html.polish .shop-panel{width:min(720px,76%)}
+  html.polish .wardrobe-heading{display:flex;align-items:center;gap:10px;flex:none}
+  html.polish .wardrobe-heading h2{margin:0;font-size:18px}
+  html.polish .wardrobe-heading p{display:none}
+  html.polish .wardrobe-heading .talk-sabrina{margin-left:auto;padding:5px 12px;font-size:12px}
+  html.polish .wardrobe-rules{display:none}
+  html.polish .wardrobe-status:empty{display:none}
+  html.polish .wardrobe-status{font-size:11.5px;min-height:0}
+  html.polish .wardrobe-layout{flex:1 1 0;height:auto;min-height:0;grid-template-columns:minmax(120px,.4fr) minmax(0,1fr);gap:10px}
+  html.polish .store-layout{display:block}
+  html.polish .wardrobe-catalog{gap:5px}
+  html.polish .wardrobe-tabs{flex-wrap:nowrap;padding-bottom:2px}
+  html.polish .wardrobe-tabs .btn{padding:5px 9px;font-size:12px}
+  html.polish .wardrobe-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  /* compact card: picture, name on two lines at most, price, and its two buttons side by side */
+  html.polish .wardrobe-card{display:grid;grid-template-columns:1fr 1fr;gap:3px 5px;padding:6px;align-content:start}
+  html.polish .wardrobe-card>img,html.polish .wardrobe-card>b,html.polish .wardrobe-card>small{grid-column:1/-1}
+  html.polish .wardrobe-card>img{height:54px}
+  html.polish .wardrobe-card>b{font-size:11px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  html.polish .wardrobe-card>small{font-size:10.5px}
+  html.polish .wardrobe-card .btn{padding:5px 4px;font-size:11px;min-width:0}
+  html.polish .wardrobe-card .btn:first-of-type:last-of-type{grid-column:1/-1}
+  html.polish .closet-pager{margin:0;flex:none}
+  html.polish .closet-pager .btn{padding:3px 10px}
+  html.polish .wardrobe-actions{flex:none}
+  html.polish .wardrobe-actions .btn{padding:7px 8px;font-size:12px;min-width:0}
+}
+@media (max-width:700px) and (min-height:561px){
+  html.polish .shop-panel{max-height:94%}
+  html.polish .wardrobe-rules{display:none}
+  html.polish .store-layout{height:56vh}
+  html.polish .wardrobe-status:empty{display:none}
+}

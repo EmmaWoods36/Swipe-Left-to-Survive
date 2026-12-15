@@ -43,10 +43,23 @@ SETS = {
   'eli': ('npcs', {'neutral': [1, 3, 4], 'amused': [5], 'uncomfortable': [2]}, 'v2'),
   'sabrina': ('npcs', {'neutral': [2, 3, 4, 5], 'amused': [1, 8], 'skeptical': [6], 'uncomfortable': [7]}, 'v2'),
   'val': ('npcs', {'neutral': [1, 5, 7], 'amused': [2, 6], 'skeptical': [4], 'uncomfortable': [3]}, 'v2'),
+  # Dec 13 conversation sets from Amber for the four green flags (ten poses each; before this each had
+  # one image). Moods picked by looking at each face and gesture. No angry pose in any of the four.
+  # Besides the six usual moods there are three that only a tagged line asks for (data/lineMoods.js), so a
+  # wave, a startled face or a worried one never turns up on a line it doesn't fit:
+  #   greeting (a wave), surprised, concerned. talkPortraits.js falls back from them to the usual moods.
+  'xavier': ('green_flags', {'neutral': [1, 2, 3], 'amused': [4, 10], 'skeptical': [5],
+    'uncomfortable': [6], 'determined': [7], 'surprised': [8], 'concerned': [9]}, 'v2'),
+  'james': ('green_flags', {'neutral': [1, 2, 3, 4], 'amused': [5, 6], 'skeptical': [8],
+    'uncomfortable': [7], 'surprised': [9], 'concerned': [10]}, 'v2'),
+  'andrew': ('green_flags', {'neutral': [2, 3, 4], 'amused': [5, 6], 'skeptical': [8],
+    'uncomfortable': [7], 'greeting': [1], 'surprised': [9], 'concerned': [10]}, 'v2'),
+  'christy': ('green_flags', {'neutral': [1, 2, 3, 4, 10], 'amused': [5, 6], 'skeptical': [7],
+    'uncomfortable': [8], 'determined': [9]}, 'v2'),
 }
 # one approved image each: shown as their neutral; other moods pending (need art)
-SINGLES = ['andrew', 'xavier', 'james', 'christy',
-           'love_bomber', 'normal_fake', 'two_am', 'preference', 'coworker', 'house_date', 'demon', 'broke_dreamer',
+# (Andrew, Xavier, James and Christy left this list on Dec 13: they have sets above now)
+SINGLES = ['love_bomber', 'normal_fake', 'two_am', 'preference', 'coworker', 'house_date', 'demon', 'broke_dreamer',
            'millionaire', 'body_bag', 'dark_humor', 'old_young', 'lucien_reservation_mirage', 'roman_industry_mystery',
            'nico_boundary_pusher', 'blake_disruptor', 'julian_softboi_savior', 'ivy_mercer', 'simone_brooks', 'camila_reyes']
 # per-character torso share when the default cuts in a bad place
@@ -61,7 +74,7 @@ SOURCE_OVERRIDE = {
 # per-character cut, if the whole image ever needs trimming (none now: framing is done in data/talkFraming.js)
 TORSO_OVERRIDE = {}
 # characters whose cutouts have a light halo (Shun's UAT: Christy's bob, James's shirt edge, Xavier's glasses/hand)
-DEFRINGE = {'christy': 3, 'james': 2, 'xavier': 1}
+DEFRINGE = {}   # was Christy 3, James 2, Xavier 1 for their old single cut-outs; the Dec 13 sets are cut clean (tools/cut_scene_art.py)
 
 def clean(im, cid):
     """Fix cutout faults in the built copy (sources stay untouched):
@@ -147,9 +160,23 @@ def trim(im):
     return im.crop(a.getbbox())
 
 def head_width(im):
-    # width of the head: the alpha span ~6-10% of the way down from the top of the hair
+    # width of the head: the alpha span ~6-10% of the way down from the top of the hair.
+    # Only the run of pixels under the top of the hair counts: a raised hand beside the head (a wave,
+    # a finger pointing up, a hand at the glasses) is a separate run and must not widen the head.
     a = np.array(im.split()[3]) > 40; H = a.shape[0]
-    ws = [np.ptp(np.nonzero(a[r])[0]) for r in range(int(H * .06), int(H * .10)) if a[r].any()]
+    top = np.nonzero(a[:max(4, int(H * .02))].any(0))[0]
+    cx = int(np.median(top)) if len(top) else a.shape[1] // 2
+    ws = []
+    for r in range(int(H * .06), int(H * .10)):
+        row = a[r]
+        if not row.any(): continue
+        if not row[cx]: cx2 = int(np.nonzero(row)[0][np.argmin(np.abs(np.nonzero(row)[0] - cx))])
+        else: cx2 = cx
+        l = cx2
+        while l > 0 and row[l - 1]: l -= 1
+        r2 = cx2
+        while r2 < len(row) - 1 and row[r2 + 1]: r2 += 1
+        ws.append(r2 - l)
     return float(np.median(ws)) if ws else None
 
 # Scales fixed by hand, per source pose, for sets whose outlines changed after their framing was

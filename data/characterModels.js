@@ -73,8 +73,11 @@ export const CHARACTER_MODELS = {
   dark_humor: {name: "Derrick / Dark Humor Guy", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/dark_humor/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   old_young: {name: "Victor / Old Young-Girl Guy", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/old_young/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   lucien_reservation_mirage: {name: "Lucien Moreau", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/lucien_reservation_mirage/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
-  roman_industry_mystery: {name: "Roman Vega", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/roman_industry_mystery/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
-  nico_boundary_pusher: {name: "Nico Hart", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/nico_boundary_pusher/model.glb'},
+  // Dec 14 (Amber): "The 3D character you have under Roman is actually Nico." The Dec 13 roster file was labelled
+  // Roman, so it was built and registered as Roman; it is Nico Hart. The same model now stands for Nico, and Roman
+  // goes back to his drawing until Amber finds which model is his.
+  roman_industry_mystery: {name: "Roman Vega", group: 'red_flags', status: 'pending', glb: 'assets/3d/characters/roman_industry_mystery/model.glb'},
+  nico_boundary_pusher: {name: "Nico Hart", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/nico_boundary_pusher/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster (file labelled "Roman"), build_cast_model
   blake_disruptor: {name: "Blake Sterling", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/blake_disruptor/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model; face still on ChatGPT's hold list
   julian_softboi_savior: {name: "Julian Cross", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/julian_softboi_savior/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/love_bomber/model.glb', clips: CAST_CLIPS, props: true},
@@ -109,8 +112,15 @@ export const DEV_MODELS = {
   // assets/3d/characters/amy/source/amy_base_tripo.fbx (originals kept).
   // Dec 12 dress-up base: regular Amy's own face, afro and earrings with pink starter coverage; the closet's
   // 3D pieces are fitted against this one (source/dec12/02_Amy_Dress_Up_Base.glb). Her afro is part of it.
+  // fit (Dec 14): the dress-up body is heavier below the waist than regular Amy (thighs ~22% thicker than her legs in
+  // jeans, hips ~25% deeper), so every skirt and trouser fitted on it came out too big for her. js/battle/bodyFit.js
+  // narrows the body and each piece it wears, in the bind pose, to her measurements. scale: [height, factor] from
+  // ankle (no change) through calf, knee and thigh to the waist (no change); axis: [height, x, z] of the leg's
+  // centre line (ankle, knee, hip joint, then the middle of the body). Heights are in model units (she is 0.978 tall).
   amy_dressup_v2: {
-    glb: 'assets/3d/characters/amy/amy_dressup_v2.glb', clips: AMY_CLIPS, parts: true, hairBaked: true
+    glb: 'assets/3d/characters/amy/amy_dressup_v2.glb', clips: AMY_CLIPS, parts: true, hairBaked: true,
+    fit: {id: 'regular_amy_v3', snugBelow: 0.56, scale: [[0.15, 1], [0.21, 0.83], [0.58, 0.83], [0.69, 1]],
+      axis: [[0.101, 0.124, -0.013], [0.342, 0.082, 0.021], [0.545, 0.055, 0.013], [0.62, 0, 0.013]]}
   },
   // regular Amy for the Studio until she's approved for battle (same file as CHARACTER_MODELS.amy)
   amy_regular_v1: {

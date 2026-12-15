@@ -1,12 +1,17 @@
 import {state, andrewName} from './state.js';
+import {talkArt} from '../data/artAlias.js';
 import {t} from './localization.js';
 import {imageWithFallback,Asset, setBackground} from './assets.js';
 import {RED_FLAGS} from '../data/redFlags.js';
+import {callName} from '../data/callNames.js';
+import {ART_GRADE} from '../data/artFit.js';
 import {GREEN_FLAGS} from '../data/greenFlags.js';
 import {SCENE_SPRITES} from '../data/sceneSprites.js';
 import {FRIENDS} from '../data/characters.js';
-import {talkPortraitActive, talkPortrait, moodFor, amyPortraitId, lineText as portraitSeed} from '../data/talkPortraits.js';
+import {talkPortraitActive, talkPortrait, talkPortraitFallback, bossPortrait, moodFor, amyPortraitId, lineText as portraitSeed} from '../data/talkPortraits.js';
 import {applyTalkFrame} from '../data/talkFraming.js';
+import {startParticles} from './scenes/bossCinematic.js';
+import {AudioManager} from './audioManager.js';
 
 let current = null;
 let typingTimer = null;
@@ -38,6 +43,14 @@ function isBoss(characterId){
   return characterId === 'algorithm' || characterId === 'pattern';
 }
 
+// Puts a character's colour correction on a picture of them (css: .graded reads the three numbers)
+export function gradeArt(img, id){
+  const g = ART_GRADE[id];
+  if(!g || !img) return;
+  img.classList.add('graded');
+  img.style.setProperty('--gb', g[0]); img.style.setProperty('--gs', g[1]); img.style.setProperty('--gc', g[2]);
+}
+
 // Get speaker display name
 function speakerName(characterId){
   if(!characterId) return '';
@@ -47,7 +60,9 @@ function speakerName(characterId){
   if(characterId === 'algorithm') return state.lang === 'ja' ? 'アルゴリズム' : 'The Algorithm';
   if(characterId === 'pattern') return state.lang === 'ja' ? 'パターン' : 'The Pattern';
   const rf = RED_FLAGS[characterId];
-  if(rf) return state.lang === 'ja' ? (rf.jaName || rf.name) : rf.name;
+  // Their human name (Jay, Nico...), never the fight title: Amber, Dec 14 - "It shouldn't say their villain
+  // names unless they're fighting." Scenes name their speakers themselves; this is the fallback for a line that doesn't.
+  if(rf) return callName(rf, state.lang);
   const gf = GREEN_FLAGS[characterId];
   if(gf) return state.lang === 'ja' ? (gf.jaName || gf.name) : gf.name;
   const friend = FRIENDS[characterId];
@@ -59,7 +74,7 @@ function speakerName(characterId){
 const CLEAN_TALK_SPRITES = new Set(["algorithm", "andrew", "blake_disruptor", "body_bag", "broke_dreamer", "camila_reyes", "christy", "coworker", "dark_humor", "demon", "house_date", "ivy_mercer", "james", "julian_softboi_savior", "love_bomber", "lucien_reservation_mirage", "millionaire", "nico_boundary_pusher", "normal_fake", "old_young", "pattern", "preference", "roman_industry_mystery", "simone_brooks", "two_am", "xavier"]);
 function resolveSceneSprite(characterId, lineIndex){
   if(!characterId) return null;
-  if(CLEAN_TALK_SPRITES.has(characterId)) return `assets/sprites/clean/talk/${characterId}.png`;
+  if(CLEAN_TALK_SPRITES.has(characterId)) return talkArt(characterId);
   const expressions = SCENE_SPRITES[characterId];
   if(expressions?.length) return expressions[(lineIndex || 0) % expressions.length];
   // Use battle sprites for villains
@@ -102,9 +117,11 @@ function buildSpeakerRegistry(lines){
   return speakers;
 }
 
-export function playScene(lines, {onComplete=null, skippable=true, normalNpc=false}={}){
+// boss: 'algorithm' | 'pattern' for a boss conversation (js/scenes/bossTalk.js). Only then does a boss show a picture:
+// as a dark shape on lines marked shape:true, as his face otherwise. Everywhere else a boss is still the "?" box.
+export function playScene(lines, {onComplete=null, skippable=true, normalNpc=false, boss=null}={}){
   stopDialogue();
-  current = {lines, index:0, onComplete, skippable, normalNpc, fullLine:'', speakers:[]};
+  current = {lines, index:0, onComplete, skippable, normalNpc, fullLine:'', speakers:[], boss: isBoss(boss) ? boss : null, bossLook: null};
   current.speakers = buildSpeakerRegistry(lines);
   // the other person is on screen from the first line when the scene opens on Amy's line
   // (only then, so narrated entrances still reveal the character when they speak)
@@ -114,6 +131,7 @@ export function playScene(lines, {onComplete=null, skippable=true, normalNpc=fal
   state.dialogueActive = true;
   layer().classList.remove('hidden');
   renderDialogueBox();
+  if(current.boss) startBossMood(current.boss);
   layer().classList.toggle('with-amy', !!current.amyIn);   // set before any art is placed, so it all stands on the box
   window.addEventListener('slts:languageChanged', rerenderCurrentLine);
   // The box, its line and its buttons stay hidden until the art for the first line is ready, so the scene opens
@@ -124,6 +142,7 @@ export function playScene(lines, {onComplete=null, skippable=true, normalNpc=fal
   for(const l of lines){
     const id = (l.character === 'amy' || l.character === 'goddess_amy') ? (current.amyIn ? amyPortraitId() : null) : l.character;
     const u = id && talkPortrait(id, moodFor(l), portraitSeed(l)); if(u && !first.includes(u)) rest.add(u);
+    if(current.boss && isBoss(l.character)) rest.add(bossPortrait(l.character, l.mood || 'neutral'));
   }
   const load = u => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = u; if(im.decode) im.decode().then(res, res); });
   const open = () => { if(current !== me || me.ready) return; me.ready = true; layer().classList.remove('vn-loading'); renderLine(); };
@@ -218,6 +237,7 @@ function renderDialogueBox(){
 export function stopDialogue(){
   if(typingTimer) clearInterval(typingTimer);
   typingTimer = null;
+  stopBossMood();
   current = null;
   state.dialogueActive = false;
   layer().classList.add('hidden');
@@ -225,7 +245,10 @@ export function stopDialogue(){
   window.removeEventListener('slts:languageChanged', rerenderCurrentLine);
 }
 
-function setSceneCg(url){
+// url: the picture, or false to take it away. fit 'whole' shows the entire picture in the space
+// above the text box (for pictures whose point is at the bottom, where the box would hide it);
+// otherwise it fills the screen behind the box.
+function setSceneCg(url, fit){
   const L = layer(); if(!L) return;
   let el = L.querySelector('.vn-cg');
   if(!url){
@@ -234,11 +257,24 @@ function setSceneCg(url){
     return;
   }
   if(!el){ el = document.createElement('div'); el.className = 'vn-cg'; el.setAttribute('aria-hidden', 'true'); L.prepend(el); }
-  el.style.backgroundImage = `url('${url}')`;
-  el.style.setProperty('--cg', `url('${url}')`);   // blurred copy behind it fills any see-through specks in the art
+  // The picture and a blurred copy behind it (which fills see-through specks, and the sides of
+  // a 'whole' picture) are both drawn by the stylesheet from --cg. A full address, because a
+  // stylesheet reads a relative one from its own folder (css/): the blurred copy never loaded.
+  el.dataset.cg = url;
+  el.style.setProperty('--cg', `url('${new URL(url, document.baseURI).href}')`);
+  el.classList.toggle('whole', fit === 'whole');
+  if(fit === 'whole'){ fitWholeCg(); requestAnimationFrame(fitWholeCg); setTimeout(fitWholeCg, 400); }   // again once the new line has set the box's height
   L.classList.add('has-cg');
   requestAnimationFrame(() => el.classList.add('on'));
 }
+// a 'whole' picture stops where the text box starts
+function fitWholeCg(){
+  const L = layer(), el = L && L.querySelector('.vn-cg.whole'), box = L && L.querySelector('.vn-box');
+  if(!el || !box) return;
+  const floor = L.getBoundingClientRect().bottom - box.getBoundingClientRect().top;
+  el.style.setProperty('--cg-floor', Math.max(0, Math.round(floor)) + 'px');
+}
+window.addEventListener('resize', fitWholeCg);
 
 function lineText(line){
   if(!line) return '';
@@ -250,6 +286,8 @@ function lineSpeaker(line){
   if(line.character === 'andrew') return andrewName();
   if(['james','xavier','christy'].includes(line.character)) return speakerName(line.character);
   if(typeof line.speaker === 'string') return line.speaker;
+  // a villain's line with no speaker written on it shows his human name, not an empty tag (and never his fight title)
+  if(!line.speaker && ((RED_FLAGS[line.character] && !isBoss(line.character)) || FRIENDS[line.character])) return speakerName(line.character);
   return (line.speaker && (line.speaker[state.lang] || line.speaker.en)) || '';
 }
 
@@ -298,7 +336,7 @@ function renderLine(){
   }
 
   // Full-screen CG (endings, story beats): a line with cg shows that picture until a line sets cg:false
-  if('cg' in line) setSceneCg(line.cg);
+  if('cg' in line) setSceneCg(line.cg, line.cgFit);
   // a line can also move the scene somewhere else (e.g. a dream, then the next morning)
   if(line.bg) setBackground(line.bg);
 
@@ -307,7 +345,13 @@ function renderLine(){
   if(spriteEl){
     spriteEl.innerHTML = '';
     const isBossSpeaker = isBoss(speakerId);
-    if(isBossSpeaker){
+    // a boss conversation: he is on screen from his first line (or from a line that says enter:'<boss>') and stays
+    // there while Amy or the narrator has the line
+    const bossOn = current.boss && (isBossSpeaker ? speakerId : isBoss(line.enter) ? line.enter : isBoss(current.lastSceneCharacter) ? current.lastSceneCharacter : null);
+    spriteEl.classList.toggle('boss-portrait', !!bossOn);
+    if(bossOn){
+      renderBossPortrait(spriteEl, line, bossOn, isBossSpeaker);
+    } else if(isBossSpeaker){
       spriteEl.innerHTML = '<div class="vn-scene-obscured"><span>?</span></div>';
     } else {
       // Resolve each speaking turn, never cache the first expression in the registry.
@@ -322,12 +366,14 @@ function renderLine(){
       const spritePath = line.sceneSprite || line.reactions?.[sceneId] || portrait || resolveSceneSprite(sceneId,Math.max(0,turn));
       const isPortrait = !!portrait && spritePath === portrait;
       spriteEl.classList.toggle('talk-portrait', isPortrait);
-      if(isPortrait){ spriteEl.classList.remove('framed'); spriteEl.style.setProperty('--vn-box-top', boxTop() + 'px'); }
+      if(isPortrait){ spriteEl.classList.remove('framed'); spriteEl.style.setProperty('--vn-box-top', boxTop() + 'px'); footShade(); }
       spriteEl.classList.toggle('speaking', !isPortrait || speakerId === sceneId);
       if(spritePath){
         const img = imageWithFallback(spritePath, speakerName(current.lastSceneCharacter), 'vn-scene-sprite-img');
         spriteEl.append(img);
         if(isPortrait) applyTalkFrame(img, sceneId, spritePath);   // Amy's scale, standing at their real height next to her
+        // colour evened out across the cast (data/artFit.js): the washed-out sets gain colour, the villains a little light
+        if(isPortrait) gradeArt(img, sceneId);
         if(!isPortrait) frameBust(img, spriteEl);   // expression portraits are already torso-up: same frame and scale as Amy's
       }
     }
@@ -335,16 +381,75 @@ function renderLine(){
 
   renderAmyPortrait(line, speakerId);
   if(line.fx) window.dispatchEvent(new CustomEvent('slts:sceneFx',{detail:line.fx}));
+  // A boss's own lines in a boss conversation: The Algorithm's text resolves out of noise, The Pattern speaks slowly.
+  const bossVoice = current.boss && isBoss(speakerId) ? speakerId : null;
+  layer().classList.toggle('boss-speaking', !!bossVoice);
+  const textEl = document.getElementById('vnText');
+  if(textEl) textEl.dataset.text = '';
   typingTimer = setInterval(()=>{
     charIndex += 1;
     renderedText = current.fullLine.slice(0,charIndex);
     const el = document.getElementById('vnText');
-    if(el) el.textContent = renderedText;
-    if(charIndex >= current.fullLine.length){
+    const done = charIndex >= current.fullLine.length;
+    if(el){
+      el.textContent = renderedText + (bossVoice === 'algorithm' && !done ? NOISE[Math.random() * NOISE.length | 0] + NOISE[Math.random() * NOISE.length | 0] : '');
+      if(bossVoice) el.dataset.text = renderedText;   // css draws a faint second copy from this (the echo)
+    }
+    if(done){
       clearInterval(typingTimer);
       typingTimer = null;
     }
-  }, 18);
+  }, bossVoice === 'pattern' ? 44 : bossVoice ? 24 : 18);
+}
+
+// ---------------- boss conversations ----------------
+const NOISE = '01♥✕▓▒░#%&?';
+let bossFx = null;
+// the mood of the whole screen while a boss talks: dark, his particles (falling code / smoke and embers) behind everyone
+function startBossMood(id){
+  const L = layer();
+  L.classList.add('vn-boss', 'vn-boss-' + id);
+  const c = document.createElement('canvas'); c.className = 'vn-boss-fx'; c.setAttribute('aria-hidden', 'true');
+  const bg = L.querySelector('.vn-overlay-bg'); (bg ? bg.after(c) : L.prepend(c));
+  let stop = null; try{ stop = startParticles(c, id); }catch(e){}
+  bossFx = {id, stop};
+}
+function stopBossMood(){
+  const L = layer(); if(!L) return;
+  if(bossFx && bossFx.stop) try{ bossFx.stop(); }catch(e){}
+  bossFx = null;
+  L.classList.remove('vn-boss', 'vn-boss-algorithm', 'vn-boss-pattern', 'boss-speaking', 'boss-jolt');
+}
+// His picture: a dark shape while the line (or the last line he had) says shape:true, his face otherwise. The first
+// line that shows the face plays the reveal.
+function renderBossPortrait(spriteEl, line, bossId, speaking){
+  const was = current.bossLook;
+  if(speaking || !was) current.bossLook = {id: bossId, mood: (speaking && line.mood) || (was && was.mood) || 'neutral', shape: speaking ? !!line.shape : (was ? was.shape : true)};
+  const look = current.bossLook;
+  current.lastSceneCharacter = bossId;
+  const src = bossPortrait(bossId, look.mood);
+  spriteEl.innerHTML = '';
+  spriteEl.classList.add('talk-portrait'); spriteEl.classList.remove('framed');
+  spriteEl.classList.toggle('shape', look.shape);
+  spriteEl.classList.toggle('speaking', speaking);
+  spriteEl.style.setProperty('--vn-box-top', boxTop() + 'px'); footShade();
+  if(!src) return;
+  const img = imageWithFallback(src, '', 'vn-scene-sprite-img');
+  spriteEl.append(img);
+  applyTalkFrame(img, bossId, src);
+  const reveal = speaking && !look.shape && (!was || was.shape);
+  const entering = !was;
+  spriteEl.classList.remove('boss-reveal', 'boss-enter');
+  if(reveal || entering){
+    void spriteEl.offsetWidth;   // restart the animation
+    spriteEl.classList.add(reveal ? 'boss-reveal' : 'boss-enter');
+  }
+  // the jolt (shake, flash, a hit sound) is for the moment a shape becomes a face, and for lines that ask for it;
+  // a boss who simply opens a scene with his face already known glitches or bleeds in without it
+  if((reveal && was) || (speaking && line.jolt)){
+    const L = layer(); L.classList.remove('boss-jolt'); void L.offsetWidth; L.classList.add('boss-jolt');
+    try{ AudioManager.playSfx('damage'); }catch(e){}
+  }
 }
 
 function rerenderCurrentLine(){
@@ -430,6 +535,8 @@ function measureFigure(img){
 }
 // Expression portraits stand ON the dialogue box: distance from the bottom of the screen to the
 // box's top edge (not the whole panel, which also holds the name tabs).
+// the shaded foot of the screen behind the dialogue box starts at the box's top edge (css: .vn-wrap::before)
+function footShade(){ const w = document.querySelector('#dialogueLayer .vn-wrap'); if(w) w.style.setProperty('--vn-foot', boxTop() + 'px'); }
 function boxTop(){
   const box = document.getElementById('vnNestedBorders') || document.getElementById('vnActiveBox');
   if(!box) return 190;
@@ -445,11 +552,15 @@ function renderAmyPortrait(line, speakerId){
   const lastAmy = mine[mine.length - 1];
   const src = talkPortrait(amyPortraitId(), moodFor(lastAmy), portraitSeed(lastAmy));
   lay.classList.add('with-amy');
-  el.style.setProperty('--vn-box-top', boxTop() + 'px');
+  el.style.setProperty('--vn-box-top', boxTop() + 'px'); footShade();
   el.classList.toggle('speaking', speakerId === 'amy' || speakerId === 'goddess_amy');
   el.classList.toggle('waiting', !mine.length);   // hasn't spoken yet: just a little dimmer
   let img = el.querySelector('img');
-  if(!img){ img = document.createElement('img'); img.alt = 'Amy'; el.append(img); }
+  if(!img){
+    img = document.createElement('img'); img.alt = 'Amy'; el.append(img);
+    // a long picture that can't load: her bust of the same mood, framed by its own numbers
+    img.addEventListener('error', () => { const fb = talkPortraitFallback(img.getAttribute('src')); if(fb){ img.src = fb; applyTalkFrame(img, amyPortraitId(), fb); } });
+  }
   if(src && !img.src.endsWith(src)) img.src = src;
   applyTalkFrame(img, amyPortraitId(), src);
 }

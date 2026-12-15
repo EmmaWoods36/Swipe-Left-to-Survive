@@ -6,14 +6,15 @@
 import {state} from '../state.js';
 import {motionReduced} from '../settings.js';
 import {AudioManager} from '../audioManager.js';
-import {eyeStrip} from '../../data/eyeStrips.js';
+import {eyeStrip, stripFacing} from '../../data/eyeStrips.js';
 import {fitStrip} from './vfx.js';
+import {artId, talkArt} from '../../data/artAlias.js';
 
 const T = (en, ja) => state.lang === 'ja' ? (ja || en) : en;
-const TALK = id => `assets/sprites/clean/talk/${id}.png`;
+const TALK = id => talkArt(id);
 
 // Where each character's eyes are in their art (fraction of the image height), measured by hand.
-const EYES = {two_am: .165, preference: .17, coworker: .135, house_date: .15, demon: .19, broke_dreamer: .195,
+const EYES = {two_am: .165, two_am_dec14: .166, preference: .17, coworker: .135, house_date: .15, demon: .19, broke_dreamer: .195,
   millionaire: .18, body_bag: .2, dark_humor: .175, old_young: .19, lucien_reservation_mirage: .165,
   roman_industry_mystery: .18, nico_boundary_pusher: .15, blake_disruptor: .15, julian_softboi_savior: .16,
   love_bomber: .205, ivy_mercer: .16, simone_brooks: .185, camila_reyes: .15, normal_fake: .175};
@@ -22,7 +23,8 @@ const EYES = {two_am: .165, preference: .17, coworker: .135, house_date: .15, de
 export const BIG_MOVE_THEMES = {
   amy:        {art: 'assets/sprites/clean/fullbody/amy.png', face: .195, eyeZoom: 3.2, colors: ['#ff5fc4', '#ffd36b', '#2a0a2e'], motifs: ['✦', '♡', '✧', '👑', '💅', '✦'], style: 'rise', title: ['Amy', 'エイミー']},
   goddess:    {art: 'assets/sprites/clean/amy/goddess_amy_v2.webp', face: .2, eyeZoom: 3.4, colors: ['#ffd36b', '#ff9ad5', '#3a1030'], motifs: ['✦', '♡', '☾', '✧', '❀'], style: 'orbit', rays: true, title: ['Goddess Amy', '女神エイミー']},
-  two_am:     {colors: ['#5a6cff', '#b28dff', '#070a22'], motifs: ['wyd', 'u up?', '💬', '📱', '🌙', 'come thru', '2:00'], style: 'rain'},
+  // Jay was blue and violet. Amber, Dec 14: "purple is Amy, blue is her friends who are support. He should be red."
+  two_am:     {colors: ['#e8324f', '#ff8a9c', '#16050c'], motifs: ['wyd', 'u up?', '💬', '📱', '🌙', 'come thru', '2:00'], style: 'rain'},
   preference: {colors: ['#d8a541', '#c01f3a', '#1d0c07'], motifs: ['⚔️', '🛡️', '“exotic”', '“preference”', '👑'], style: 'burst'},
   coworker:   {colors: ['#38c6b7', '#9aa7b3', '#0b1b22'], motifs: ['📎', '📊', '☕', '💼', '🔔 Slack', '“quick sync?”'], style: 'rain'},
   house_date: {colors: ['#ff9a4d', '#ffd29a', '#2a1406'], motifs: ['🛋️', '📺', '🍕', '“Netflix?”', '🧾 $0'], style: 'float'},
@@ -152,7 +154,9 @@ export function playBigMove({who, side = 'enemy', moveName, characterName, subti
     const box = document.createElement('div'); box.className = 'bm-stripbox';
     const st = document.createElement('img'); st.className = 'bm-strip'; st.alt = ''; st.src = stripUrl;
     box.append(st); root.querySelector('.bm-eyes').after(box);
-    requestAnimationFrame(() => fitStrip(st, {box, target: .52, fill: 'flash', share: .86, pass: side === 'enemy' ? 'right' : 'left', dur: (parseFloat(root.style.getPropertyValue('--dur')) || 2600) / 1000}));
+    // face the other fighter, like the VS screen: whoever is on the left looks right, and the other way round
+    const facing = stripFacing(stripUrl), mirrored = side === 'enemy' ? facing === 'R' : facing === 'L';
+    requestAnimationFrame(() => fitStrip(st, {box, target: .52, mirrored, fill: 'flash', share: .86, pass: side === 'enemy' ? 'right' : 'left', dur: (parseFloat(root.style.getPropertyValue('--dur')) || 2600) / 1000}));
   }
   const eyes = root.querySelector('.bm-eyes-inner');
   eyes.style.backgroundImage = `url("${art}")`;
@@ -177,7 +181,7 @@ export function playBigMove({who, side = 'enemy', moveName, characterName, subti
       }
     }catch(e){}
     if(theme.faceX !== undefined) cx = theme.faceX;
-    const eyeFrac = theme.face ?? EYES[who] ?? top + .1;
+    const eyeFrac = theme.face ?? EYES[artId(who, 'talk')] ?? EYES[who] ?? top + .1;   // by whose drawing is shown (data/artAlias.js)
     const bgW = strip.clientWidth * (theme.eyeZoom || 2.0), bgH = bgW * probe.height / probe.width;
     eyes.style.backgroundSize = `${bgW}px ${bgH}px`;
     eyes.style.backgroundPosition = `${strip.clientWidth * .6 - cx * bgW}px ${strip.clientHeight / 2 - eyeFrac * bgH}px`;

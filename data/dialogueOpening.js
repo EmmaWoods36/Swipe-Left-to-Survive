@@ -60,7 +60,7 @@ export const OPENING_AFTER_SETUP = [
   ['Narrator','A profile card slid onto the screen.','プロフィールカードが画面に滑り込んできた。'],
   ['Narrator','Dim selfie. Group photo where nobody was clearly the main character. Hoodie. Jawline doing most of the emotional labor.','暗い自撮り。誰が本人なのかわからない集合写真。パーカー。感情表現の大半を担っているあごのライン。'],
   ['System','Bio:','自己紹介:'],
-  ['2 A.M. GUY','Not on here much.\nJust seeing what’s out there.\nNo drama.\nCome over?','あんまりここ見てない\nとりあえず様子見\n面倒なの無理\n来る？'],
+  ['JAY','Not on here much.\nJust seeing what’s out there.\nNo drama.\nCome over?','あんまりここ見てない\nとりあえず様子見\n面倒なの無理\n来る？'],
   ['AMY','“That is already suspicious.”','「もうすでに怪しいんだけど」'],
   ['LOVELOOP','He already likes you. Match now?','相手はすでにあなたに「いいね」しています。マッチしますか？'],
   ['Narrator','Amy should have swiped left.','左にスワイプするべきだった。'],
@@ -68,14 +68,14 @@ export const OPENING_AFTER_SETUP = [
   ['Narrator','So was boredom.','退屈も、同じくらい危険だった。'],
   ['Narrator','She tapped.','彼女はタップした。'],
   ['LOVELOOP','IT’S A MATCH!','マッチしました！'],
-  ['2 A.M. GUY','wyd','今なにしてる？'],
+  ['JAY','wyd','今なにしてる？'],
   ['Narrator','Amy looked at the clock.','エイミーは時計を見た。'],
   ['System','2:00 AM.','午前2時。'],
-  ['2 A.M. GUY','you up?','起きてる？'],
+  ['JAY','you up?','起きてる？'],
   ['AMY','“At two in the morning?”','「午前2時に？」'],
   ['LOVELOOP','Keep the conversation going to stay visible.','会話を続けると、プロフィールが表示されやすくなります。'],
   ['AMY','“Oh, so you’re messy.”','「あ、そう。そういう感じね」'],
-  ['2 A.M. GUY','u should come thru','こっち来なよ'],
+  ['JAY','u should come thru','こっち来なよ'],
   ['Narrator','Amy leaned back.','エイミーはソファにもたれた。'],
   ['Narrator','There it was.','来た。'],
   ['Narrator','The no-plan plan.\nThe shortcut.\nThe audacity with read receipts.','ノープランのプラン。\n近道だけの誘い。\n既読付きの図々しさ。'],
@@ -90,5 +90,5 @@ export const OPENING_AFTER_SETUP = [
 ].map(([speaker,en,ja])=>({speaker:{en:speaker,ja:speakerMap(speaker)},text:{en,ja}}));
 
 function speakerMap(s){
-  return {Narrator:'ナレーター',System:'システム',AMY:'エイミー',MALIK:'マリク',JADE:'ジェイド',CHLOE:'クロエ',LOVELOOP:'LOVELOOP','2 A.M. GUY':'午前2時の男'}[s] || s;
+  return {Narrator:'ナレーター',System:'システム',AMY:'エイミー',MALIK:'マリク',JADE:'ジェイド',CHLOE:'クロエ',LOVELOOP:'LOVELOOP','JAY':'ジェイ'}[s] || s;
 }

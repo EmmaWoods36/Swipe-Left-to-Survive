@@ -48,6 +48,7 @@ function showSplash(onComplete){
   const dismiss = () => {
     if(dismissed) return;
     dismissed = true;
+    document.removeEventListener('keydown', start);
     splash.classList.add('hidden');
     setTimeout(() => {
       splash.remove();
@@ -55,7 +56,23 @@ function showSplash(onComplete){
       if(onComplete) onComplete();
     }, 700);
   };
-  setTimeout(dismiss, 3000);
+  // A browser only lets a page make sound once the player has touched it. So when the game is opened, the title music
+  // is asked for and refused, and the splash and the title screen used to sit in silence until the first button was
+  // pressed (Amber, Dec 14: "When you open the game, there's no music"). The splash now waits for that first touch:
+  // "Tap to start". The touch starts the menu music, and the title screen arrives with it already playing.
+  // If the browser does let the music start by itself (some do for a site it already trusts), nothing is asked and
+  // the splash leaves after 3 seconds as it always did.
+  const start = () => { AudioManager.resume(); dismiss(); };
+  splash.addEventListener('click', start);
+  document.addEventListener('keydown', start);
+  setTimeout(() => {
+    if(dismissed) return;
+    if(AudioManager.isPlaying()){ setTimeout(dismiss, 2100); return; }
+    const tap = document.createElement('div');
+    tap.className = 'splash-tap';
+    tap.textContent = tx('Tap to start', 'タップしてスタート');
+    splash.append(tap);
+  }, 900);
 }
 
 function boot(){

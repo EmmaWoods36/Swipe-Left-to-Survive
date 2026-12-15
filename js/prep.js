@@ -23,6 +23,20 @@ export function prep(){
 
 const pct = n => Math.round(state.amyMaxHp * n);
 const tierOf = price => price <= 120 ? .15 : price <= 400 ? .25 : .4;
+// Drinks (Amber, Dec 14: "cafe drinks should restore HP, but not as much as restaurant food. Only a little bit").
+// A drink gives 5% of her max HP, a third of the smallest meal. It doesn't use up one of her two healing meals; the
+// first three drinks of the day heal, so tea can't stand in for dinner.
+const DRINK_HP = .05, DRINKS_PER_DAY = 3;
+export const drinkTag = () => `+${Math.round(DRINK_HP * 100)}% HP`;
+export function sip(){
+  const p = prep();
+  if(p.drinksDay !== state.day){ p.drinksDay = state.day; p.drinks = 0; }
+  if(p.drinks >= DRINKS_PER_DAY) return tx('Refreshing, but drinks won’t heal any more today.', 'おいしいけれど、今日はもう飲み物では回復しない。');
+  const before = state.amyHp;
+  state.amyHp = Math.min(state.amyMaxHp, state.amyHp + pct(DRINK_HP));
+  p.drinks++;
+  return tx(`HP +${state.amyHp - before} (${state.amyHp}/${state.amyMaxHp}).`, `HP +${state.amyHp - before}（${state.amyHp}/${state.amyMaxHp}）。`);
+}
 // Shown on menu buttons so the choice is clear before paying.
 export const foodTag = price => `+${Math.round(tierOf(price) * 100)}% HP${tierOf(price) >= .4 ? ' · ' + tx('Peace','ピース') : ''}`;
 

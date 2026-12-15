@@ -74,11 +74,11 @@ const PRE_BATTLE_SCENES = {
   coworker: (onComplete) => {
     venueBg('coworker');
     return playScene([
-      {character:'coworker', speaker:{en:'Coworker',ja:'同僚'}, text:{en:'We have such a connection at work, you know? Nobody gets me like you do.',ja:'職場でこんなに気の合う人いないよね？君みたいにわかってくれる人はいないよ。'}},
+      {character:'coworker', speaker:{en:'Ethan',ja:'イーサン'}, text:{en:'We have such a connection at work, you know? Nobody gets me like you do.',ja:'職場でこんなに気の合う人いないよね？君みたいにわかってくれる人はいないよ。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'We\'re on the same Slack channel. That\'s not a connection, that\'s a notification.',ja:'同じSlackチャンネルにいるだけ。それは繋がりじゃなくて通知だよ。'}},
-      {character:'coworker', speaker:{en:'Coworker',ja:'同僚'}, text:{en:'I was thinking — we should do something after hours. Just us. Off the clock.',ja:'思ったんだけど——勤務外で何かしようよ。二人きりで。'}},
+      {character:'coworker', speaker:{en:'Ethan',ja:'イーサン'}, text:{en:'I was thinking — we should do something after hours. Just us. Off the clock.',ja:'思ったんだけど——勤務外で何かしようよ。二人きりで。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'You\'ve been work-wife-ing me for three months. HR sent you an email. You read it. You ignored it.',ja:'3ヶ月も仕事妻扱いしてきて。HRからメール来たよね。読んだよね。無視したよね。'}},
-      {character:'coworker', speaker:{en:'Coworker',ja:'同僚'}, text:{en:'You\'re overreacting. Can\'t two coworkers just... vibe?',ja:'大げさだよ。同僚二人がただ……バイブス出すだけじゃダメ？'}},
+      {character:'coworker', speaker:{en:'Ethan',ja:'イーサン'}, text:{en:'You\'re overreacting. Can\'t two coworkers just... vibe?',ja:'大げさだよ。同僚二人がただ……バイブス出すだけじゃダメ？'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'The compliance poster on the wall is peeling itself off to avoid this conversation.',ja:'壁のコンプライアンスポスターがこの会話から逃げるために剥がれ落ちてる。'}}
     ], {onComplete, skippable:true});
   },
@@ -317,7 +317,7 @@ const POST_DEFEAT_SCENES = {
 
   coworker: (onComplete) => {
     return playScene([
-      {character:'coworker', speaker:{en:'Coworker',ja:'同僚'}, text:{en:'This is going to be awkward at work tomorrow.',ja:'明日の仕事で気まずいな。'}},
+      {character:'coworker', speaker:{en:'Ethan',ja:'イーサン'}, text:{en:'This is going to be awkward at work tomorrow.',ja:'明日の仕事で気まずいな。'}},
       {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Only for you. I CC\'d HR on the way out. Have a nice Monday.',ja:'あなただけね。出る時にHRをCCに入れたよ。良い月曜日を。'}}
     ], {onComplete, skippable:true});
   },

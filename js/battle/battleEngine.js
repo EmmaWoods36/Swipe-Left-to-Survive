@@ -7,19 +7,22 @@ import {clearStage,setActions,renderHud,showMap,showMessage} from '../screens.js
 import {setBackground,imageWithFallback,Asset} from '../assets.js';
 import {RED_FLAGS,STORY_ORDER,GIRL_RED_FLAGS,GHOST_PRONE} from '../../data/redFlags.js';
 import {GREEN_FLAGS} from '../../data/greenFlags.js';
-import {syncAmyHp,enemyBarCount,hpForBars,renderHealthBar} from './healthBars.js';
+import {syncAmyHp,enemyBarCount,hpForBars,renderHealthBar,isLowHp} from './healthBars.js';
 import {moveCallout,popFx,playVsIntro,playSpecialCutin,screenShake,getCutinPath,showLifeNotification,playMoveFx,enemyVfxPath,moveColor} from './vfx.js';
 import {supportMenu,useSupport} from './supports.js';
 import {playBossCutscene} from '../scenes/bossScenes.js';
+import {playBossTalk, hasBossTalk, nextBossTaunt} from '../scenes/bossTalk.js';
 import {hasPreBattleScene,playPreBattleScene,hasPostDefeatScene,playPostDefeatScene} from '../scenes/redFlagScenes.js';
 import {playGoddessRise} from './goddessRise.js';
 import {AudioManager} from '../audioManager.js';
-import {mountStage3D,stage3d,preloadFighters} from './stage3d.js';
+import {mountStage3D,stage3d,preloadFighters,showDizzy} from './stage3d.js';
 import {playBigMove, resetBigMoveMemory} from './bigMove.js';
 import {renderedArt, renderedPoseFor, hasRenderedPoses} from '../../data/renderedSprites.js';
 import {playToxicGameOver} from '../scenes/toxicGameOver.js';
 import {markFought, markGreenForm, markCleared, markBeaten} from '../profile.js';
 import {BESTIE_ENDINGS, playBestieEnding} from '../scenes/bestieEndings.js';
+import {hasDateEnding, playDateEnding} from '../scenes/dateEndings.js';
+import {artId, talkArt} from '../../data/artAlias.js';
 import {playStoryEnding} from '../scenes/storyEnding.js';
 import {heightCm, drawnHeightCm} from '../../data/characterHeights.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from './ghosting.js';
@@ -48,7 +51,7 @@ const VERIFIED_BATTLE_SPRITES = Object.freeze({
   love_bomber: ['assets/sprites/clean/battle/love_bomber.png'],
   lucien_reservation_mirage: ['assets/sprites/clean/battle/lucien_reservation_mirage.png'],
   millionaire: ['assets/sprites/clean/battle/millionaire.png'],
-  nico_boundary_pusher: ['assets/sprites/clean/battle/nico_boundary_pusher.png'],
+  nico_boundary_pusher: ['assets/sprites/clean/battle/roman_industry_mystery.png'],   // Nico's drawings are filed under Roman's name (data/artAlias.js)
   normal_fake: ['assets/sprites/clean/battle/normal_fake.png'],
   old_young: ['assets/sprites/clean/battle/old_young.png'],
   pattern: ['assets/sprites/clean/battle/pattern.png'],
@@ -71,7 +74,7 @@ function enemyBattleSprite(enemy){
     : enemy?.battleSprite || VERIFIED_BATTLE_SPRITES[id] || enemy?.sprite;
   const rendered = renderedArt(id, 'stance');   // a rendered set only when approved or previewed (?sprites=)
   const list = [rendered, ...(Array.isArray(main) ? main : [main])].filter(Boolean);
-  return [...new Set([...list, `assets/sprites/clean/battle/previous/${id}.png`, `assets/sprites/clean/fullbody/${id}.png`, SILHOUETTE])];
+  return [...new Set([...list, `assets/sprites/clean/battle/previous/${artId(id, 'battle')}.png`, `assets/sprites/clean/fullbody/${id}.png`, SILHOUETTE])];
 }
 
 // Attack pose sprites — shown briefly when enemy attacks
@@ -172,7 +175,7 @@ export function startBattleRaw(id, {bgKey=null}={}){
     enemySub:state.lang==='ja'?enemy.jaClassName:enemy.className,
     playerImg:Asset.portraits.amy, playerArt: renderedArt('amy', 'cutin') || undefined,
     enemyImg:enemyPortrait(enemy),
-    enemyArt:`assets/sprites/clean/talk/${enemy.id}.png`,
+    enemyArt:talkArt(enemy.id),
     enemyFlip: false,  // VS is top/bottom now: talk art already faces left, toward Amy's side
     playerStrip: eyeStrip('amy', 'vs'), enemyStrip: eyeStrip(enemy.id, 'vs'),
     enemyColor: (enemy.id==='algorithm'||enemy.id==='pattern') ? '#a14dff' : '#ff3f6c'
@@ -248,6 +251,10 @@ function updateBattleUi(){
   const b = state.battle; if(!b) return;
   renderHealthBar(document.getElementById('amyHpCard'), {name:tx('Amy','エイミー'), hp:state.amyHp, maxHp:state.amyMaxHp, bars:state.amyBars});
   renderHealthBar(document.getElementById('enemyHpCard'), {name:state.lang==='ja'?(b.enemy.jaName||b.enemy.name):b.enemy.name, hp:b.enemyHp, maxHp:b.enemyMaxHp, bars:b.enemyBars});
+  // nearly out (6 HP or less): stars swirl round the head and a sway (Amber, Dec 14). Not on a date: nobody is losing there.
+  const fight = b.type !== 'greenFlag';
+  showDizzy('amy', fight && isLowHp(state.amyHp));
+  showDizzy('enemy', fight && isLowHp(b.enemyHp));
   const card = document.getElementById('amyHpCard');
   if(card){
     const d = Math.round(state.delusion||0);
@@ -577,7 +584,10 @@ function enemyTurn(){
     // readable hand-back after the enemy's move: a small cue over Amy once her hit reaction has played
     const back = ()=>{ if(state.battle){ (state.battle.goddess ? setGoddessActions() : setAmyActions()); moveCallout(tx('Your turn','あなたのターン'), 'amy', '#7fd3ff'); } };
     // life happens mid-fight (not during The Pattern: that one stays serious)
-    if(b.enemy.id !== 'pattern' && Math.random() < .38) setTimeout(()=>storyLifeEvent(back), 700);
+    // The Algorithm and The Pattern talk during their fights (Dec 14; data/bossTalk.js). null for everyone else.
+    const taunt = nextBossTaunt(b);
+    if(taunt) setTimeout(()=>{ if(state.battle === b) playBossTalk(b.enemy.id, null, back, taunt.lines); }, atk.type === 'special' ? 1500 : 1100);
+    else if(b.enemy.id !== 'pattern' && Math.random() < .38) setTimeout(()=>storyLifeEvent(back), 700);
     else setTimeout(back, atk.type === 'special' ? 1300 : 800);
   };
   if(atk.type==='special') stage3d.special('enemy', atk.name);
@@ -646,10 +656,15 @@ function winBattle(){
   amyPose('victory', 0); stage3d.defeat('enemy');
   state.battle = null;
   setTimeout(()=>{
-    // The Pattern is the end of the story: its own ending, not the generic victory box
-    if(id === 'pattern'){ clearStage(); state.screen = 'ending'; return playStoryEnding(() => showMap(onMapHandlers)); }
-    if(hasPostDefeatScene(id)) return playPostDefeatScene(id, () => showVictoryMessage(name, heal));
-    showVictoryMessage(name, heal);
+    const go = ()=>{
+      // The Pattern is the end of the story: its own ending, not the generic victory box
+      if(id === 'pattern'){ clearStage(); state.screen = 'ending'; return playStoryEnding(() => showMap(onMapHandlers)); }
+      if(hasPostDefeatScene(id)) return playPostDefeatScene(id, () => showVictoryMessage(name, heal));
+      showVictoryMessage(name, heal);
+    };
+    // a beaten boss gets his last words first (Dec 14; data/bossTalk.js)
+    if(hasBossTalk(id, 'lastWords')) return playBossTalk(id, 'lastWords', go);
+    go();
   }, 1600);
 }
 
@@ -666,14 +681,17 @@ function showVictoryMessage(name, heal = {hp: 0, max: 0}){
 }
 
 function gameOver(reason='hp'){
-  const enemyName = state.battle ? (state.lang==='ja'?(state.battle.enemy.jaName||state.battle.enemy.name):state.battle.enemy.name) : '';
+  // The game-over lines use the person's own name ("Terrence said he'd change."), not the battle title
+  // ("House Date Economist"): Amber, Dec 14. data/callNames.js is the game's table of what people are called.
+  const enemyName = state.battle ? callName(state.battle.enemy, state.lang) : '';
   const enemyId = state.battle ? state.battle.enemy.id : '';
-  const shortName = enemyName.replace(/^THE\s+/i,'').split(/[,—]/)[0].trim();
   state.battle = null;
   setActions([]);
   AudioManager.playSfx('damage');
-  // Amy ends up in a toxic relationship... then wakes up at the start of the same day.
-  playToxicGameOver({enemyName: titleCase(shortName), enemyId, reason}, () => {
+  // Amy ends up in a toxic relationship... then LoveLoop's "Undo last swipe?" puts her back at the start of the same day.
+  // A boss has one thing to say first (Dec 14; data/bossTalk.js).
+  const over = fn => hasBossTalk(enemyId, 'gloat') ? playBossTalk(enemyId, 'gloat', fn) : fn();
+  over(() => playToxicGameOver({enemyName, enemyId, reason}, () => {
     state.clockMinutes = 8 * 60;              // morning of the same day
     // Fair checkpoint: back to how she woke up this morning (never below 60%), not a free full heal
     state.amyHp = Math.min(state.amyMaxHp, Math.max(state.morningHp ?? state.amyMaxHp, Math.round(state.amyMaxHp * 0.6))); state.delusion = 0;
@@ -683,11 +701,11 @@ function gameOver(reason='hp'){
     // boss loss offer the rematch right here instead of making the player hunt for it.
     const boss = enemyId === 'algorithm' || enemyId === 'pattern';
     const bossName = enemyId === 'algorithm' ? tx('The Algorithm','アルゴリズム') : tx('The Pattern','パターン');
-    showMessage(tx('It was a nightmare.','悪夢だった。'), tx('Amy wakes up in her own bed. Same day. Second chance. Her boundaries are right where she left them.','エイミーは自分のベッドで目を覚ます。同じ日、二度目のチャンス。境界線はちゃんとそこにある。') + `\nHP ${state.amyHp}/${state.amyMaxHp} · ${tx('8:00 AM','午前8時')}` + (boss ? `\n${tx(`Eat, rest or see a friend first if you want — ${bossName} will be waiting.`,`先に食事や休憩、友だちに会ってもいい。${bossName}は待っている。`)}` : ''), [
+    showMessage(tx('Swipe undone.','スワイプを取り消した。'), tx('Amy is back in her own bed, on the morning of the same day. Second chance. Her boundaries are right where she left them.','エイミーは自分のベッドに戻っていた。同じ日の朝。もう一度チャンスがある。境界線は置いた場所にちゃんとある。') + `\nHP ${state.amyHp}/${state.amyMaxHp} · ${tx('8:00 AM','午前8時')}` + (boss ? `\n${tx(`Eat, rest or see a friend first if you want — ${bossName} will be waiting.`,`先に食事や休憩、友だちに会ってもいい。${bossName}は待っている。`)}` : ''), [
       ...(boss ? [{label:tx(`Face ${bossName} again`,`${bossName}にもう一度挑む`), onClick:()=>startBattle(enemyId), className:'danger'}] : []),
       {label:tx('Get Up','起きる'), onClick:()=>showMap(onMapHandlers), className:'primary'}
     ]);
-  });
+  }));
 }
 function titleCase(s){ return s.toLowerCase().replace(/(^|\s|-)([a-z])/g, (m, p, c) => p + c.toUpperCase()).replace(/\bA\.m\./i,'A.M.'); }
 
@@ -731,6 +749,13 @@ function setGreenActions(){
     if(bestie && !accepted && bestie.decline){
       showMessage(tx(bestie.decline.title.en, bestie.decline.title.ja), tx(bestie.decline.body.en, bestie.decline.body.ja),
         [{label:tx('Back to Map','マップへ戻る'),onClick:()=>showMap(onMapHandlers),className:'primary'}]);
+      return;
+    }
+    // a date with pictures ends on the ending card (same words as the box below, over their pictures)
+    if(accepted && hasDateEnding(b.enemy.id)){
+      const who = b.enemy;
+      clearStage(); state.screen = 'ending';
+      playDateEnding(who, () => showMap(onMapHandlers));
       return;
     }
     showMessage(accepted?tx('Date Accepted','デート承諾'):tx('Date Rejected Kindly','やさしく断った'), accepted?tx(`Amy accepts because she wants to, not because she has to. It’s a date, not a contract: no labels, no pressure, no one rushing anything. ${b.enemy.name} texts to make sure she got home okay. That’s it. That’s the whole thing.`,`エイミーは、そうしたいから受ける。義務だからではない。デートは契約じゃない。ラベルもプレッシャーも、急かす人もいない。${b.enemy.jaName||b.enemy.name}は無事に帰れたか確認のメッセージをくれる。それだけ。それで全部。`):tx('Amy says no and nothing explodes. Growth.','エイミーは断る。何も爆発しない。成長。'), [{label:tx('Back to Map','マップへ戻る'),onClick:()=>showMap(onMapHandlers),className:'primary'}]);

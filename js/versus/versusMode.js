@@ -7,15 +7,18 @@ import {supportPoses} from '../../data/supportPoses.js';
 import {tx} from '../localization.js';
 import {clearStage, setActions, renderHud, button} from '../screens.js';
 import {setBackground, Asset} from '../assets.js';
-import {renderHealthBar, hpForBars} from '../battle/healthBars.js';
+import {renderHealthBar, hpForBars, isLowHp} from '../battle/healthBars.js';
+import {talkArt} from '../../data/artAlias.js';
 import {popFx, playVsIntro, screenShake, showLifeNotification, playSupportCutin} from '../battle/vfx.js';
 import {FRIENDS} from '../../data/characters.js';
 import {SUPPORT_MOMENTS, WINGMAN_MOMENTS, pickMoment} from '../../data/supportMoments.js';
-import {mountStage3D, stage3d, disposeStage3D, preloadFighters} from '../battle/stage3d.js';
+import {mountStage3D, stage3d, disposeStage3D, preloadFighters, showDizzy} from '../battle/stage3d.js';
 import {playBigMove, resetBigMoveMemory} from '../battle/bigMove.js';
 import {AudioManager} from '../audioManager.js';
 import {drawnHeightCm} from '../../data/characterHeights.js';
-import {VERSUS_ROSTER, ROSTER_BY_ID, VERSUS_HP, fighterArt} from '../../data/versusRoster.js';
+import {VERSUS_ROSTER, ROSTER_BY_ID, VERSUS_HP, fighterArt, CARD_FRAMES} from '../../data/versusRoster.js';
+import {CARD_PORTRAITS} from '../../data/cardPortraits.js';
+import {ART_GRADE} from '../../data/artFit.js';
 import {renderedArt, renderedPoseFor} from '../../data/renderedSprites.js';
 import {hasClearedGame, hasFought, hasGreenForm, hasBeaten} from '../profile.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from '../battle/ghosting.js';
@@ -85,8 +88,17 @@ function card(f){
   const b = document.createElement('button');
   b.type = 'button';
   b.className = `vsel-card g-${f.group}${open ? '' : ' locked'}${sel.p1 === f.id ? ' p1' : ''}${sel.p2 === f.id ? ' p2' : ''}`;
-  const talk = (f.group === 'red' || f.group === 'boss') ? `assets/sprites/clean/talk/${f.id}.png` : fighterArt(f);
-  b.innerHTML = `<span class="vsel-card-art" style="background-image:url('${talk}')"></span>
+  // Every card shows the fighter's neutral conversation picture, placed by the face (data/cardPortraits.js), so the
+  // whole line-up is one kind of picture at one head size (Amber, Dec 14: "Why would you do a mix?"). The old pictures
+  // (3D renders, full-body and action drawings) are only the fallback for a fighter with no conversation picture.
+  const cp = CARD_PORTRAITS[f.id] || CARD_PORTRAITS[f.base];
+  const g = ART_GRADE[f.base || f.id];   // the same colour correction the character has in conversation
+  const talk = (f.group === 'red' || f.group === 'boss') ? talkArt(f.id) : fighterArt(f);
+  const fr = CARD_FRAMES[talk];
+  const art = cp
+    ? `<img class="vsel-card-img${g ? ' graded' : ''}" src="${cp.src}" alt="" draggable="false" style="height:${cp.h}%;top:${cp.t}%;left:${cp.l}%${g ? `;--gb:${g[0]};--gs:${g[1]};--gc:${g[2]}` : ''}">`
+    : `<span class="vsel-card-art" style="background-image:url('${talk}')${fr ? `;background-size:${fr.size};background-position:${fr.pos}` : ''}"></span>`;
+  b.innerHTML = `${art}
     <span class="vsel-card-name">${open ? fname(f) : '???'}</span>
     ${open ? '' : `<span class="vsel-card-lock">🔒 ${lockHint(f)}</span>`}
     ${sel.p1 === f.id ? '<span class="vsel-badge">P1</span>' : ''}${sel.p2 === f.id ? '<span class="vsel-badge cpu">CPU</span>' : ''}`;
@@ -200,8 +212,8 @@ export function startVersus(id1, id2, events = true, cpu = 1, online = null){
   log(`${fname(f1)} ${L('vs', '対')} ${fname(f2)} · ${online ? `${L('Online', 'オンライン')} · ${online.theirTag}` : `CPU ${L(lv.en, lv.ja)}`}`);
   setActions([]);
   playVsIntro({hold: preloadFighters([f1.base || f1.id, f2.base || f2.id], state.outfit), playerName: fname(f1), enemyName: fname(f2), enemySub: online ? online.theirTag : f2.className ? L(f2.className, f2.jaClassName) : f2.id === 'amy' ? L('Main Character', '主人公') : (f2.group === 'red' ? 'Red Flag' : f2.group === 'friend' ? L('Bestie', '親友') : L('Green Flag', 'グリーンフラッグ')),
-    playerImg: fighterArt(f1), playerArt: f1.group === 'red' ? `assets/sprites/clean/talk/${f1.id}.png` : (!f1.base && renderedArt(f1.id, 'cutin')) || fighterArt(f1),
-    enemyImg: fighterArt(f2), enemyArt: f2.group === 'red' ? `assets/sprites/clean/talk/${f2.id}.png` : (!f2.base && renderedArt(f2.id, 'cutin')) || fighterArt(f2),
+    playerImg: fighterArt(f1), playerArt: f1.group === 'red' ? talkArt(f1.id) : (!f1.base && renderedArt(f1.id, 'cutin')) || fighterArt(f1),
+    enemyImg: fighterArt(f2), enemyArt: f2.group === 'red' ? talkArt(f2.id) : (!f2.base && renderedArt(f2.id, 'cutin')) || fighterArt(f2),
     // same facing rule as the fight itself, so the two always face each other
     playerFlip: (f1.group === 'red' || f1.group === 'boss') && !renderedArt(f1.id), enemyFlip: f2.group !== 'red' && f2.group !== 'boss',   // player 2 faces left: red-flag talk art already does, everyone else's art faces right
     playerStrip: eyeStrip(f1.id, 'vs'), enemyStrip: eyeStrip(f2.id, 'vs'), playerSub: online ? L('You', 'あなた') : L('Player 1', 'プレイヤー1'),
@@ -214,6 +226,7 @@ function updateUi(){
   [0, 1].forEach(i => {
     const p = V.p[i], card = document.getElementById(i === 0 ? 'amyHpCard' : 'enemyHpCard'); if(!card) return;
     renderHealthBar(card, {name: fname(p.f), hp: Math.max(0, p.hp), maxHp: p.max, bars: p.bars});
+    showDizzy(i === 0 ? 'amy' : 'enemy', isLowHp(p.hp));   // nearly out (6 HP or less): stars swirl round the head, and a sway
     const h = Math.min(100, Math.round(p.hype));
     card.insertAdjacentHTML('beforeend', `<div class="hype-meter${h >= 100 ? ' full' : ''}"><span>${L('Hype', 'ハイプ')}</span><div><i style="width:${h}%"></i></div><b>${h >= 100 ? L('BIG MOVE!', '必殺技！') : h}</b></div>`);
   });

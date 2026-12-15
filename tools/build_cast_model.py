@@ -50,7 +50,7 @@ CAST = {
     'dark_humor':                ('Derrick',  'relaxed', None),
     'old_young':                 ('Victor',   'relaxed', None),
     'lucien_reservation_mirage': ('Lucien',   'relaxed', None),
-    'roman_industry_mystery':    ('Roman',    'relaxed', None),
+    'nico_boundary_pusher':      ('Roman',    'relaxed', None),   # the roster file labelled "Roman" is Nico Hart (Amber, Dec 14)
     'blake_disruptor':           ('Blake',    'relaxed', None),
     'julian_softboi_savior':     ('Julian',   'relaxed', None),
     'simone_brooks': ('Simone',    'relaxed', 'clipboard'),
@@ -108,7 +108,7 @@ LONG_SLEEVES = {'goddess_amy', 'camila_reyes', 'two_am',   # two_am: Jay's baggy
                 # Dec 13 roster: jacket and coat sleeves sit more than 7 cm off the arm bone, so the strict rule
                 # unhooked them and they smeared behind the hand on Cast (filmed in battle before this change)
                 'preference', 'house_date', 'broke_dreamer', 'millionaire', 'coworker', 'dark_humor', 'old_young',
-                'lucien_reservation_mirage', 'roman_industry_mystery', 'blake_disruptor', 'julian_softboi_savior'}
+                'lucien_reservation_mirage', 'nico_boundary_pusher', 'blake_disruptor', 'julian_softboi_savior'}
 def _strip_far_arm_weights():
     import mathutils.geometry as G
     bones = arm_obj.data.bones; mw = arm_obj.matrix_world; mi = mesh.matrix_world.inverted()

@@ -273,12 +273,24 @@ body.in-battle .scene-bg:after{background:radial-gradient(ellipse at 50% 80%,rgb
 #enemyFighter.villain:before{background:radial-gradient(ellipse,rgba(255,64,96,.6),rgba(255,64,96,0) 70%)}
 #enemyFighter.green:before{background:radial-gradient(ellipse,rgba(78,232,117,.55),rgba(78,232,117,0) 70%)}
 .fighter img{position:relative;z-index:1;transform-origin:bottom center;animation:fighterIdle 3.2s ease-in-out infinite}
+/* nearly out (6 HP or less) on the plain 2D fighters (devices without the 3D stage; the 3D stage draws its own): a sway and stars */
+.fighter.dizzy{animation:dizzySway 1.9s ease-in-out infinite;transform-origin:50% 100%}
+.fighter.dizzy::after{content:'★ ★ ★';position:absolute;z-index:3;left:50%;top:var(--dizzy-top,0px);translate:-50% 0;white-space:nowrap;font-size:clamp(16px,2.6vw,28px);letter-spacing:.1em;color:#ffd93b;
+  text-shadow:0 0 2px #3a1d00,1px 1px 0 #3a1d00,-1px 1px 0 #3a1d00,1px -1px 0 #3a1d00,-1px -1px 0 #3a1d00;animation:dizzyStars 1.1s ease-in-out infinite}
+@keyframes dizzySway{0%,100%{rotate:-2.4deg}50%{rotate:2.4deg}}
+@keyframes dizzyStars{0%,100%{transform:translateX(-9px) rotate(-8deg)}50%{transform:translateX(9px) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.fighter.dizzy,.fighter.dizzy::after{animation:none}}
 #enemyFighter img{animation-delay:-1.6s}
 @keyframes fighterIdle{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-3px) scaleY(1.012)}}
 
 /* === Conversation sprites: torso-up, standing just behind the dialogue box === */
 .vn-scene-sprite{bottom:150px;width:min(560px,62vw);height:min(62vh,600px)}
 .vn-scene-sprite-img{filter:drop-shadow(0 10px 28px rgba(0,0,0,.55))}
+/* One cast (Amber, Dec 14: "some people's colors are more washed out than others... I want it to look cohesive").
+   Each character's conversation pictures get their own small correction, set as three numbers on the picture
+   (--gb brightness, --gs colour, --gc contrast; data/artFit.js says how they are worked out). */
+.vn-scene-sprite.talk-portrait .vn-scene-sprite-img.graded{filter:brightness(var(--gb,1)) saturate(var(--gs,1)) contrast(var(--gc,1)) drop-shadow(0 10px 28px rgba(0,0,0,.55))}
+.vsel-card:not(.locked) .vsel-card-img.graded{filter:brightness(var(--gb,1)) saturate(var(--gs,1)) contrast(var(--gc,1))}
 #amyFighter,#enemyFighter{height:min(50vh,430px);overflow:visible;display:flex;align-items:flex-end;justify-content:center}
 #amyFighter img,#enemyFighter img{height:100%;max-height:none;max-width:none;width:auto}
 
@@ -324,6 +336,10 @@ body.stage3d .fighter-row{visibility:hidden}
 .cine-title-sub{margin-top:8px;font-size:clamp(12px,1.5vw,16px);letter-spacing:.5em;color:rgba(255,255,255,.8)}
 @keyframes cineGlitch{0%{transform:translate(0)}25%{transform:translate(-4px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-1px)}100%{transform:translate(0)}}
 
+/* The Pattern's face on his title card (Dec 14): his conversation picture, head near the top, running off the bottom */
+.cine-art.boss-face{left:50%;top:7%;height:122%;width:auto;transform:translateX(-50%);z-index:1}
+.boss-cine:has(.boss-face) .cine-title{top:80%}   /* under his heart, not across his face */
+
 /* ---------- animated opening ---------- */
 .story-cine{position:absolute;inset:0;z-index:60;overflow:hidden;background:#0c0510;cursor:pointer;outline:none;user-select:none;-webkit-user-select:none}
 .story-cine .sc-cam{position:absolute;inset:0;overflow:hidden;transform-origin:50% 40%}
@@ -332,8 +348,12 @@ body.stage3d .fighter-row{visibility:hidden}
 .story-cine .sc-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
 .story-cine .sc-world{position:absolute;inset:0;pointer-events:none;perspective:900px}
 .story-cine .sc-overlay{position:absolute;inset:0;pointer-events:none;z-index:9}
-.sc-amy{position:absolute;left:4%;bottom:-58%;height:140%;z-index:4;pointer-events:none;filter:drop-shadow(0 0 30px rgba(255,130,200,.35));animation:scBreath 4s ease-in-out infinite}
-.sc-amy.fight{bottom:20%;height:62%;left:12%;animation:none}
+/* Amy in the opening. Her glow used to be one pale pink halo (0 0 30px rgba(255,130,200,.35)); on the light wall of her
+   room that read as a white edge round her hair, "like she's just thrown on there" (Amber, Dec 14), while on the dark
+   arena scene the same glow looked right. Now: a thin plum edge, a plum haze that is DARKER than the wall (so the room
+   dims a little behind her and she sits in it), and the pink glow further out, where it reads as mist. */
+.sc-amy{position:absolute;left:4%;bottom:-58%;height:140%;z-index:4;pointer-events:none;filter:drop-shadow(0 0 2px rgba(58,14,62,.6)) drop-shadow(0 0 22px rgba(96,24,104,.6)) drop-shadow(0 0 54px rgba(255,84,186,.3));animation:scBreath 4s ease-in-out infinite}
+.sc-amy.fight{bottom:-52%;height:132%;left:2%;animation:none}   /* Dec 13: the stand-off shows her as the rest of the scene does (was a small 2D fighter in a low stance) */
 @keyframes scBreath{0%,100%{translate:0 0}50%{translate:0 -0.6%}}
 .sc-phone{position:absolute;right:11%;top:9%;width:clamp(150px,21vw,250px);aspect-ratio:9/18.5;z-index:6;border-radius:30px;padding:9px;
   background:linear-gradient(160deg,#3b2a44,#130a19);box-shadow:0 30px 60px rgba(0,0,0,.55),0 0 50px rgba(255,120,210,.35),inset 0 0 0 2px rgba(255,255,255,.14);transform:rotate(-3deg)}
@@ -358,6 +378,10 @@ body.stage3d .fighter-row{visibility:hidden}
 @keyframes scScroll{from{transform:translateY(0)}to{transform:translateY(-50%)}}
 .sc-card{border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700}
 .sc-emoji{font-size:40px;width:100%;text-align:center;border-radius:10px;background:linear-gradient(135deg,#ffe0ef,#e8dcff);padding:10px 0}
+/* Dec 13: illustrated thumbnails for the scrolling posts. A fixed-height frame over the emoji tile, so the card keeps its size and a missing picture leaves the emoji */
+.sc-thumb{position:relative;width:100%;height:clamp(56px,8vh,88px);border-radius:10px;overflow:hidden;flex:none}
+.sc-thumb .sc-emoji{position:absolute;inset:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:32px}
+.sc-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .sc-ad{position:absolute;left:8px;right:8px;bottom:10px;border-radius:16px;padding:12px;background:linear-gradient(135deg,#ff5fc4,#8b4dff);color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;box-shadow:0 10px 30px rgba(160,40,200,.5)}
 .sc-ad em{font-size:9px;opacity:.75}.sc-logo,.sc-appicon{width:44px;height:44px;border-radius:12px;background:#fff;color:#ff4fb8;display:grid;place-items:center;font-size:26px}
 .sc-appicon{width:70px;height:70px;font-size:40px;border-radius:18px;background:linear-gradient(135deg,#ff5fc4,#8b4dff);color:#fff;box-shadow:0 8px 20px rgba(160,40,200,.4)}
@@ -374,6 +398,12 @@ body.stage3d .fighter-row{visibility:hidden}
 .sc-count{font-size:44px;font-weight:1000;color:#d42a8c;line-height:1}
 .sc-profile{flex:1;border-radius:16px;overflow:hidden;position:relative;background:#222}
 .sc-profile img{width:100%;height:100%;object-fit:cover;object-position:top;filter:brightness(.6) contrast(.9) saturate(.7) blur(.6px)}
+/* Dec 13: Jay's own dating photo. It is a lit photo, not a cut-out to hide in the dark: shown clearly, with a shade only behind the name and bio */
+.sc-profile.photo img{filter:none;object-position:50% 18%}
+.sc-profile.photo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(180deg,transparent,rgba(12,4,20,.86));pointer-events:none}
+.sc-profile.photo .sc-pname,.sc-profile.photo .sc-bio{z-index:1}
+.sc-roll{position:absolute;left:6px;right:6px;top:5px;display:flex;gap:3px;z-index:1}   /* which of his five photos is up */
+.sc-roll i{flex:1;height:2px;border-radius:2px;background:rgba(255,255,255,.4)}.sc-roll i.on{background:#fff}
 .sc-pname{position:absolute;left:10px;bottom:44px;color:#fff;font-weight:900;font-size:15px;text-shadow:0 2px 6px #000}
 .sc-bio{position:absolute;left:10px;right:10px;bottom:8px;color:#fff;font-size:10px;line-height:1.3;text-shadow:0 1px 4px #000}
 .sc-swipe{display:flex;justify-content:space-around;padding:4px 0}.sc-swipe span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.15)}
@@ -396,7 +426,7 @@ body.stage3d .fighter-row{visibility:hidden}
 .sc-typing{position:absolute;left:50%;top:22%;display:flex;gap:10px;padding:16px 24px;border-radius:30px;background:rgba(30,5,20,.85);border:2px solid #ff4060;box-shadow:0 0 30px rgba(255,40,80,.7)}
 .sc-typing i{width:16px;height:16px;border-radius:50%;background:#ff4060;animation:scDot 1s infinite}.sc-typing i:nth-child(2){animation-delay:.15s}.sc-typing i:nth-child(3){animation-delay:.3s}
 @keyframes scDot{0%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-6px)}}
-.sc-enemy{position:absolute;right:10%;bottom:20%;height:66%}
+.sc-enemy{position:absolute;right:1%;bottom:0;height:80%}   /* Dec 13: Jay's conversation picture, waist up (was his small 2D battle sprite) */
 .sc-sub{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);width:min(860px,94%);z-index:12;padding:14px 20px 16px;border-radius:18px;
   background:rgba(14,4,22,.84);border:1px solid rgba(255,190,230,.25);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4);min-height:76px}
 .sc-sub.narrator .sc-text{font-style:italic;color:#f4e6f0}
@@ -409,8 +439,8 @@ body.stage3d .fighter-row{visibility:hidden}
 @media (max-aspect-ratio:1/1){
   .sc-phone{right:3%;top:8%;width:clamp(140px,42vw,230px)}
   .sc-amy{left:-42%;bottom:-38%;height:112%;opacity:.97}
-  .sc-amy.fight{left:-4%;bottom:24%;height:45%}
-  .sc-enemy{right:-4%;bottom:26%;height:48%}
+  .sc-amy.fight{left:-40%;bottom:-30%;height:100%}
+  .sc-enemy{right:-22%;bottom:16%;height:46%}
   .sc-sub{bottom:2%}
 }
 
@@ -653,6 +683,9 @@ body.stage3d .fighter-row{visibility:hidden}
 .vsel-card.g-red{background:linear-gradient(180deg,#6e1d2f,#1a0a10)}
 .vsel-card-art{position:absolute;inset:0;background-repeat:no-repeat;background-size:230% auto;background-position:50% 4%}
 .vsel-card.g-red .vsel-card-art{background-size:150% auto;background-position:50% 6%}
+/* Dec 14: every card shows a conversation picture, placed by the face (data/cardPortraits.js sets height, top and left) */
+.vsel-card-img{position:absolute;width:auto;max-width:none;max-height:none;pointer-events:none;user-select:none}
+.vsel-card.locked .vsel-card-img{filter:brightness(0) drop-shadow(0 0 1px rgba(255,255,255,.4));opacity:.85}
 .vsel-card-name{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 6px;font-size:12px;font-weight:900;line-height:1.15;background:linear-gradient(180deg,transparent,rgba(0,0,0,.85))}
 .vsel-card.locked{cursor:not-allowed}
 .vsel-card.locked .vsel-card-art{filter:brightness(0) drop-shadow(0 0 1px rgba(255,255,255,.4));opacity:.85}
@@ -706,6 +739,18 @@ body.stage3d .fighter-row{visibility:hidden}
 .toxic-over.waking .to-wake{animation:toWake .5s cubic-bezier(.3,1.6,.5,1) both;text-shadow:0 0 30px #ff2050,4px 0 0 rgba(255,0,80,.7),-4px 0 0 rgba(0,200,255,.7)}
 .toxic-over.waking2 .to-wake{animation:toShake .12s linear infinite;color:#ffe9ec}
 .toxic-over.flash{animation:toFlash .7s ease forwards}
+/* Dec 14: the way out of a lost fight is LoveLoop's own rewind ("Undo last swipe?"), not "WAKE UP". After a boss loss
+   three messages from her friends come first. (The .to-wake rules above are left for reference; nothing uses them now.) */
+.to-out{display:grid;justify-items:center;gap:16px;font-family:system-ui,sans-serif;min-height:0}
+.to-undo{display:grid;justify-items:center;gap:10px;padding:18px 28px 20px;border-radius:22px;background:linear-gradient(160deg,#ff6fb0,#8b3dff);color:#fff;box-shadow:0 0 44px rgba(255,80,170,.45);animation:toWake .45s cubic-bezier(.3,1.5,.5,1) both;cursor:default}
+.to-undo small{font-weight:900;letter-spacing:.18em;font-size:11px;opacity:.92}
+.to-undo b{font-size:clamp(20px,3.2vw,30px);font-weight:900;line-height:1.15}
+.to-undo button{appearance:none;border:0;border-radius:999px;padding:12px 30px;min-height:44px;font:900 17px/1 system-ui;color:#8b1a6b;background:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.to-undo button:focus-visible{outline:3px solid #ffe36b;outline-offset:3px}
+.to-undo.done button{display:none}
+.to-chat{display:grid;gap:8px;justify-items:start;width:min(420px,84vw)}
+.to-msg{background:#f4f0f7;color:#22122c;border-radius:16px 16px 16px 4px;padding:9px 14px;font-size:16px;font-weight:700;text-align:left;animation:toWake .35s ease both}
+.to-msg i{display:block;font-style:normal;font-size:10px;letter-spacing:.14em;color:#8b3dff;font-weight:900}
 @keyframes toGlitch{0%{transform:translate(0)}50%{transform:translate(-3px,1px) skewX(-4deg)}100%{transform:translate(3px,-1px)}}
 @keyframes toWake{from{transform:scale(3);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes toShake{0%{transform:translate(0)}25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,-2px)}}
@@ -762,6 +807,21 @@ body.stage3d .fighter-row{visibility:hidden}
 .ll-card.static .ll-photo{max-height:none;aspect-ratio:4/5}
 .ll-photo img{position:absolute;left:50%;bottom:-38%;height:150%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
 .ll-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 52%,rgba(20,6,26,.85))}
+/* Dec 13: real dating photos (class ll-real, set only when a profile has one). The rules above push a transparent cut-out
+   down and blow it up; a photo fills its frame instead, centred a little above the middle so hairline and chin both stay in */
+.ll-photo img.ll-real,.ll-mini-photo img.ll-real{left:0;top:0;bottom:auto;width:100%;height:100%;object-fit:cover;object-position:50% 22%;transform:none;filter:none}
+.ll-circle img.ll-real{height:100%;object-position:50% 12%;transform:scale(1.5);transform-origin:50% 22%}
+/* Dec 13: five photos per profile. Thin bars along the top show which photo is up; the round buttons at the sides flip
+   them (44 px, a full touch target). Only the buttons take taps, so dragging the photo still swipes the card. */
+.ll-gal{position:absolute;inset:0;z-index:3;pointer-events:none}
+.ll-gal-bars{position:absolute;left:10px;right:10px;top:6px;display:flex;gap:4px}
+.ll-gal-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.4);box-shadow:0 0 2px rgba(0,0,0,.4)}
+.ll-gal-bars i.on{background:#fff}
+.ll-gal button{appearance:none;position:absolute;top:36%;width:44px;height:44px;min-width:44px;padding:0;display:grid;place-items:center;border:1px solid rgba(255,255,255,.6);border-radius:50%;background:rgba(21,10,28,.5);color:#fff;font:700 24px/1 system-ui;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.ll-gal button[data-ll-step="-1"]{left:8px}.ll-gal button[data-ll-step="1"]{right:8px}
+.ll-gal button:hover{background:rgba(21,10,28,.72)}
+.ll-gal button:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px #672757}
+.ll-gal-count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* read out by screen readers; the bars show it to everyone else */
 .ll-name{position:absolute;left:16px;right:16px;bottom:30px;z-index:2;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5)}
 .ll-name b{font-size:30px;font-weight:900}.ll-name span{font-size:24px;font-weight:500}
 .ll-name small{display:block;font-size:13px;font-weight:600;opacity:.95;margin-top:2px}
@@ -850,7 +910,7 @@ body.stage3d .fighter-row{visibility:hidden}
 .ll-bed-card{width:min(380px,100%);background:#fff;color:#2b1630;border-radius:26px;padding:22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:llUp .3s cubic-bezier(.2,.9,.3,1.2)}
 .ll-bed-card small{font-size:11px;letter-spacing:.2em;font-weight:900;color:#ff3f8a}.ll-bed-card h3{margin:6px 0;font-size:22px}.ll-bed-card p{color:#6e4f72;font-size:14px;line-height:1.45}
 @media (max-width:520px){.ll-wrap{padding:0}.ll-phone{border-radius:0;border:0;height:100%}}
-@media (max-height:520px) and (orientation:landscape){.ll-phone{width:min(560px,100%)}.ll-photo{aspect-ratio:16/10}.ll-actions{bottom:8px}.ll-actions button{width:50px;height:50px;font-size:22px}}
+@media (max-height:520px) and (orientation:landscape){.ll-phone{width:min(560px,100%)}.ll-photo{aspect-ratio:16/10}.ll-photo img.ll-real{object-position:50% 14%}.ll-actions{bottom:8px}.ll-actions button{width:50px;height:50px;font-size:22px}}
 
 /* boss-specific losses */
 .toxic-over .to-art{width:min(440px,78%);aspect-ratio:1;max-height:42%;margin:0 auto 12px;border-radius:18px;overflow:hidden;position:relative;box-shadow:0 0 40px rgba(161,77,255,.45)}
@@ -1019,10 +1079,14 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 }
 
 /* ---------- full-screen CGs inside scenes (endings, story beats) ---------- */
-.vn-cg{position:absolute;inset:0;z-index:0;background:#1a0b24 center/cover no-repeat;opacity:0;transition:opacity .6s ease;pointer-events:none}
+/* the picture (::after) over a blurred copy of itself (::before), both from --cg */
+.vn-cg{position:absolute;inset:0;z-index:0;background:#1a0b24;opacity:0;transition:opacity .6s ease;pointer-events:none;overflow:hidden;isolation:isolate}
 .vn-cg.on{opacity:1}
-.vn-cg::before{content:'';position:absolute;inset:-30px;z-index:-1;background:var(--cg) center/cover no-repeat;filter:blur(14px)}
-.vn-cg{isolation:isolate}
+.vn-cg::before{content:'';position:absolute;inset:-30px;background:var(--cg) center/cover no-repeat;filter:blur(14px)}
+.vn-cg::after{content:'';position:absolute;inset:0;background:var(--cg) center/cover no-repeat}
+/* 'whole': the entire picture, in the space above the text box */
+.vn-cg.whole::before{filter:blur(18px) brightness(.55) saturate(1.15)}
+.vn-cg.whole::after{bottom:var(--cg-floor,0px);background-size:contain}
 #dialogueLayer.has-cg .vn-scene-sprite{opacity:0;transition:opacity .4s}
 
 /* ---------- ending card: the CG, then the title over it ---------- */
@@ -1032,16 +1096,20 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 .ending-cg-bg{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(26px) brightness(.55) saturate(1.2)}
 .ending-cg{position:absolute;inset:0;background:center/contain no-repeat;transform:scale(1.06);transition:transform 9s ease-out}
 @media (max-aspect-ratio:1/1){ .ending-cg{background-position:center 22%} }
-.ending-card.on .ending-cg{transform:scale(1)}
-.ending-copy{position:absolute;left:0;right:0;bottom:0;padding:28px 6vw calc(28px + env(safe-area-inset-bottom));text-align:center;color:#fff;
-  background:linear-gradient(to top,rgba(10,4,24,.92) 0%,rgba(10,4,24,.75) 55%,transparent);opacity:0;transform:translateY(16px);transition:opacity 1s ease 1.4s,transform 1s ease 1.4s}
+/* one slide per picture; an ending with several pictures cross-fades between them */
+.ending-slide{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity 1.7s ease}
+.ending-slide.on{opacity:1}
+.ending-slide.on .ending-cg{transform:scale(1)}
+.ending-copy{z-index:5}
+.ending-copy{position:absolute;left:0;right:0;bottom:0;padding:46px 6vw calc(28px + env(safe-area-inset-bottom));text-align:center;color:#fff;
+  background:linear-gradient(to top,rgba(10,4,24,.92) 0%,rgba(10,4,24,.78) 52%,rgba(10,4,24,.5) 82%,transparent);opacity:0;transform:translateY(16px);transition:opacity 1s ease 1.4s,transform 1s ease 1.4s}
 .ending-card.on .ending-copy{opacity:1;transform:none}
-.ending-copy small{display:block;letter-spacing:.22em;font-weight:800;font-size:.78rem;color:#ffd2ec}
+.ending-copy small{display:block;letter-spacing:.22em;font-weight:800;font-size:.78rem;color:#ffd2ec;text-shadow:0 1px 6px rgba(10,4,24,.9)}
 .ending-copy h2{margin:8px 0 10px;font-size:clamp(1.4rem,4.4vw,2.4rem);line-height:1.15;text-shadow:0 2px 18px rgba(255,79,154,.55)}
 .ending-copy p{max-width:620px;margin:0 auto 18px;font-size:clamp(.95rem,2.4vw,1.1rem);line-height:1.5;color:#f4e6f0;font-style:italic}
 .ending-copy .ending-continue{min-width:180px;min-height:44px;padding:10px 26px;border-radius:999px;font-weight:700;font-size:1rem;color:#fff;cursor:pointer;
   background:linear-gradient(135deg,#ff4f9a,#b44bff);border:1px solid #ffd2ec;box-shadow:0 6px 20px rgba(255,79,154,.45)}
-@media (prefers-reduced-motion:reduce){.ending-cg{transition:none;transform:none}.ending-copy{transition:opacity .4s}}
+@media (prefers-reduced-motion:reduce){.ending-cg{transition:none;transform:none}.ending-copy{transition:opacity .4s}.ending-slide{transition:opacity .6s}}
 
 /* ---------- achievement toast ---------- */
 .achievement-toast{position:fixed;z-index:120;top:14px;left:50%;display:flex;gap:12px;align-items:flex-start;width:min(92vw,420px);padding:12px 16px;border-radius:16px;color:#fff;
@@ -1102,6 +1170,22 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 /* with expression portraits the avatar tabs are redundant (and would sit on Amy): the box keeps its speaker label */
 #dialogueLayer.with-amy .vn-tabs-row{visibility:hidden}
 #dialogueLayer.with-amy .vn-wrap{z-index:4}
+
+/* ---- Conversation box (Amber, Dec 13: "let's fix convo box") ----
+   The box was first meant to carry a little card per character. That never shipped, and she likes the whole character
+   standing behind the box instead, so:
+   - the leftover of the card idea goes: the second, wider outline (one nested border per speaker) that ran the width
+     of the screen across everyone's body. The box itself still changes colour with the speaker.
+   - nothing cuts a portrait at the box. Amy is drawn head to boots now (assets/portraits/talk/amy/extended/), and both
+     speakers are raised together when there is room (data/talkFraming.js), so her waist shows above the box.
+   - the foot of the screen is shaded behind the box: a portrait runs down into it instead of ending in a hard edge
+     beside the box on a wide screen, or showing as a strip of clothes under the box (ChatGPT's QA: Christy's sprite
+     "spills below the dialogue box"). */
+#dialogueLayer.with-amy .vn-nested-border,
+#dialogueLayer:has(.vn-scene-sprite.talk-portrait) .vn-nested-border{display:none}
+#dialogueLayer.with-amy .vn-wrap::before,
+#dialogueLayer:has(.vn-scene-sprite.talk-portrait) .vn-wrap::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--vn-foot,200px) + 26px);z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(14,6,22,0),rgba(14,6,22,.5) 30%,rgba(14,6,22,.9) 72%,rgba(14,6,22,.97))}
 
 /* a portrait with no Amy in the scene stands in the middle */
 #dialogueLayer:not(.with-amy) .vn-scene-sprite.talk-portrait{right:auto;left:50%;transform:translateX(-50%)}
@@ -1212,3 +1296,71 @@ body.reduced-motion .goddess-rise *, .goddess-rise.calm *{animation-duration:.01
 .paper-doll-stage .doll3d-canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
 .paper-doll-stage .doll3d-canvas:active{cursor:grabbing}
 .paper-doll-stage .doll3d-loading{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(32,14,31,.72);color:#ffe4f2;font-size:13px;font-weight:700;pointer-events:none}
+
+/* ---- Boss conversations (Amber, Dec 14: "add boss convos lol Should feel spooky") ----
+   A boss conversation is an ordinary conversation in the dark: the screen closes in, the boss's own particles (falling
+   code for The Algorithm, smoke and embers for The Pattern) drift behind everyone, and the boss is twice Amy's size.
+   Before he shows his face he is a black shape with a lit edge (.shape); the first line without it plays the reveal.
+   The pictures are moved with the translate / scale properties, never transform: data/talkFraming.js owns transform. */
+#dialogueLayer.vn-boss .vn-overlay-bg{background:radial-gradient(ellipse 62% 70% at 50% 40%,rgba(14,2,26,.5),rgba(7,0,14,.88) 78%,rgba(2,0,5,.97));animation:bossDark 5s ease-in-out infinite}
+#dialogueLayer.vn-boss-pattern .vn-overlay-bg{background:radial-gradient(ellipse 62% 70% at 50% 40%,rgba(34,0,12,.5),rgba(16,0,7,.9) 76%,rgba(4,0,2,.97));animation-duration:1.8s}
+@keyframes bossDark{0%,100%{opacity:.92}50%{opacity:1}}
+.vn-boss-fx{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;mix-blend-mode:screen;opacity:.7}
+#dialogueLayer.vn-boss .vn-scene-sprite.boss-portrait:not(.speaking){transform:none}   /* he doesn't step back when she talks */
+#dialogueLayer.vn-boss .vn-amy{z-index:3}
+#dialogueLayer.vn-boss .vn-tabs-row{visibility:hidden}   /* no "?" name tab beside the box when he talks alone */
+.vn-scene-sprite.boss-portrait .vn-scene-sprite-img{filter:drop-shadow(0 0 22px rgba(190,60,255,.5)) drop-shadow(0 10px 26px rgba(0,0,0,.6))}
+#dialogueLayer.vn-boss-pattern .vn-scene-sprite.boss-portrait .vn-scene-sprite-img{filter:drop-shadow(0 0 26px rgba(255,30,70,.5)) drop-shadow(0 10px 26px rgba(0,0,0,.6))}
+/* his face, once shown: The Algorithm twitches like a bad signal, The Pattern leans in and out like breathing */
+#dialogueLayer.vn-boss-algorithm .vn-scene-sprite.boss-portrait:not(.shape) .vn-scene-sprite-img{animation:algoTwitch 3.7s steps(1) infinite}
+#dialogueLayer.vn-boss-pattern .vn-scene-sprite.boss-portrait:not(.shape) .vn-scene-sprite-img{animation:patternLoom 6s ease-in-out infinite}
+@keyframes algoTwitch{0%,90%,100%{translate:0 0;opacity:1}91%{translate:-8px 0;opacity:.75}92.5%{translate:7px 2px}94%{translate:-3px 0;opacity:.9}95.5%{translate:0 0;opacity:1}}
+@keyframes patternLoom{0%,100%{scale:1;translate:0 0}50%{scale:1.025;translate:0 -5px}}
+/* the dark shape */
+#dialogueLayer.vn-boss .vn-scene-sprite.boss-portrait.shape .vn-scene-sprite-img{filter:brightness(0) drop-shadow(0 0 8px rgba(185,75,255,.9)) drop-shadow(0 0 40px rgba(110,20,200,.65));animation:bossBreathe 5.5s ease-in-out infinite}
+#dialogueLayer.vn-boss-pattern .vn-scene-sprite.boss-portrait.shape .vn-scene-sprite-img{filter:brightness(0) drop-shadow(0 0 8px rgba(255,45,85,.85)) drop-shadow(0 0 42px rgba(150,0,45,.65))}
+@keyframes bossBreathe{0%,100%{scale:1;opacity:.9}50%{scale:1.02;opacity:1}}
+/* arriving as a shape, and the moment the face shows */
+#dialogueLayer.vn-boss .vn-scene-sprite.boss-enter{animation:bossEnter 1.8s ease-out 1 both}
+@keyframes bossEnter{from{opacity:0;translate:0 22px}to{opacity:1;translate:0 0}}
+#dialogueLayer.vn-boss-algorithm .vn-scene-sprite.boss-reveal .vn-scene-sprite-img{animation:algoReveal 1s steps(1) 1,algoTwitch 3.7s steps(1) 1s infinite}
+@keyframes algoReveal{
+  0%{filter:brightness(0);translate:0 0}
+  10%{filter:brightness(4) saturate(0)}
+  18%{filter:brightness(0);translate:-12px 0}
+  30%{filter:drop-shadow(11px 0 0 rgba(255,0,140,.9)) drop-shadow(-11px 0 0 rgba(0,220,255,.9));translate:9px 0}
+  46%{filter:brightness(0);translate:0 0}
+  58%{filter:drop-shadow(-6px 0 0 rgba(255,0,140,.75)) drop-shadow(6px 0 0 rgba(0,220,255,.75))}
+  78%{filter:drop-shadow(3px 0 0 rgba(255,0,140,.6)) drop-shadow(-3px 0 0 rgba(0,220,255,.6))}
+  100%{filter:drop-shadow(0 0 22px rgba(190,60,255,.5)) drop-shadow(0 10px 26px rgba(0,0,0,.6))}}
+#dialogueLayer.vn-boss-pattern .vn-scene-sprite.boss-reveal .vn-scene-sprite-img{animation:patternReveal 2.4s ease-in 1,patternLoom 6s ease-in-out 2.4s infinite}
+@keyframes patternReveal{0%{filter:brightness(0) drop-shadow(0 0 8px rgba(255,45,85,.85))}55%{filter:brightness(.22) drop-shadow(0 0 30px rgba(255,30,70,.8))}100%{filter:brightness(1) drop-shadow(0 0 26px rgba(255,30,70,.5))}}
+/* the jolt: a short shake and a flash across the whole conversation */
+#dialogueLayer.boss-jolt{animation:bossJolt .45s linear 1}
+@keyframes bossJolt{0%,100%{translate:0 0}20%{translate:12px -5px}40%{translate:-11px 5px}60%{translate:6px 8px}80%{translate:-4px -3px}}
+#dialogueLayer.boss-jolt::after{content:"";position:absolute;inset:0;z-index:20;pointer-events:none;background:#ff5ad8;mix-blend-mode:screen;animation:bossFlash .5s ease-out 1 both}
+#dialogueLayer.vn-boss-pattern.boss-jolt::after{background:#ff1e3c}
+@keyframes bossFlash{from{opacity:.55}to{opacity:0}}
+/* the box and the words */
+#dialogueLayer.vn-boss .vn-box{border-color:#4a2470;background:rgba(7,2,12,.97);box-shadow:0 0 0 1px rgba(190,60,255,.28),0 0 36px rgba(150,40,255,.28)}
+#dialogueLayer.vn-boss-pattern .vn-box{border-color:#6b1226;box-shadow:0 0 0 1px rgba(255,40,80,.28),0 0 36px rgba(200,0,50,.3);animation:bossBeat 1.8s ease-in-out infinite}
+@keyframes bossBeat{0%,22%,100%{box-shadow:0 0 0 1px rgba(255,40,80,.28),0 0 36px rgba(200,0,50,.3)}8%{box-shadow:0 0 0 1px rgba(255,40,80,.6),0 0 60px rgba(230,0,60,.55)}}
+#dialogueLayer.vn-boss.boss-speaking .vn-speaker{letter-spacing:.16em}
+#dialogueLayer.vn-boss.boss-speaking .vn-text{position:relative}
+#dialogueLayer.vn-boss-algorithm.boss-speaking .vn-text{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans JP",monospace;color:#f6e0ff;text-shadow:1.5px 0 rgba(255,0,140,.8),-1.5px 0 rgba(0,220,255,.8)}
+#dialogueLayer.vn-boss-pattern.boss-speaking .vn-text{color:#ffdce1;letter-spacing:.03em;text-shadow:0 0 14px rgba(255,30,70,.8)}
+/* The Pattern's words leave a blurred second copy behind them */
+#dialogueLayer.vn-boss-pattern.boss-speaking .vn-text::after{content:attr(data-text);position:absolute;left:0;top:0;right:0;color:#ff5a78;opacity:.3;filter:blur(2.5px);translate:3px 5px;pointer-events:none;animation:bossEcho 3.2s ease-in-out infinite}
+@keyframes bossEcho{0%,100%{translate:3px 5px;opacity:.3}50%{translate:-2px 7px;opacity:.16}}
+body.reduced-motion #dialogueLayer.vn-boss .vn-overlay-bg,body.reduced-motion #dialogueLayer.vn-boss .vn-scene-sprite-img,body.reduced-motion #dialogueLayer.vn-boss .vn-scene-sprite,body.reduced-motion #dialogueLayer.boss-jolt,body.reduced-motion #dialogueLayer.vn-boss .vn-box,body.reduced-motion #dialogueLayer.vn-boss .vn-text::after{animation:none!important}
+body.reduced-motion #dialogueLayer.boss-jolt::after,body.reduced-motion .vn-boss-fx{display:none}
+@media (prefers-reduced-motion:reduce){
+  #dialogueLayer.vn-boss .vn-overlay-bg,#dialogueLayer.vn-boss .vn-scene-sprite-img,#dialogueLayer.vn-boss .vn-scene-sprite,#dialogueLayer.boss-jolt,#dialogueLayer.vn-boss .vn-box,#dialogueLayer.vn-boss .vn-text::after{animation:none!important}
+  #dialogueLayer.boss-jolt::after{display:none}
+}
+
+/* Opening splash: "Tap to start", shown only when the browser is holding the music back until the first touch (js/main.js) */
+#emma-woods-splash{cursor:pointer}
+.splash-tap{position:absolute;left:50%;transform:translateX(-50%);bottom:max(8%,calc(env(safe-area-inset-bottom) + 26px));white-space:nowrap;padding:11px 26px;border-radius:999px;background:rgba(26,10,30,.72);border:1px solid rgba(255,255,255,.4);box-shadow:0 6px 26px rgba(0,0,0,.45),0 0 22px rgba(255,95,196,.35);color:#fff;font-weight:900;letter-spacing:.22em;text-transform:uppercase;font-size:clamp(13px,1.9vw,20px);pointer-events:none;animation:splashTap 1.7s ease-in-out infinite}
+@keyframes splashTap{0%,100%{opacity:.6}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.splash-tap{animation:none;opacity:1}}
