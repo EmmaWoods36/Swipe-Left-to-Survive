@@ -90,7 +90,7 @@ function card(f){
   // Every card shows the fighter's neutral conversation picture, placed by the face (data/cardPortraits.js), so the
   // whole line-up is one kind of picture at one head size (Amber, Dec 14: "Why would you do a mix?"). The old pictures
   // (3D renders, full-body and action drawings) are only the fallback for a fighter with no conversation picture.
-  const cp = CARD_PORTRAITS[f.base || f.id];
+  const cp = CARD_PORTRAITS[f.id] || CARD_PORTRAITS[f.base];
   const talk = (f.group === 'red' || f.group === 'boss') ? talkArt(f.id) : fighterArt(f);
   const fr = CARD_FRAMES[talk];
   const art = cp
