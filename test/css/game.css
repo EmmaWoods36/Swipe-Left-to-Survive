@@ -1358,3 +1358,9 @@ body.reduced-motion #dialogueLayer.boss-jolt::after,body.reduced-motion .vn-boss
   #dialogueLayer.vn-boss .vn-overlay-bg,#dialogueLayer.vn-boss .vn-scene-sprite-img,#dialogueLayer.vn-boss .vn-scene-sprite,#dialogueLayer.boss-jolt,#dialogueLayer.vn-boss .vn-box,#dialogueLayer.vn-boss .vn-text::after{animation:none!important}
   #dialogueLayer.boss-jolt::after{display:none}
 }
+
+/* Opening splash: "Tap to start", shown only when the browser is holding the music back until the first touch (js/main.js) */
+#emma-woods-splash{cursor:pointer}
+.splash-tap{position:absolute;left:50%;transform:translateX(-50%);bottom:max(8%,calc(env(safe-area-inset-bottom) + 26px));white-space:nowrap;padding:11px 26px;border-radius:999px;background:rgba(26,10,30,.72);border:1px solid rgba(255,255,255,.4);box-shadow:0 6px 26px rgba(0,0,0,.45),0 0 22px rgba(255,95,196,.35);color:#fff;font-weight:900;letter-spacing:.22em;text-transform:uppercase;font-size:clamp(13px,1.9vw,20px);pointer-events:none;animation:splashTap 1.7s ease-in-out infinite}
+@keyframes splashTap{0%,100%{opacity:.6}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.splash-tap{animation:none;opacity:1}}

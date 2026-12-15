@@ -278,6 +278,11 @@ const AudioManager = {
     }, stepTime);
   },
 
+  // Is music actually sounding? (false while the browser is still holding it back until the player's first touch)
+  isPlaying() {
+    return !!(this._musicAudio && !this._musicAudio.paused);
+  },
+
   // Get current state for UI
   getState() {
     return {
