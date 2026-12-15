@@ -14,9 +14,11 @@
 //   - the art must still reach the dialogue box: if a portrait is cut too high (Malik's set is a
 //     bust), he stands less tall rather than float, and only as a last resort is drawn a bit bigger.
 // Each expression image has its own numbers, so changing expression never changes anyone's size.
+// Dec 14: on top of that, data/artFit.js evens out head sizes between the wide-faced and narrow-faced drawing styles.
 // Characters not measured yet (the villains, Goddess Amy, The Pattern) keep the old fit-to-box sizing.
 import {heightCm} from './characterHeights.js';
 import {TALK_FACES} from './talkFaces.js';
+import {headFit} from './artFit.js';
 
 const AMY_CM = 163, EYE_TO_CHIN_CM = 11.5;
 // Where Amy's eyes and chin sit in her portrait box (fractions of its height). These were read from her neutral picture,
@@ -64,7 +66,8 @@ export function talkFrame(id, src, headroom = Infinity, box = null){
   if(LOOM[id]) return loomFrame(LOOM[id], headroom, box);
   const [eye, chin] = f, ec = chin - eye, below = 1 - eye;
   const cm = heightCm(id);
-  let h = (AMY_EC / ec) * Math.sqrt(cm / AMY_CM);                 // image height, in box heights
+  // headFit: narrow, realistic faces are drawn a little bigger so every face covers about the same area as Amy's (data/artFit.js)
+  let h = (AMY_EC / ec) * Math.sqrt(cm / AMY_CM) * headFit(id);   // image height, in box heights
   let eyeY = AMY_EYE - ((cm - AMY_CM) / EYE_TO_CHIN_CM) * AMY_EC;   // where their eyes go in the box
   if(eyeY + below * h < 1){                  // the art would stop short of the dialogue box
     eyeY = Math.min(AMY_EYE, 1 - below * h); // stand less tall...

@@ -4,6 +4,7 @@ import {t} from './localization.js';
 import {imageWithFallback,Asset, setBackground} from './assets.js';
 import {RED_FLAGS} from '../data/redFlags.js';
 import {callName} from '../data/callNames.js';
+import {ART_GRADE} from '../data/artFit.js';
 import {GREEN_FLAGS} from '../data/greenFlags.js';
 import {SCENE_SPRITES} from '../data/sceneSprites.js';
 import {FRIENDS} from '../data/characters.js';
@@ -40,6 +41,14 @@ function speakerColor(characterId){
 // Only Algorithm and Pattern get obscured — Evan (normal_fake) looks normal
 function isBoss(characterId){
   return characterId === 'algorithm' || characterId === 'pattern';
+}
+
+// Puts a character's colour correction on a picture of them (css: .graded reads the three numbers)
+export function gradeArt(img, id){
+  const g = ART_GRADE[id];
+  if(!g || !img) return;
+  img.classList.add('graded');
+  img.style.setProperty('--gb', g[0]); img.style.setProperty('--gs', g[1]); img.style.setProperty('--gc', g[2]);
 }
 
 // Get speaker display name
@@ -278,7 +287,7 @@ function lineSpeaker(line){
   if(['james','xavier','christy'].includes(line.character)) return speakerName(line.character);
   if(typeof line.speaker === 'string') return line.speaker;
   // a villain's line with no speaker written on it shows his human name, not an empty tag (and never his fight title)
-  if(!line.speaker && RED_FLAGS[line.character] && !isBoss(line.character)) return speakerName(line.character);
+  if(!line.speaker && ((RED_FLAGS[line.character] && !isBoss(line.character)) || FRIENDS[line.character])) return speakerName(line.character);
   return (line.speaker && (line.speaker[state.lang] || line.speaker.en)) || '';
 }
 
@@ -363,8 +372,8 @@ function renderLine(){
         const img = imageWithFallback(spritePath, speakerName(current.lastSceneCharacter), 'vn-scene-sprite-img');
         spriteEl.append(img);
         if(isPortrait) applyTalkFrame(img, sceneId, spritePath);   // Amy's scale, standing at their real height next to her
-        // the villains' sets are drawn darker and more muted than Amy and her friends: a small lift so they share her light
-        if(isPortrait && RED_FLAGS[sceneId] && !isBoss(sceneId)) img.classList.add('villain-grade');
+        // colour evened out across the cast (data/artFit.js): the washed-out sets gain colour, the villains a little light
+        if(isPortrait) gradeArt(img, sceneId);
         if(!isPortrait) frameBust(img, spriteEl);   // expression portraits are already torso-up: same frame and scale as Amy's
       }
     }

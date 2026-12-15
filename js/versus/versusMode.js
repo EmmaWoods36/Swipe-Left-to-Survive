@@ -18,6 +18,7 @@ import {AudioManager} from '../audioManager.js';
 import {drawnHeightCm} from '../../data/characterHeights.js';
 import {VERSUS_ROSTER, ROSTER_BY_ID, VERSUS_HP, fighterArt, CARD_FRAMES} from '../../data/versusRoster.js';
 import {CARD_PORTRAITS} from '../../data/cardPortraits.js';
+import {ART_GRADE} from '../../data/artFit.js';
 import {renderedArt, renderedPoseFor} from '../../data/renderedSprites.js';
 import {hasClearedGame, hasFought, hasGreenForm, hasBeaten} from '../profile.js';
 import {GHOST_ART, ghostLine, GHOST_LINES} from '../battle/ghosting.js';
@@ -91,10 +92,11 @@ function card(f){
   // whole line-up is one kind of picture at one head size (Amber, Dec 14: "Why would you do a mix?"). The old pictures
   // (3D renders, full-body and action drawings) are only the fallback for a fighter with no conversation picture.
   const cp = CARD_PORTRAITS[f.id] || CARD_PORTRAITS[f.base];
+  const g = ART_GRADE[f.base || f.id];   // the same colour correction the character has in conversation
   const talk = (f.group === 'red' || f.group === 'boss') ? talkArt(f.id) : fighterArt(f);
   const fr = CARD_FRAMES[talk];
   const art = cp
-    ? `<img class="vsel-card-img${f.group === 'red' ? ' villain-grade' : ''}" src="${cp.src}" alt="" draggable="false" style="height:${cp.h}%;top:${cp.t}%;left:${cp.l}%">`
+    ? `<img class="vsel-card-img${g ? ' graded' : ''}" src="${cp.src}" alt="" draggable="false" style="height:${cp.h}%;top:${cp.t}%;left:${cp.l}%${g ? `;--gb:${g[0]};--gs:${g[1]};--gc:${g[2]}` : ''}">`
     : `<span class="vsel-card-art" style="background-image:url('${talk}')${fr ? `;background-size:${fr.size};background-position:${fr.pos}` : ''}"></span>`;
   b.innerHTML = `${art}
     <span class="vsel-card-name">${open ? fname(f) : '???'}</span>

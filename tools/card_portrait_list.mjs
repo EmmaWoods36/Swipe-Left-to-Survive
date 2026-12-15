@@ -10,25 +10,26 @@
 // [picture, eye line px, chin px, picture height px, size on the card]. The numbers were read off each chosen picture
 // with a pixel ruler on Dec 14. For a lowered head (most menacing pictures) the eye line is where the eyes are in that
 // picture and the eye-to-chin distance is the character's usual one, so a bowed head is not blown up to fill the card.
-// Size: Jade, Chloe, Mia and Christy are drawn with bigger heads and far bigger hair than the men; at the same
-// eye-to-chin size their hair ran off the card, so they are a little smaller.
+// Size: the same idea as HEAD_FIT in data/artFit.js, the other way round. Wide, big-eyed faces (Amy, Jade, Chloe, Mia,
+// Christy) are a little smaller on the card and in-between ones (Andrew, Malik, Camila, Ivy) slightly, so that every
+// face covers about the same area as the narrow, realistic ones.
 import {TALK_FACES} from '../data/talkFaces.js';
 import {VERSUS_ROSTER} from '../data/versusRoster.js';
 const T = 'assets/portraits/talk/', A = 'assets/portraits/talk_additions/';
 const CARDS = {
-  amy:      [T + 'amy/neutral.webp', 276, 352, 657],
-  malik:    [T + 'malik/determined_10.webp', 205, 311, 900],
-  malik_gf: [T + 'malik/determined_10.webp', 205, 311, 900],
+  amy:      [T + 'amy/neutral.webp', 276, 352, 657, 0.92],
+  malik:    [T + 'malik/determined_10.webp', 205, 311, 900, 0.95],
+  malik_gf: [T + 'malik/determined_10.webp', 205, 311, 900, 0.95],
   min:      [T + 'min/neutral_15.webp', 245, 322, 900],
   min_gf:   [T + 'min/amused_12.webp', 249, 327, 900],
-  jade:     [T + 'jade/neutral_17.webp', 247, 329, 900, 0.86],
-  chloe:    [T + 'chloe/amused_15.webp', 306, 387, 900, 0.86],
-  mia:      [T + 'mia/neutral_30.webp', 229, 308, 900, 0.86],
-  mia_gf:   [T + 'mia/determined_10.webp', 242, 321, 900, 0.86],
+  jade:     [T + 'jade/neutral_17.webp', 247, 329, 900, 0.88],
+  chloe:    [T + 'chloe/amused_15.webp', 306, 387, 900, 0.88],
+  mia:      [T + 'mia/neutral_30.webp', 229, 308, 900, 0.88],
+  mia_gf:   [T + 'mia/determined_10.webp', 242, 321, 900, 0.88],
   xavier:   [T + 'xavier/neutral_02.webp', 190, 274, 900],
   james:    [T + 'james/amused_05.webp', 306, 402, 900],
-  andrew:   [T + 'andrew/amused_05.webp', 243, 341, 900],
-  christy:  [T + 'christy/determined_09.webp', 203, 287, 900],
+  andrew:   [T + 'andrew/amused_05.webp', 243, 341, 900, 0.95],
+  christy:  [T + 'christy/determined_09.webp', 203, 287, 900, 0.92],
   two_am:                    [A + 'two_am/menacing.webp', 222, 314, 720],
   preference:                [A + 'preference/menacing.webp', 235, 316, 720],
   coworker:                  [A + 'coworker/menacing.webp', 222, 294, 720],
@@ -44,9 +45,9 @@ const CARDS = {
   blake_disruptor:           [A + 'blake_disruptor/menacing.webp', 179, 249, 720],
   julian_softboi_savior:     [A + 'julian_softboi_savior/menacing.webp', 192, 267, 720],
   love_bomber:               [A + 'love_bomber/menacing.webp', 220, 299, 720],
-  ivy_mercer:                [A + 'ivy_mercer/menacing.webp', 181, 256, 720],
+  ivy_mercer:                [A + 'ivy_mercer/menacing.webp', 181, 256, 720, 0.98],
   simone_brooks:             [A + 'simone_brooks/menacing.webp', 208, 274, 720],
-  camila_reyes:              [A + 'camila_reyes/menacing.webp', 208, 291, 720],
+  camila_reyes:              [A + 'camila_reyes/menacing.webp', 208, 291, 720, 0.95],
   normal_fake:               [A + 'normal_fake/menacing.webp', 173, 243, 720]
 };
 const out = [];

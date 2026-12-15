@@ -286,13 +286,11 @@ body.in-battle .scene-bg:after{background:radial-gradient(ellipse at 50% 80%,rgb
 /* === Conversation sprites: torso-up, standing just behind the dialogue box === */
 .vn-scene-sprite{bottom:150px;width:min(560px,62vw);height:min(62vh,600px)}
 .vn-scene-sprite-img{filter:drop-shadow(0 10px 28px rgba(0,0,0,.55))}
-/* The villains' conversation sets (Dec 14) are painted darker and more muted than Amy, her friends and the green flags
-   (measured: their bright end tops out around 60% where the others reach 88%). Amber: "The guys are so dark and grungy,
-   and Amy's so vibrant... they look weird next to each other." One lift for all of them: a little more light, more
-   colour, a touch of contrast. The same for every villain on purpose: a lift sized to each picture's own brightness
-   would lighten the darker-skinned men more than the others. */
-.vn-scene-sprite.talk-portrait .vn-scene-sprite-img.villain-grade{filter:brightness(1.1) saturate(1.2) contrast(1.04) drop-shadow(0 10px 28px rgba(0,0,0,.55))}
-.vsel-card:not(.locked) .vsel-card-img.villain-grade{filter:brightness(1.1) saturate(1.2) contrast(1.04)}
+/* One cast (Amber, Dec 14: "some people's colors are more washed out than others... I want it to look cohesive").
+   Each character's conversation pictures get their own small correction, set as three numbers on the picture
+   (--gb brightness, --gs colour, --gc contrast; data/artFit.js says how they are worked out). */
+.vn-scene-sprite.talk-portrait .vn-scene-sprite-img.graded{filter:brightness(var(--gb,1)) saturate(var(--gs,1)) contrast(var(--gc,1)) drop-shadow(0 10px 28px rgba(0,0,0,.55))}
+.vsel-card:not(.locked) .vsel-card-img.graded{filter:brightness(var(--gb,1)) saturate(var(--gs,1)) contrast(var(--gc,1))}
 #amyFighter,#enemyFighter{height:min(50vh,430px);overflow:visible;display:flex;align-items:flex-end;justify-content:center}
 #amyFighter img,#enemyFighter img{height:100%;max-height:none;max-width:none;width:auto}
 
