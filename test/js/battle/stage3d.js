@@ -430,11 +430,15 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
   }
   const cam = {cu: null, cuW: 0, base: new THREE.Vector3(0, 1.55, 7.4), look: new THREE.Vector3(0, 1.05, 0), offset: new THREE.Vector3(), lookOffset: new THREE.Vector3(), shake: 0, orbit: 0, orbitTarget: 0, zoom: 0, zoomTarget: 0, focusX: 0, focusTarget: 0};
 
-  let portrait = false;
+  const storyBattle = stage.querySelector('.battle-layout:not(.versus)');
+  let portrait = false, lastWidth = 0, lastHeight = 0;
   function resize(){
     const r = stage.getBoundingClientRect();
-    renderer.setSize(r.width, r.height, false);
-    canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px';
+    if(r.width !== lastWidth || r.height !== lastHeight){
+      renderer.setSize(r.width, r.height, false);
+      canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px';
+      lastWidth = r.width; lastHeight = r.height;
+    }
     camera.aspect = r.width / Math.max(1, r.height);
     // keep both fighters in frame on narrow screens: pull the camera back until x = ±2.35 fits
     portrait = camera.aspect < 1;
@@ -449,11 +453,40 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     // giants: low camera looking up at them, so they loom
     cam.base.y = giant ? (portrait ? 0.7 : 0.9) : (portrait ? 1.0 : 1.55);
     cam.look.y = giant ? (portrait ? tallest * 0.22 : tallest * 0.44) : (portrait ? 0.05 : 1.05);
+    // Below 361px the portrait HUD and commands can cover the arena. Keep the
+    // fighters in the visible band without changing the battle controls.
+    if(portrait && r.width <= 360 && storyBattle){
+      const bars = stage.querySelector('.battle-bars'), actions = stage.querySelector('.battle-actions');
+      if(bars && actions){
+        const top = Math.max(8, bars.getBoundingClientRect().bottom - r.top + 10);
+        const bottom = Math.min(r.height - 8, actions.getBoundingClientRect().top - r.top - 25);
+        if(bottom - top >= 64){
+          const z0 = cam.base.z, y0 = cam.base.y, aim = Math.atan2(cam.look.y - y0, z0);
+          const topRay = Math.atan((1 - 2 * top / r.height) * vTan);
+          const bottomRay = Math.atan((1 - 2 * bottom / r.height) * vTan);
+          const minAim = z => Math.atan2(tallest + 0.12 - y0, z - 0.35) - topRay;
+          const maxAim = z => Math.atan2(-y0, z - 0.55) - bottomRay;
+          let z = z0;
+          while(minAim(z) > maxAim(z) && z < 16) z += 0.2;
+          if(minAim(z) <= maxAim(z)){
+            cam.base.z = z;
+            cam.look.y = y0 + z * Math.tan(Math.max(minAim(z), Math.min(maxAim(z), aim)));
+          }
+        }
+      }
+    }
     if(window.SLTS_POLISH) window.SLTS_POLISH.frame({cam, camera, portrait, giant, tallest, reach, units: UNITS, stage, redo: resize});   // test look (?polish=1): js/polish/polish.js
     set.aim(camera, cam.base, cam.look);   // re-project the set from the new resting camera
   }
   resize();
   const ro = new ResizeObserver(resize); ro.observe(stage);
+  if(storyBattle){
+    for(const selector of ['.battle-bars', '.battle-actions']){
+      const node = stage.querySelector(selector);
+      if(node) ro.observe(node);
+    }
+  }
+
 
   // Dizzy (Amber, Dec 14): when a fighter is nearly out (6 HP or less), stars swirl round their
   // head and they sway on their feet. setDizzy(side, on) is called whenever the bars are redrawn;

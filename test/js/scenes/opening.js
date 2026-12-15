@@ -2,7 +2,7 @@ import {playScene} from '../dialogueEngine.js';
 import {setBackground} from '../assets.js';
 import {OPENING_PRE_SETUP, OPENING_AFTER_SETUP} from '../../data/dialogueOpening.js';
 import {showLoveLoopNameInput} from './loveloopSetup.js';
-import {startBattle} from '../battle/battleEngine.js';
+import {startBattleRaw} from '../battle/battleEngine.js';
 import {AudioManager} from '../audioManager.js';
 import {state} from '../state.js';
 import {playOpeningCinematic} from './openingCinematic.js';
@@ -29,6 +29,8 @@ export function continueAfterLoveLoopSetup(){
   AudioManager.playSceneMusic('prologue');
   setBackground('loveLoop');
   const layer = document.getElementById('screenLayer'); if(layer) layer.innerHTML = '';
-  if(!playOpeningCinematic('after', OPENING_AFTER_SETUP, ()=>startBattle('two_am')))
-    playScene(OPENING_AFTER_SETUP, {onComplete:()=>startBattle('two_am'), skippable:true});
+  // The opening already tells Jay's story. Keep the normal pre-battle scene for later encounters.
+  const beginOpeningBattle = ()=>startBattleRaw('two_am');
+  if(!playOpeningCinematic('after', OPENING_AFTER_SETUP, beginOpeningBattle))
+    playScene(OPENING_AFTER_SETUP, {onComplete:beginOpeningBattle, skippable:true});
 }
