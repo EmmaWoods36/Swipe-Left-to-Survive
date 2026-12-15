@@ -53,7 +53,7 @@ test('every fighter on the pick screen has a conversation picture for their card
   const {CARD_PORTRAITS} = await import('../data/cardPortraits.js');
   const {VERSUS_ROSTER} = await import('../data/versusRoster.js');
   for(const f of VERSUS_ROSTER){
-    const c = CARD_PORTRAITS[f.base || f.id];
+    const c = CARD_PORTRAITS[f.id] || CARD_PORTRAITS[f.base];
     assert.ok(c, `${f.id}: no card picture`);
     assert.ok(fs.existsSync(new URL(c.src, root)), `${f.id}: ${c.src} is missing`);
     assert.ok(c.h > 80 && c.h < 260, `${f.id}: card picture height ${c.h}% looks wrong`);

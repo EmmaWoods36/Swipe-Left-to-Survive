@@ -1,30 +1,60 @@
-// Lists, for every fighter on the Versus pick screen, the neutral conversation picture and its face measurements.
+// Lists, for every fighter on the Versus pick screen, the conversation picture their card shows and where the face is in it.
 // Used by tools/build_card_portraits.py:  node tools/card_portrait_list.mjs | python3 tools/build_card_portraits.py
-import {TALK_PORTRAIT_MANIFEST} from '../data/talkPortraitManifest.js';
-import {TALK_FACES, NO_FACE} from '../data/talkFaces.js';
-import {VILLAIN_TALK_SETS} from '../data/villainTalkSets.js';
+//
+// Which picture (Amber, Dec 14 2026): "they should be facing the gamer, like head on"; green flags "happy or neutral";
+// "villains can look menacing". So each fighter's card shows the most forward-facing picture in their own set:
+//   - Amy, her friends and the green flags: a happy or calm one. Malik, Min and Mia as green flags get their happiest.
+//   - the villains: their menacing picture, which in almost every set is the one that looks straight out at you.
+//     Derrick and Reggie use "upset" instead (their menacing is turned away; upset is head-on).
+//   - Jade, Xavier, James, Simone, Camila, Blake and Evan have no head-on picture in their sets; theirs is the least turned.
+// [picture, eye line px, chin px, picture height px, size on the card]. The numbers were read off each chosen picture
+// with a pixel ruler on Dec 14. For a lowered head (most menacing pictures) the eye line is where the eyes are in that
+// picture and the eye-to-chin distance is the character's usual one, so a bowed head is not blown up to fill the card.
+// Size: Jade, Chloe, Mia and Christy are drawn with bigger heads and far bigger hair than the men; at the same
+// eye-to-chin size their hair ran off the card, so they are a little smaller.
+import {TALK_FACES} from '../data/talkFaces.js';
 import {VERSUS_ROSTER} from '../data/versusRoster.js';
-const base = f => f.replace(/\.webp$/, '').split('/').pop();
-// Which neutral picture a card shows when the first one listed is not the best (both are the pictures that were measured by hand).
-const PICK = {james: 'neutral_02', min: 'neutral_06'};
-// Card-only face readings [eye, chin] in pixels of the picture, with the picture's height. The conversation numbers for
-// these five are a little off (checked Dec 14 with the lines drawn over the pictures: the chin line sat below the chin
-// for Amy, James, Min and Christy, and through Malik's smile). In conversation everyone is fitted to Amy's numbers and
-// those sizes are the ones Amber approved, so they stay as they are; a row of cards side by side needs the true ones.
-// Jade, Chloe and Mia are drawn with bigger heads and much bigger hair than the men, so at the same eye-to-chin size
-// their hair ran off the top of the card. A little smaller, just for the card.
-const CARD_SCALE = {jade: 0.86, chloe: 0.86, mia: 0.86};
-const CARD_ROW = {amy: [276, 352, 657], james: [302, 398, 900], min: [258, 343, 900], malik: [152, 262, 900], christy: [178, 262, 900]};
+const T = 'assets/portraits/talk/', A = 'assets/portraits/talk_additions/';
+const CARDS = {
+  amy:      [T + 'amy/neutral.webp', 276, 352, 657],
+  malik:    [T + 'malik/determined_10.webp', 205, 311, 900],
+  malik_gf: [T + 'malik/determined_10.webp', 205, 311, 900],
+  min:      [T + 'min/neutral_15.webp', 245, 322, 900],
+  min_gf:   [T + 'min/amused_12.webp', 249, 327, 900],
+  jade:     [T + 'jade/neutral_17.webp', 247, 329, 900, 0.86],
+  chloe:    [T + 'chloe/amused_15.webp', 306, 387, 900, 0.86],
+  mia:      [T + 'mia/neutral_30.webp', 229, 308, 900, 0.86],
+  mia_gf:   [T + 'mia/determined_10.webp', 242, 321, 900, 0.86],
+  xavier:   [T + 'xavier/neutral_02.webp', 190, 274, 900],
+  james:    [T + 'james/amused_05.webp', 306, 402, 900],
+  andrew:   [T + 'andrew/amused_05.webp', 243, 341, 900],
+  christy:  [T + 'christy/determined_09.webp', 203, 287, 900],
+  two_am:                    [A + 'two_am/menacing.webp', 222, 314, 720],
+  preference:                [A + 'preference/menacing.webp', 235, 316, 720],
+  coworker:                  [A + 'coworker/menacing.webp', 222, 294, 720],
+  house_date:                [A + 'house_date/menacing.webp', 222, 300, 720],
+  demon:                     [A + 'demon/menacing.webp', 234, 313, 720],
+  broke_dreamer:             [A + 'broke_dreamer/menacing.webp', 224, 306, 720],
+  millionaire:               [A + 'millionaire/menacing.webp', 310, 400, 720],
+  body_bag:                  [A + 'body_bag/upset.webp', 198, 276, 720],
+  dark_humor:                [A + 'dark_humor/upset.webp', 124, 196, 720],
+  old_young:                 [A + 'old_young/menacing.webp', 285, 367, 720],
+  lucien_reservation_mirage: [A + 'lucien_reservation_mirage/menacing.webp', 187, 251, 720],
+  nico_boundary_pusher:      [A + 'nico_boundary_pusher/menacing.webp', 215, 286, 720],
+  blake_disruptor:           [A + 'blake_disruptor/menacing.webp', 179, 249, 720],
+  julian_softboi_savior:     [A + 'julian_softboi_savior/menacing.webp', 192, 267, 720],
+  love_bomber:               [A + 'love_bomber/menacing.webp', 220, 299, 720],
+  ivy_mercer:                [A + 'ivy_mercer/menacing.webp', 181, 256, 720],
+  simone_brooks:             [A + 'simone_brooks/menacing.webp', 208, 274, 720],
+  camila_reyes:              [A + 'camila_reyes/menacing.webp', 208, 291, 720],
+  normal_fake:               [A + 'normal_fake/menacing.webp', 173, 243, 720]
+};
 const out = [];
 for (const f of VERSUS_ROSTER) {
-  const id = f.base || f.id; if (out.some(o => o.id === id)) continue;
-  let src = null;
-  if (id === 'amy') src = 'assets/portraits/talk/amy/neutral.webp';
-  else if (f.group === 'boss') src = `assets/portraits/talk/bosses/${id}/neutral.webp`;
-  else if (VILLAIN_TALK_SETS[id]) src = VILLAIN_TALK_SETS[id].neutral;
-  else { const list = (TALK_PORTRAIT_MANIFEST[id]?.moods.neutral || []).filter(p => TALK_FACES[id]?.[base(p)] && !(NO_FACE[id] || []).includes(base(p))); src = list.find(p => base(p) === PICK[id]) || list[0] || null; }
-  const c = CARD_ROW[id];
-  const row = c ? [c[0] / c[2], c[1] / c[2]] : src && TALK_FACES[id]?.[base(src)];
-  out.push({id, group: f.group, src, eye: row?.[0], chin: row?.[1], scale: CARD_SCALE[id] || 1});
+  if (out.some(o => o.id === f.id)) continue;
+  const c = CARDS[f.id];
+  if (c) { out.push({id: f.id, src: c[0], eye: c[1] / c[3], chin: c[2] / c[3], scale: c[4] || 1}); continue; }
+  if (f.group === 'boss') { const row = TALK_FACES[f.id].neutral; out.push({id: f.id, src: `${T}bosses/${f.id}/neutral.webp`, eye: row[0], chin: row[1], scale: 1}); continue; }
+  throw new Error('no card picture chosen for ' + f.id);
 }
 console.log(JSON.stringify(out));

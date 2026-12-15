@@ -6,6 +6,7 @@
 # drawings for the red flags), each cropped by a different rule. Now every card shows the neutral conversation picture,
 # placed by the face: eyes 40% of the way down the card, eye-to-chin 15.5% of its height, face centred. Same head size
 # for everyone, whatever size or crop the picture file is.
+# Which picture each fighter gets, and why, is in tools/card_portrait_list.mjs.
 import sys, json, os
 import numpy as np
 from PIL import Image
@@ -15,7 +16,7 @@ rows = json.load(sys.stdin); out = []
 for r in rows:
     im = Image.open(os.path.join(ROOT, r['src'])).convert('RGBA'); a = np.array(im)[..., 3] > 60; H, W = a.shape
     eye, chin = r['eye'], r['chin']; ec = chin - eye
-    band = a[max(0, int((eye - 0.6 * ec) * H)):int((eye + 0.5 * ec) * H)]        # forehead to nose: hair and face, no raised hands
+    band = a[max(0, int((eye - 1.1 * ec) * H)):int((eye - 0.1 * ec) * H)]        # hair and forehead: no shoulders, hoods or raised hands
     xs = np.nonzero(band.any(0))[0]; cx = (xs[0] + xs[-1]) / 2 / W               # middle of the head at that height
     h = EYE_TO_CHIN / ec * r.get('scale', 1)                                     # picture height, in card heights
     top = EYE_Y - eye * h
