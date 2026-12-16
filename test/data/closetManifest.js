@@ -272,6 +272,34 @@ export const CLOSET_ITEMS = [
     "salon": true
   },
   {
+    "id": "amy_hair_018",
+    "category": "hair",
+    "name": "Purple Ombré Passion Twists",
+    "ja": "パープルオンブレ・パッションツイスト",
+    "price": 1400,
+    "thumb": "test/assets/dressup/3d/hair_amy_purple_twists.png",
+    "overlay": null,
+    "renderLayer": 10,
+    "ownedByDefault": false,
+    "shopVisible": false,
+    "only3d": true,
+    "salon": true
+  },
+  {
+    "id": "amy_hair_019",
+    "category": "hair",
+    "name": "Half-Up Waves with Bangs",
+    "ja": "ハーフアップウェーブ（前髪あり）",
+    "price": 1200,
+    "thumb": "test/assets/dressup/3d/hair_amy_half_up_waves.png",
+    "overlay": null,
+    "renderLayer": 10,
+    "ownedByDefault": false,
+    "shopVisible": false,
+    "only3d": true,
+    "salon": true
+  },
+  {
     "id": "amy_hair_013",
     "category": "hair",
     "name": "Curly Top with Styled Baby Hairs",

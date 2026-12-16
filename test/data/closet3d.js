@@ -34,6 +34,10 @@ export const CLOSET_PARTS = {
   // hair plus its roots (her scalp inside the hairline in the hair's colour). They are worn on BALD_HEAD, see below.
   amy_hair_012: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_012_big_afro.glb'},
   amy_hair_016: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_016_ponytail.glb'},
+  // Dec 15 (evening): two more from Amber's second batch of Tripo models. These came fused to a mannequin head and bust;
+  // test/tools/hair/slts_hair_strip.py takes the mannequin out before the fitter runs (recipes in test/tools/hair/README.md)
+  amy_hair_018: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_018_purple_twists.glb'},
+  amy_hair_019: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_019_half_up_waves.glb'},
   // Dec 12: her cardigan, separated and rebuilt by Shun (source/dec12/05_...); tools/build_amy_piece.py
   amy_outerwear_001: {glb: 'assets/3d/characters/amy/parts/amy_cardigan_v1.glb', canonical: true},
   // her everyday top, jeans and boots are baked into regular Amy; on the dress-up base (e.g. after she takes the

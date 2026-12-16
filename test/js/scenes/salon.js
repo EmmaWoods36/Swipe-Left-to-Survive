@@ -35,7 +35,7 @@ export function configureSalon(handlers){ routes = handlers || {}; }
 const L = o => (o && (o[state.lang] || o.en)) || '';
 const NAME = () => 'Crown & Coil';
 // how long a new style takes in the chair (minutes of game time). A style she already owns is free and instant.
-const STYLE_MINUTES = {amy_hair_012: 45, amy_hair_016: 60};
+const STYLE_MINUTES = {amy_hair_012: 45, amy_hair_016: 60, amy_hair_018: 120, amy_hair_019: 75};
 const DEFAULT_STYLE_MINUTES = 60;
 
 // ---- the salon's own saved record
