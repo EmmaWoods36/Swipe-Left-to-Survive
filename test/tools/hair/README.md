@@ -169,3 +169,34 @@ Not fixed: her cheeks beside her ears are painted in shadow (the afro's). Only h
   (rebuilt with the changed fitter: identical files).
 - Holes down the back of long styles in the game that are not there in the rest pose come from her idle stance: her
   cardigan's shoulder blade moves out through the hair. Still to do: measure the clearance in the posed model.
+
+## Dec 16, third pass: the pack of 13 hair-only models, and hair that follows her cardigan
+
+`Amy_Complete_13_Hair_Styles_For_Claude.zip`: 13 generated models, **hair only** (no mannequin to strip), whole backs.
+Six have extra "Rear Hair Reconstruction" nodes; a few have small "Marked seam overlap" patches in a second material
+with no picture.
+
+- `slts_hair_pack13.py <key>=<glb> ...` makes a working copy the fitter can read: every node placed and merged into one
+  mesh, the 8192 px picture reduced to 2048, a colour per point painted into the picture, reduced to about 110k
+  triangles. The seam-overlap patches are left out (counted in its output).
+- Placement without a chin to pin: scale from the head cavity (inner half-width at head level against her skull's
+  59 mm + 4), the model's top about 2 cm above her skull. The first guess for the silk press (s 0.39, from a wrong
+  cavity reading) gave a mane wider than her shoulders; 0.30 is right. Long middle part: 0.42.
+- `drop_grey=<min value>,<max saturation>`: these models are shells whose inside is painted flat grey. Pressed against
+  her back the grey came through in shiny flecks and showed as a sheet beside her cheek. Grey triangles that form a
+  sheet are removed (long middle part: 27% of the model's area); pale specks stay as highlights.
+- Fitted so far, replacing the old models of the same styles: `long13` -> amy_hair_024 (Long Middle Part), `silk13` ->
+  amy_hair_021 (Silk Press, now a black side-part silk press). The old recipes `long` and `silk` are still in the file.
+
+**Holes down the back in the game that are not in the rest pose.** `slts_hair_cover.py`-style maps showed the hair
+covering her whole back in the rest pose. In her idle stance her cardigan came out through it.
+
+- `drape_over=1` (with `over=<cardigan>`): behind her, where the hair lies within 2.5 cm of her cardigan, it takes the
+  CARDIGAN's bone weights instead of her skin's. The cardigan's back is carried 35 to 50% by her upper arms; hair that
+  only followed her spine was left behind. Now it moves with the cardigan in every stance. On: twists, half-up waves,
+  loose waves, straight, long13, silk13. Checked in idle and mid-punch.
+- Gotcha that cost an hour: the cardigan's bones are named `mixamorig:Spine2`, the hair's `Spine2`. With no match every
+  cardigan weight was zero, and the first "fix" was an accident of weight smoothing.
+- `pose_fix=<file>` is in the fitter and NOT used. It moves hair out by a shortfall measured on the game's posed model;
+  the measurement overstates (it takes the cardigan's thickness as a neighbourhood maximum) and the result was a stiff
+  cape with a shelf at her nape.

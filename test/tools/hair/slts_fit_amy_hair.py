@@ -110,6 +110,27 @@ def add_fill(Q_, TM_, NQ_, what):
         TK = TM_[keepM]; useq, inv = np.unique(TK, return_inverse=True); T = np.concatenate([T, inv.reshape(-1, 3) + len(P)])
         P = np.concatenate([P, Q_[useq]]); UV = np.concatenate([UV, UV[useq]]); N = np.concatenate([N, NQ_[useq]])
     print('%s: %d triangles of the style\'s own hair added where it had none' % (what, int(keepM.sum()))); return int(keepM.sum())
+def pieces(P_, T_):
+    """which connected piece each triangle belongs to (points in the same place count as one point)"""
+    key = np.round(P_ / 2e-5).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); Tw = inv.reshape(-1)[T_]; parent = np.arange(Tw.max() + 1)
+    def find(a):
+        while parent[a] != a: parent[a] = parent[parent[a]]; a = parent[a]
+        return a
+    for a, b, c in Tw:
+        ra, rb, rc = find(a), find(b), find(c); parent[rb] = ra; parent[rc] = ra
+    return np.array([find(a) for a in Tw[:, 0]])
+if opt.get('drop_grey'):
+    # drop_grey=<min value>,<max saturation>[,<min piece cm2>]: generated hair-only models are shells, with an inside
+    # surface painted flat grey (the Dec 16 pack calls it "interior backing"). Fitted to her, the shell is pressed flat
+    # against her back and the grey inside comes through the hair in shiny flecks, and shows as a grey sheet beside her
+    # cheek. Triangles painted that grey (pale and colourless) are removed when they form a sheet of some size; small
+    # pale specks are highlights on the strands and stay. Her scalp and back are lined in hair colour anyway.
+    vG = [float(v) for v in opt['drop_grey'].split(',')]; img_, _m = image_bytes(g, blob, g['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']); im_ = cv2.imdecode(np.frombuffer(img_, np.uint8), cv2.IMREAD_COLOR)
+    hs_ = [cv2.cvtColor(tex_sample(im_, uv_).astype(np.uint8)[None], cv2.COLOR_BGR2HSV)[0].astype(int) for uv_ in (UV[T].mean(1), UV[T[:, 0]], UV[T[:, 1]], UV[T[:, 2]])]
+    grey = np.sum([(h_[:, 2] >= vG[0]) & (h_[:, 1] <= vG[1]) for h_ in hs_], 0) >= 3; aG = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1) / 2
+    if grey.any():
+        pcG = pieces(P, T[grey]); areaG = np.bincount(pcG, aG[grey]); big = areaG[pcG] > (vG[2] if len(vG) > 2 else 1.0) * 1e-4; cutG = np.zeros(len(T), bool); cutG[np.nonzero(grey)[0][big]] = True
+        print('grey inside surface removed: %d triangles, %.0f cm2 (%.0f%% of the model\'s area); %d pale specks left as highlights' % (int(cutG.sum()), aG[cutG].sum() * 1e4, 100 * aG[cutG].sum() / aG.sum(), int(grey.sum() - cutG.sum()))); T = T[~cutG]
 if opt.get('membrane'):
     # membrane=<mm2>[,<dist>]: generated models sometimes bridge a bare part of the head with a few huge smooth triangles.
     # In the game they read as a flat shiny patch with no strands (Amber marked one on the ponytail, Dec 16). Triangles
@@ -154,15 +175,6 @@ if opt.get('wrap'):
         keep = (Q[T1][:, :, 2].max(1) < float(opt.get('wrap_behind', -0.005))) & (Q[T1][:, :, 1].max(1) < float(opt.get('wrap_top', 0.90)))
         T = np.concatenate([T, T1[keep] + len(P)]); P = np.concatenate([P, Q]); UV = np.concatenate([UV, UV1]); print('wrapped round by %g degrees: %d triangles added behind her' % (a_, int(keep.sum())))
     N = smooth_normals(P, T)
-def pieces(P_, T_):
-    """which connected piece each triangle belongs to (points in the same place count as one point)"""
-    key = np.round(P_ / 2e-5).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); Tw = inv.reshape(-1)[T_]; parent = np.arange(Tw.max() + 1)
-    def find(a):
-        while parent[a] != a: parent[a] = parent[parent[a]]; a = parent[a]
-        return a
-    for a, b, c in Tw:
-        ra, rb, rc = find(a), find(b), find(c); parent[rb] = ra; parent[rc] = ra
-    return np.array([find(a) for a in Tw[:, 0]])
 def head_side(P_):
     """for each point: how far outside her head it is (negative = inside), and the way out"""
     out_s, out_n = [], []
@@ -351,6 +363,25 @@ if opt.get('hug_side'):
     vH = [float(v) / 1000 for v in opt['hug_side'].split(',')]; sx = P[:, 0] - 0.002; amt = np.where(sx > 0, vH[0], vH[1] if len(vH) > 1 else vH[0])
     wH_ = np.clip((0.100 - np.abs(sx)) / 0.040, 0, 1) * np.clip((np.abs(sx) - 0.030) / 0.012, 0, 1) * np.clip((P[:, 1] - 0.775) / 0.02, 0, 1) * np.clip((0.895 - P[:, 1]) / 0.02, 0, 1) * np.clip((P[:, 2] + 0.005) / 0.025, 0, 1)
     wH_ = wH_ * wH_ * (3 - 2 * wH_); P[:, 0] -= np.sign(sx) * amt * wH_; print('drawn in beside her face: %d points, up to %.1f mm' % (int((wH_ > 0.05).sum()), (amt * wH_).max() * 1000))
+if opt.get('pose_fix'):
+    # pose_fix=<file>[,<file>]: long hair fitted to her rest pose covers her back there, but in her idle stance her
+    # cardigan's shoulder blades and the small of her back come out through it: holes down the back in the game that are
+    # not there in the rest pose (Amber marked them, Dec 16). slts_hair_posefit.py measures, on the game's own posed
+    # model, how far each point of a built piece falls short of clearing her skin and cardigan in that stance. Here the
+    # hair behind her is moved out by that much, along her skin's own direction there. Each point takes the largest
+    # shortfall measured near it, fading over a couple of centimetres, so the hair moves as a sheet and not in dents.
+    # Only behind her and between her arms: beside her arms a 'shortfall' is just hair hanging past a sleeve.
+    # A second file is measured on the piece built with the first, and so on: they are applied in order.
+    # (Points up past her nape are candidates too: stopping at y 0.81 left a shelf across the hair there.)
+    g2p, blob2p, _a, _b = base_skeleton(); prp = g2p['meshes'][0]['primitives'][1]; Pbp = acc(g2p, blob2p, prp['attributes']['POSITION']).astype(float); Nbp = acc(g2p, blob2p, prp['attributes']['NORMAL']).astype(float); bpt = cKDTree(Pbp); SIGP = float(opt.get('pose_sigma', 0.014))
+    for fpath in opt['pose_fix'].split(','):
+        zf = np.load(fpath); Rf, df = zf['rest'].astype(float), zf['deficit'].astype(float); okf = Rf[:, 2] < 0.0; Rf, df = Rf[okf], df[okf]; ftr = cKDTree(Rf)
+        cand = np.nonzero((P[:, 1] < 0.87) & (P[:, 2] < 0.005))[0]; _d, kb_ = bpt.query(P[cand]); nb_ = Nbp[kb_]; wside = np.clip((0.110 - np.abs(P[cand, 0] - 0.002)) / 0.015, 0, 1) * np.clip((-nb_[:, 2] - 0.15) / 0.25, 0, 1)
+        mv = np.zeros(len(cand))
+        for i_, nbr in enumerate(ftr.query_ball_point(P[cand], 2.5 * SIGP)):
+            if nbr and wside[i_] > 0: mv[i_] = (df[nbr] * np.exp(-((Rf[nbr] - P[cand[i_]]) ** 2).sum(1) / (2 * SIGP * SIGP))).max() * wside[i_]
+        P[cand] += nb_ * mv[:, None]; print('pose fix %s: %d points behind her moved out, median %.1f mm, most %.1f mm' % (fpath.split('/')[-1], int((mv > 0.0005).sum()), np.median(mv[mv > 0.0005]) * 1000 if (mv > 0.0005).any() else 0, mv.max() * 1000))
+    N = smooth_normals(P, T)
 ht = cKDTree(samples(P, T, 2)); dk, _ = ht.query(Pk[Pk[:, 1] > 0.875]); print('scalp above the forehead line: nearest hair, median %.1f mm, 90%% within %.1f mm, worst %.1f mm' % (np.median(dk) * 1000, np.percentile(dk, 90) * 1000, dk.max() * 1000))
 if opt.get('drop_pale'):
     # some models carry a pale inner wall (the inside of a hollow wig); it would show as a cream rim round her face
@@ -404,6 +435,24 @@ if opt.get('drape') == '1':
     lowk = d['Pk'][:, 1] < 0.84; Pcl = np.concatenate([Pbd, d['Pk'][lowk].astype(float)]); Dcl = np.concatenate([Dbd, dense_weights(d['Jk'].astype(int), d['Wk'].astype(float), len(names))[lowk]])
     arms = [i for nm, i in J.items() if 'Arm' in nm or 'Hand' in nm]; Dcl[:, arms] = 0; lost = Dcl.sum(1) < 0.25; Dcl[lost] = 0; Dcl[lost, J['Spine2']] = 1; Dcl /= Dcl.sum(1, keepdims=True)
     dk_, kk_ = cKDTree(Pcl).query(P, k=8); wk_ = 1.0 / (dk_ + 0.006) ** 2; Dbody = (Dcl[kk_] * wk_[:, :, None]).sum(1) / wk_.sum(1)[:, None]
+    if opt.get('over') and opt.get('drape_over') == '1':
+        # drape_over=1: behind her, where the hair lies on her cardigan, it follows the CARDIGAN and not the skin under
+        # it. The cardigan's back is carried partly by her shoulders and upper arms; in her idle stance it moves out
+        # through hair that only follows her spine: holes down the back in the game that are not there in the rest pose
+        # (Amber marked them, Dec 16; rest-pose coverage was whole). With the cardigan's own weights the hair moves with
+        # it in every stance, and the clearance set in the rest pose holds. Only behind her and between her arms: lengths
+        # beside her arms or over her chest must not swing with her arms.
+        Qs_, Ds_ = [], []
+        for path in opt['over'].split(','):
+            gq, bq = load(path); jn = [gq['nodes'][j]['name'] for j in gq['skins'][0]['joints']]; remap = np.array([J.get(nm, J.get(nm.split(':')[-1], -1)) for nm in jn])      # (the cardigan's bones are named 'mixamorig:Spine2'; here they are plain 'Spine2')
+            for prq in gq['meshes'][0]['primitives']:
+                Qp = acc(gq, bq, prq['attributes']['POSITION']).astype(float); Jq = acc(gq, bq, prq['attributes']['JOINTS_0']).astype(int); Wq = acc(gq, bq, prq['attributes']['WEIGHTS_0']).astype(float); Dq = np.zeros((len(Qp), len(names)))
+                for c_ in range(4): ix = remap[Jq[:, c_]]; okj = ix >= 0; np.add.at(Dq, (np.nonzero(okj)[0], ix[okj]), Wq[okj, c_])
+                Dq /= np.maximum(Dq.sum(1, keepdims=True), 1e-9); Qs_.append(Qp); Ds_.append(Dq)
+        Qc_, Dc_ = np.concatenate(Qs_), np.concatenate(Ds_); dq_, kq_ = cKDTree(Qc_).query(P, k=4); wq_ = 1.0 / (dq_ + 0.004) ** 2; Dcard = (Dc_[kq_] * wq_[:, :, None]).sum(1) / wq_.sum(1)[:, None]
+        Nbd = acc(g2, blob2, prd['attributes']['NORMAL']).astype(float); _dn, kn_ = cKDTree(Pbd).query(P); wb = np.clip((float(opt.get('drape_over_x', 0.135)) - np.abs(P[:, 0] - 0.002)) / 0.02, 0, 1) * np.clip((-Nbd[kn_][:, 2] - 0.1) / 0.25, 0, 1) * np.clip((float(opt.get('drape_over_near', 0.045)) - dq_[:, 0]) / 0.02, 0, 1) * (P[:, 2] < 0.0)      # lying on it: within 2.5 cm, fading out by 4.5 (hair that only hangs above her shoulders must not swing with her arms)
+        wb = wb * wb * (3 - 2 * wb); wb[Dcard.sum(1) < 0.5] = 0; Dcard /= np.maximum(Dcard.sum(1, keepdims=True), 1e-9)      # (a cardigan point carried by a bone this piece does not know: leave that hair on her skin's weights)
+        Dbody = Dbody * (1 - wb[:, None]) + Dcard * wb[:, None]; print('  over her cardigan: %d points behind her follow the cardigan (arms %.0f%%, shoulders %.0f%% of their weight)' % (int((wb > 0.5).sum()), 100 * Dbody[wb > 0.5][:, arms].sum(1).mean() if (wb > 0.5).any() else 0, 100 * Dbody[wb > 0.5][:, [J['LeftShoulder'], J['RightShoulder']]].sum(1).mean() if (wb > 0.5).any() else 0))
     t0, t1 = float(opt.get('drape_low', 0.79)), float(opt.get('drape_top', 0.83)); wHd = np.clip((y - t0) / (t1 - t0), 0, 1); wHd = wHd * wHd * (3 - 2 * wHd)
     D = Dbody * (1 - wHd)[:, None]; D[:, J['Head']] += wHd
     key = np.round(P / 2e-5).astype(np.int64); _, invd = np.unique(key, axis=0, return_inverse=True); invd = invd.reshape(-1); Mv = int(invd.max()) + 1
