@@ -97,7 +97,12 @@ if opt.get('flood'):
             # below the mannequin's shoulders the test can be looser: glossy highlights that share the skin's pale grey are on the head
             lowz = (cen[:, 1] - mn[1]) / Hh < float(opt['skin_low']); safe2 = np.array([(dc[hairy & lowz, j] < tol).mean() < float(opt.get('skin_safe_low', 0.08)) for j in range(len(skin_c))])
             if safe2.any(): dmin = np.where(lowz & (rough < float(opt.get('skin_rough_low', 0.05))), np.minimum(dmin, dc[:, safe2].min(1)), dmin)
-        more = (dmin < tol) & (rough < float(opt.get('skin_rough', RM * 2.0))) & ~sel; sel |= more; print('  same colour as the skin that was found, elsewhere: %d triangles' % int(more.sum()))
+        more = (dmin < tol) & (rough < float(opt.get('skin_rough', RM * 2.0))) & ~sel
+        if opt.get('skin_only_low'): more &= (cen[:, 1] - mn[1]) / Hh < float(opt['skin_only_low'])      # glossy hair: never match skin colour on the head itself
+        sel |= more; print('  same colour as the skin that was found, elsewhere: %d triangles' % int(more.sum()))
+    if opt.get('skin_warm'):
+        # black or grey hair has no colour of its own; the mannequin's skin does (it is warm). Smooth triangles with that much colour go
+        chroma = np.linalg.norm(lab_c[:, 1:3] - 128.0, axis=1); more = (chroma > float(opt['skin_warm'])) & (lab_c[:, 0] > 40) & (rough < RM * 2.0) & ~sel; sel |= more; print('  warm-coloured skin under black hair: %d triangles' % int(more.sum()))
     if opt.get('sheets'):
         # big smooth sheets: hair is ridged all over, so a large smooth connected area is the mannequin's body with hair
         # painted on it. Listed largest first; those above the given share of the surface are removed
@@ -113,6 +118,7 @@ if opt.get('flood'):
         for o in order:
             m = rt == ids[o]; bgr = cv2.cvtColor(np.average(lab_c[m], axis=0, weights=area[m]).astype(np.uint8).reshape(1, 1, 3), cv2.COLOR_LAB2BGR)[0, 0]; back = ((cen[m][:, 2] - cz0) * front < 0).mean()
             big = ar[o] / area.sum() >= share and (opt.get('sheets_where', 'all') == 'all' or back > 0.6) and (np.percentile(cen[m][:, 1], 97) - mn[1]) / Hh < float(opt.get('sheets_below', 9))      # sheets_below: only under this height (smooth hair on the crown of a sleek style is a 'sheet' too, and must stay)
+            if opt.get('coarse') and ar[o] / area.sum() >= 0.001 and ar[o] / m.sum() >= float(opt['coarse']) * area.sum() / len(T): big = True      # a smooth area made of a few huge triangles is the mannequin's body, whatever its colour or height; sleek hair is fine-grained
             print('    smooth area: %4.1f%% of the surface, %5d triangles, colour (RGB) %s, height %.2f..%.2f, %d%% of it on the back%s' % (100 * ar[o] / area.sum(), m.sum(), bgr[::-1], np.percentile(cen[m][:, 1], 3), np.percentile(cen[m][:, 1], 97), 100 * back, '  -> removed' if big else ''))
             if big: sel |= m; took += int(m.sum())
         print('  smooth sheets removed: %d triangles' % took)

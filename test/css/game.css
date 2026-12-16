@@ -1366,3 +1366,14 @@ body.reduced-motion #dialogueLayer.boss-jolt::after,body.reduced-motion .vn-boss
 .splash-tap{position:absolute;left:50%;transform:translateX(-50%);bottom:max(8%,calc(env(safe-area-inset-bottom) + 26px));white-space:nowrap;padding:11px 26px;border-radius:999px;background:rgba(26,10,30,.72);border:1px solid rgba(255,255,255,.4);box-shadow:0 6px 26px rgba(0,0,0,.45),0 0 22px rgba(255,95,196,.35);color:#fff;font-weight:900;letter-spacing:.22em;text-transform:uppercase;font-size:clamp(13px,1.9vw,20px);pointer-events:none;animation:splashTap 1.7s ease-in-out infinite}
 @keyframes splashTap{0%,100%{opacity:.6}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.splash-tap{animation:none;opacity:1}}
+
+/* Crown & Coil: hair colour swatches under the doll and style cards */
+.salon-colors{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0 2px}
+.salon-colors-label{font-size:13px;font-weight:700;margin-right:4px;min-width:0}
+.salon-swatch{width:30px;height:30px;min-width:30px;padding:0;border-radius:50%;border:2px solid #ffffffb3;box-shadow:0 1px 4px #0006;cursor:pointer}
+.salon-swatch.original{background:conic-gradient(#17161a 0 25%,#6a3f27 0 50%,#8643d2 0 75%,#d6a245 0)}
+.salon-swatch.selected{outline:3px solid #ffd6e0;outline-offset:2px;border-color:#fff}
+.salon-swatch:disabled{opacity:.3;cursor:not-allowed}
+@media(max-width:700px){.salon-swatch{width:26px;height:26px;min-width:26px}.salon-colors{gap:5px;margin:5px 0 0}.salon-colors-label{flex-basis:100%;font-size:12px}}
+/* Crown & Coil has ten styles: smaller cards, four across on a wide screen, so two rows show without scrolling */
+@media(min-width:900px){.salon-screen .wardrobe-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.salon-screen .wardrobe-card{padding:7px;gap:4px}.salon-screen .wardrobe-card img{max-height:92px;object-fit:contain}.salon-screen .wardrobe-card b{font-size:12.5px;line-height:1.2}}

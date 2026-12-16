@@ -8,6 +8,7 @@
 // The 2D art is never removed: stage3d keeps each character's card and only hides
 // it once a model has actually loaded. If anything fails, the card stays.
 import * as THREE from '../vendor/three.module.min.js';
+import {tintHair} from '../closet/hairColor.js';
 import {GLTFLoader} from '../vendor/addons/GLTFLoader.js';
 import {MeshoptDecoder} from '../vendor/addons/meshopt_decoder.module.js';
 import * as SkeletonUtils from '../vendor/addons/SkeletonUtils.js';
@@ -262,7 +263,7 @@ export class ModelFighter {
 
   // Modular closet parts (hair, tops, shoes...). Skinned parts are re-bound to this
   // body's skeleton by bone name; rigid parts (earrings, bags) attach to a named bone.
-  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0, snug = 1} = {}){
+  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0, snug = 1, tint = null} = {}){
     this.unequip(slot);
     const part = SkeletonUtils.clone(partGltf.scene);
     const bones = {};
@@ -276,6 +277,7 @@ export class ModelFighter {
         o.frustumCulled = false; skinned++;
       }
     });
+    if(tint) tintHair(part, tint);   // a hair colour chosen at the salon (closet/hairColor.js)
     if(this.entry.fit) fitObject(part, this.entry.fit, this.fitRef, snug);   // the same narrowing as the body it goes on, more for a piece marked snug (bodyFit.js)
     // drop the part's own copy of the rig when every bone found a match in ours
     const partBones = []; part.traverse(o => { if(o.isBone) partBones.push(o); });

@@ -43,20 +43,21 @@ throat and chest and trims the cut edge.
 `slts_hair_strip.py ... report` lists the model's colour groups; a normal run prints where the mannequin's nose was,
 which is the first three numbers of `pin=`. `<model_60k.glb>` here is the model reduced to about 60,000 triangles.
 
-Purple Ombré Passion Twists (`amy_hair_018_purple_twists.glb`):
+The recipes for all seven styles from that batch are in `slts_hair_recipes.py` (one entry each: the source model, the
+options for `slts_hair_strip.py`, the options for `slts_fit_amy_hair.py`). They rebuild the shipped files exactly.
 
-    strip: flood=1 grow=6 back_keep=1 skin_match=9 sheets=0.0015 min_piece=900
-    fit:   up=y yaw=180 s=0.235 top=0.93 pin=0.023,0.579,-0.308,-0.001,0.816,0.079 deep=1.19 dz=0.0245
-           clear_front=0.04 body_cut=0.006 body_cut_back=0.012 shred=0.18 shred_r=0.012 shred_rounds=3 teeth=12
-           lift=0.3 clear_body=1 over=<cardigan> long_front=1 drape=1 nape_down=0.772 front_raise=0.002
+| Style | File | Notes |
+|---|---|---|
+| Passion Twists | `amy_hair_018_purple_twists.glb` | front-to-back stretch for her fuller forehead; buried ends cut |
+| Half-Up Waves with Bangs | `amy_hair_019_half_up_waves.glb` | glossy: no "grow" step, no skin matching on the head; paint darkened |
+| Single Low Braid | `amy_hair_020_low_braid.glb` | no second layer (it would double the braid) |
+| Silk Press | `amy_hair_021_silk_press.glb` | brown hair on a brown mannequin: coarse smooth sheets removed |
+| Loose Waves | `amy_hair_022_loose_waves.glb` | chin found by tracing the face profile (its face is painted dark) |
+| Sleek Straight with Bangs | `amy_hair_023_straight_fringe.glb` | what lies behind the fringe is removed |
+| Long Middle Part | `amy_hair_024_long_middle_part.glb` | no mannequin; open back closed with `wrap=90,-90` |
 
-Half-Up Waves with Bangs (`amy_hair_019_half_up_waves.glb`):
-
-    strip: flood=1 grow=6 back_keep=1 skin_match=9 skin_low=0.40 sheets=0.0008 sheets_below=0.40 sheets_max=40 min_piece=900
-    fit:   up=y yaw=180 s=0.30 top=0.93 pin=-0.013,0.77,-0.316,-0.001,0.872,0.083 clear_front=0.04 brow=0.85
-           shred=0.3 teeth=12 lift=0.3 clear_body=1 over=<cardigan> long_front=1 drape=1 nape_down=0.772 tone=1.35,0.8
-
-`<cardigan>` is the full path of `assets/3d/characters/amy/parts/amy_cardigan_v1.glb`.
+Placing a model: the mannequin's chin goes to her chin (y 0.779) and the top of the hair to just above her crown, which
+also gives the scale: `s = (0.926 - 0.779) / (model top - model chin)`. The mannequin's nose or brow is not reliable.
 
 What went wrong on the way, so it is not repeated:
 
@@ -66,6 +67,11 @@ What went wrong on the way, so it is not repeated:
 - Blending head into back by height tears long hair at the nape when she bows her head. `drape=1` makes the lengths
   follow the skin under them instead.
 - A model painted "black" with broad pale highlights reads as grey hair in the game. `tone=` darkens the paint.
+- The "grow" step (picking up look-alike shards near the mannequin) ate a third of the hair by one ear on the glossy
+  half-up waves: pale highlights look like pale skin. Use `grow=0` on glossy hair.
+- Lengths that end up inside her cardigan get pushed out flat into panels on her shoulders. `body_cut` (measured from
+  the cardigan when `over=` is given) cuts them where they meet her instead.
+- A smooth area made of a few huge triangles is mannequin body whatever its colour: `coarse=8` removes those.
 
 ## What the fitter's options do
 
@@ -89,6 +95,10 @@ What went wrong on the way, so it is not repeated:
 | `drape=1`, `long_front=1` | Long hair worn down: below her ears it follows the skin under it, front lengths included |
 | `nape_down=<y>` | Line the back of her neck in hair colour too, down to this height |
 | `tone=gamma,scale` | Darken the paint |
+| `fuller=scale,degrees` | A second layer of the same hair, a little larger, each side turned away from her face: denser hair, same strands |
+| `wrap=degrees,...` | For a model with no back: side lengths copied round her head to hang down her back |
+| `behind_fringe=<m>` | Remove what lies further than this behind the outermost hair over her forehead (mannequin forehead) |
+| `low_gap=<m>` | Extra clearance behind her below the shoulder blades (her idle stance arches her back) |
 
 ## Hair models that will fit well
 

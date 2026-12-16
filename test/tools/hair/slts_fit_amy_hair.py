@@ -91,6 +91,29 @@ if opt.get('back_copies'):
     P[inside] = base[inside] + outd[inside] * (0.003 + 0.35 * dd[inside])[:, None]
     N = smooth_normals(P, T)
     print('back built from its own strands: %d triangles added (now %d); %d points lifted out of her head' % (added, len(T), int(inside.sum())))
+if opt.get('fuller'):
+    # fuller=scale,degrees[,scale2,degrees2]: more layers of the same hair, each a little larger and turned a few degrees
+    # about her head, so the strands of one layer fall in the gaps of the other. The strands themselves are untouched,
+    # so the texture stays; the hair just gets denser and a little bigger
+    v = [float(x) for x in opt['fuller'].split(',')]; c0 = np.array([0.002, 0.90, 0.012]); P1, T1, UV1 = P, T, UV; n1 = len(P1)
+    for k in range(0, len(v), 2):
+        sc, ang = v[k], np.radians(v[k + 1]); Q = P1 - c0; ang = ang * np.clip(Q[:, 0] / 0.02, -1, 1) if opt.get('fuller_back', '1') == '1' else ang      # each side turns away from her face, never over it
+        ca, sa = np.cos(ang), np.sin(ang); Q = np.stack([Q[:, 0] * ca + Q[:, 2] * sa, Q[:, 1], -Q[:, 0] * sa + Q[:, 2] * ca], 1) * sc + c0
+        T = np.concatenate([T, T1 + len(P)]); P = np.concatenate([P, Q]); UV = np.concatenate([UV, UV1])
+    N = smooth_normals(P, T); print('fuller: %d layers, %d triangles' % (1 + len(v) // 2, len(T)))
+if opt.get('wrap'):
+    # wrap=degrees,...: a model with no hair at the back (two side curtains and a bare back of the head). Each side curtain
+    # is copied and swung round her head by the given angle so it hangs down her back; only the part that ends up behind
+    # her ears is kept, and a copy that would hang far off her back is drawn in toward it
+    c0 = np.array([0.002, 0.0, 0.012]); P1, T1, UV1 = P, T, UV; g2w, blob2w, _a, _b = base_skeleton(); prw = g2w['meshes'][0]['primitives'][1]
+    Pbw = acc(g2w, blob2w, prw['attributes']['POSITION']).astype(float); Nbw = acc(g2w, blob2w, prw['attributes']['NORMAL']).astype(float); tbw = cKDTree(Pbw); mx_off = float(opt.get('wrap_off', 0.014))
+    for a_ in [float(x) for x in opt['wrap'].split(',')]:
+        ang = np.radians(a_); Q = P1 - c0; ca, sa = np.cos(ang), np.sin(ang); Q = np.stack([Q[:, 0] * ca + Q[:, 2] * sa, Q[:, 1], -Q[:, 0] * sa + Q[:, 2] * ca], 1) + c0
+        low = Q[:, 1] < 0.80; dq, kq = tbw.query(Q[low]); off = ((Q[low] - Pbw[kq]) * Nbw[kq]).sum(1); far = off > mx_off; mv = np.zeros(len(Q)); mv[np.nonzero(low)[0][far]] = (off[far] - mx_off) * 0.75
+        Nq = np.zeros_like(Q); Nq[np.nonzero(low)[0]] = Nbw[kq]; Q = Q - Nq * mv[:, None]
+        keep = (Q[T1][:, :, 2].max(1) < float(opt.get('wrap_behind', -0.005))) & (Q[T1][:, :, 1].max(1) < float(opt.get('wrap_top', 0.90)))
+        T = np.concatenate([T, T1[keep] + len(P)]); P = np.concatenate([P, Q]); UV = np.concatenate([UV, UV1]); print('wrapped round by %g degrees: %d triangles added behind her' % (a_, int(keep.sum())))
+    N = smooth_normals(P, T)
 def pieces(P_, T_):
     """which connected piece each triangle belongs to (points in the same place count as one point)"""
     key = np.round(P_ / 2e-5).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); Tw = inv.reshape(-1)[T_]; parent = np.arange(Tw.max() + 1)
@@ -117,6 +140,20 @@ if opt.get('clear_front'):
     face_zone = (np.abs(c[:, 0] - 0.002) < float(opt.get('face_half', 0.046))) & (c[:, 1] < float(opt.get('brow', 0.852))) & (c[:, 1] > 0.775) & (c[:, 2] > 0.02)
     chest_zone = (np.abs(c[:, 0] - 0.002) < hw) & (c[:, 1] <= 0.785) & (c[:, 2] > float(opt.get('front_z', -0.005)))
     sd, _n, dd_ = head_side(P); deep_in = (sd[T].max(1) < -float(opt.get('deep_in', 0.015))) & (dd_[T].max(1) < 0.05)
+    if opt.get('forehead'):
+        # under a fringe, the mannequin's own forehead is still there between the strands: smooth skin in a few large
+        # triangles, where the fringe is ridged and fine. Above the brows, large triangles and anything lying on her skin go
+        ar_ = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1) / 2
+        fz = (np.abs(c[:, 0] - 0.002) < 0.064) & (c[:, 1] >= float(opt.get('brow', 0.852))) & (c[:, 1] < 0.905) & (c[:, 2] > 0.0)
+        fh = fz & ((ar_ > float(opt['forehead']) * np.median(ar_)) | (sd[T].max(1) < 0.003)); print('mannequin forehead under the fringe: %d triangles' % int(fh.sum())); face_zone = face_zone | fh
+    if opt.get('behind_fringe'):
+        # under a fringe the mannequin's forehead is still there, showing between the strands. Whatever lies more than
+        # this far behind the outermost hair around it (measured out from the middle of her head) is not fringe: it goes,
+        # and her own forehead shows through the gaps instead
+        rr = np.hypot(c[:, 0] - 0.002, c[:, 2] - 0.012); fz = (np.abs(c[:, 0] - 0.002) < 0.066) & (c[:, 1] >= float(opt.get('brow', 0.852)) - 0.004) & (c[:, 1] < 0.905) & (c[:, 2] > 0.0); idx = np.nonzero(fz)[0]
+        if len(idx):
+            tr_ = cKDTree(c[idx]); nb_ = tr_.query_ball_point(c[idx], 0.010); rout = np.array([np.percentile(rr[idx[n_]], 92) for n_ in nb_]); bh = np.zeros(len(T), bool); bh[idx] = rr[idx] < rout - float(opt['behind_fringe'])
+            print('behind the fringe (mannequin forehead and hidden layers): %d triangles' % int(bh.sum())); face_zone = face_zone | bh
     T = T[~(face_zone | chest_zone | deep_in)]; pc = pieces(P, T); ids, cnt = np.unique(pc, return_counts=True); small = ids[cnt < int(opt.get('min_piece', 300))]; n1 = len(T); T = T[~np.isin(pc, small)]
     print('cleared from in front of her face, throat and chest: %d triangles; buried in her head: %d; loose scraps after that: %d pieces, %d triangles; hair left: %d' % (int((face_zone | chest_zone).sum()), int((deep_in & ~(face_zone | chest_zone)).sum()), len(small), n1 - len(T), len(T)))
 if opt.get('body_cut'):
@@ -124,7 +161,16 @@ if opt.get('body_cut'):
     # them out flattens them into ribbons on her skin; anything deeper inside her than this is cut off instead, so the
     # length ends where it meets her
     g2x, blob2x, _a, _b = base_skeleton(); prx = g2x['meshes'][0]['primitives'][1]; Pbx = acc(g2x, blob2x, prx['attributes']['POSITION']).astype(float); Nbx = acc(g2x, blob2x, prx['attributes']['NORMAL']).astype(float)
-    dbx, kbx = cKDTree(Pbx).query(P); sidex = ((P - Pbx[kbx]) * Nbx[kbx]).sum(1); deepx = (sidex < -np.where(P[:, 2] > 0, float(opt['body_cut']), float(opt.get('body_cut_back', opt['body_cut'])))) & (dbx < 0.06) & (P[:, 1] < 0.80)      # body_cut_back: a different depth behind her, where shallow lengths push out cleanly
+    dbx, kbx = cKDTree(Pbx).query(P); sidex = ((P - Pbx[kbx]) * Nbx[kbx]).sum(1)
+    if opt.get('over') and opt.get('body_cut_over', '1') == '1':
+        # ...measured from her cardigan where it covers her: lengths buried in the cardigan flatten into panels on it just the same
+        tbx = cKDTree(Pbx); thx = np.zeros(len(Pbx))
+        for path in opt['over'].split(','):
+            gq, bq = load(path)
+            for prq in gq['meshes'][0]['primitives']:
+                Q = acc(gq, bq, prq['attributes']['POSITION']).astype(float); dq, kq = tbx.query(Q); outq = ((Q - Pbx[kq]) * Nbx[kq]).sum(1); okq = (dq < 0.04) & (outq > 0); np.maximum.at(thx, kq[okq], np.minimum(outq[okq], float(opt.get('over_max', 0.018))))
+        sidex = sidex - np.array([thx[i].max() for i in tbx.query_ball_point(Pbx, 0.012)])[kbx]
+    sidex = sidex; deepx = (sidex < -np.where(P[:, 2] > 0, float(opt['body_cut']), float(opt.get('body_cut_back', opt['body_cut'])))) & (dbx < 0.06) & (P[:, 1] < 0.80)      # body_cut_back: a different depth behind her, where shallow lengths push out cleanly
     cut = deepx[T].sum(1) >= 2; T = T[~cut]; print('cut off inside her body: %d triangles; hair left: %d' % (int(cut.sum()), len(T)))
 if opt.get('shred'):
     # strands that lay on the mannequin's chest were fused to it, and come away in shreds. A shred is all edge and no
@@ -178,6 +224,10 @@ if opt.get('clear_body'):
                 Q = acc(gq, bq, prq['attributes']['POSITION']).astype(float); dq, kq = btc.query(Q); outq = ((Q - Pbc[kq]) * Nbc[kq]).sum(1); okq = (dq < 0.04) & (outq > 0); np.maximum.at(thick, kq[okq], np.minimum(outq[okq], float(opt.get('over_max', 0.018))))
         thick = np.array([thick[i].max() for i in btc.query_ball_point(Pbc, 0.012)]); need = need + thick
         print('  clothes over her shoulders: up to %.0f mm thick, %.0f mm on average where they cover her' % (thick.max() * 1000, thick[thick > 0].mean() * 1000))
+    if opt.get('low_gap'):
+        # her idle stance arches her lower back out through long hair that was fitted to her standing straight: below her
+        # shoulder blades, behind her, the hair is held this much further off
+        lowb = np.clip((0.74 - Pbc[:, 1]) / 0.06, 0, 1) * (Nbc[:, 2] < -0.2); need = need + float(opt['low_gap']) * lowb * lowb * (3 - 2 * lowb)
     def collide(tag):
         for rnd in range(3):
             lowc = np.nonzero(P[:, 1] < 0.80)[0]; dbc, kbc = btc.query(P[lowc]); sidec = ((P[lowc] - Pbc[kbc]) * Nbc[kbc]).sum(1); ins = (sidec < need[kbc]) & (dbc < 0.05)

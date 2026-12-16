@@ -38,6 +38,11 @@ export const CLOSET_PARTS = {
   // test/tools/hair/slts_hair_strip.py takes the mannequin out before the fitter runs (recipes in test/tools/hair/README.md)
   amy_hair_018: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_018_purple_twists.glb'},
   amy_hair_019: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_019_half_up_waves.glb'},
+  amy_hair_020: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_020_low_braid.glb'},
+  amy_hair_021: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_021_silk_press.glb'},
+  amy_hair_022: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_022_loose_waves.glb'},
+  amy_hair_023: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_023_straight_fringe.glb'},
+  amy_hair_024: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_024_long_middle_part.glb'},
   // Dec 12: her cardigan, separated and rebuilt by Shun (source/dec12/05_...); tools/build_amy_piece.py
   amy_outerwear_001: {glb: 'assets/3d/characters/amy/parts/amy_cardigan_v1.glb', canonical: true},
   // her everyday top, jeans and boots are baked into regular Amy; on the dress-up base (e.g. after she takes the
@@ -154,7 +159,9 @@ export function partsForOutfit(outfit, {keepHair = true, hairBaked = false} = {}
     items.forEach((item, i) => {
       const part = item && CLOSET_PARTS[item.id];
       if(hairBaked && item.id === BASE_HAIR) return;   // the base already has her afro
-      if(part && part.glb) out.push({slot: slot === 'accessories' ? `acc:${item.category || i}` : slot, item, part});
+      // a hair colour chosen at the salon rides along with the hair piece (js/closet/hairColor.js re-paints it)
+      const tinted = slot === 'hair' && part && outfit.hairColor && outfit.hairColor !== 'original' ? {...part, tint: outfit.hairColor} : part;
+      if(part && part.glb) out.push({slot: slot === 'accessories' ? `acc:${item.category || i}` : slot, item, part: tinted});
     });
   }
   // her everyday look has the pink top under the cardigan even when the save's top slot is empty (the default

@@ -1,0 +1,28 @@
+"""Recipes for the hair styles fitted from Tripo models that came fused to a mannequin (SLTS test area).
+src = name of the converted model in out/slts/hair2/<src>_60k.glb; strip/fit = options for slts_hair_strip.py / slts_fit_amy_hair.py"""
+import os; CARDIGAN = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'assets', '3d', 'characters', 'amy', 'parts', 'amy_cardigan_v1.glb'))
+LONG = ' clear_body=1 over=' + CARDIGAN + ' long_front=1 drape=1 nape_down=0.772'
+RECIPES = {
+    'twists': dict(src='passion_twists', file='amy_hair_018_purple_twists', item='amy_hair_018',
+        strip='flood=1 grow=6 back_keep=1 skin_match=9 sheets=0.0015 min_piece=900',
+        fit='up=y yaw=180 s=0.235 top=0.93 pin=0.023,0.579,-0.308,-0.001,0.816,0.079 deep=1.19 dz=0.0245 clear_front=0.04 body_cut=0.006 body_cut_back=0.012 shred=0.18 shred_r=0.012 shred_rounds=3 teeth=12 lift=0.3 front_raise=0.002 fuller=1.04,9 name=Amy_Hair_Purple_Twists' + LONG),
+    'waves': dict(src='glossy_black_hairstyle', file='amy_hair_019_half_up_waves', item='amy_hair_019',
+        strip='flood=1 grow=0 skin_match=9 skin_low=0.40 skin_only_low=0.40 sheets=0.0008 sheets_below=0.40 sheets_max=40 min_piece=900',
+        fit='up=y yaw=180 s=0.30 top=0.93 pin=-0.013,0.77,-0.316,-0.001,0.872,0.083 clear_front=0.04 brow=0.85 shred=0.3 teeth=12 lift=0.3 tone=1.35,0.8 fuller=1.035,7 name=Amy_Hair_Half_Up_Waves' + LONG),
+}
+RECIPES.update({
+    'braid': dict(src='black_braided_hairstyle', file='amy_hair_020_low_braid', item='amy_hair_020',
+        strip='flood=1 grow=0 skin_match=25 min_piece=900',
+        fit='up=y yaw=180 s=0.22 top=0.93 pin=0.002,0.494,-0.352,-0.001,0.818,0.079 clear_front=0.04 shred=0.3 teeth=12 lift=0.3 name=Amy_Hair_Low_Braid' + LONG),
+    'silk': dict(src='dark-brown_silk_press', file='amy_hair_021_silk_press', item='amy_hair_021',
+        strip='flood=1 grow=0 skin_match=9 sheets=0.0008 sheets_below=0.45 coarse=8 sheets_max=40 min_piece=900',
+        fit='up=y yaw=180 s=0.255 top=0.93 pin=0.017,0.441,-0.272,-0.001,0.779,0.081 clear_front=0.065 body_cut=0.008 body_cut_back=0.05 low_gap=0.012 shred=0.3 teeth=12 lift=0.3 fuller=1.035,7 name=Amy_Hair_Silk_Press' + LONG),
+    'loose': dict(src='black_wavy_hairstyle', file='amy_hair_022_loose_waves', item='amy_hair_022',
+        strip='flood=1 grow=0 skin_match=25 skin_warm=10 sheets=0.9 coarse=8 sheets_max=40 min_piece=900',
+        fit='up=y yaw=180 s=0.241 top=0.93 pin=0.002,0.39,-0.33,-0.001,0.779,0.081 clear_front=0.04 shred=0.3 teeth=12 body_cut=0.006 body_cut_back=0.012 lift=0.3 name=Amy_Hair_Loose_Waves' + LONG),
+    'straight': dict(src='straight_black_hair', file='amy_hair_023_straight_fringe', item='amy_hair_023',
+        strip='flood=1 grow=0 skin_match=20 skin_warm=10 sheets=0.9 coarse=8 sheets_max=40 min_piece=900',
+        fit='up=y yaw=180 s=0.27 wide=1.04 top=0.93 pin=0.013,0.425,-0.254,-0.001,0.779,0.081 clear_front=0.04 brow=0.85 behind_fringe=0.005 body_cut=0.008 body_cut_back=0.05 low_gap=0.012 shred=0.3 teeth=12 lift=0.3 fuller=1.035,7 name=Amy_Hair_Straight_Fringe' + LONG),
+})
+RECIPES['long'] = dict(src='long_black_hair', file='amy_hair_024_long_middle_part', item='amy_hair_024', strip='none',
+    fit='up=y yaw=0 s=0.40 top=0.935 cz=0.012 cx=0.002 wrap=90,-90 wrap_top=0.94 clear_front=0.03 teeth=8 lift=0.3 name=Amy_Hair_Long_Middle_Part' + LONG)

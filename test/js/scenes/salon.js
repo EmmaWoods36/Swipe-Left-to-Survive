@@ -26,6 +26,7 @@ import {renderDoll3d} from '../closet/doll3d.js';
 import {initializeWardrobe, ownsItem, equipItem, purchaseItem} from '../closet/outfit.js';
 import {AudioManager} from '../audioManager.js';
 import {SALON} from '../../data/salonScenes.js';
+import {HAIR_COLORS, hairColor} from '../closet/hairColor.js';
 
 let routes = {};          // {backToMall}
 let view = 'menu';        // which salon screen is up: menu | styles | care (so a language switch redraws the same one)
@@ -35,8 +36,14 @@ export function configureSalon(handlers){ routes = handlers || {}; }
 const L = o => (o && (o[state.lang] || o.en)) || '';
 const NAME = () => 'Crown & Coil';
 // how long a new style takes in the chair (minutes of game time). A style she already owns is free and instant.
-const STYLE_MINUTES = {amy_hair_012: 45, amy_hair_016: 60, amy_hair_018: 120, amy_hair_019: 75};
+const STYLE_MINUTES = {amy_hair_012: 45, amy_hair_016: 60, amy_hair_018: 120, amy_hair_019: 75, amy_hair_020: 90, amy_hair_021: 60, amy_hair_022: 60, amy_hair_023: 60, amy_hair_024: 75};
 const DEFAULT_STYLE_MINUTES = 60;
+// colour: free to try. A colour is included when she pays for a new style; changing the colour of hair she already has is a
+// service of its own. Going back to a style's original colour is free. (Placeholder numbers until Amber sets them.)
+const COLOR_PRICE = 400, COLOR_MINUTES = 60;
+const BAKED_HAIR = 'amy_hair_001';                         // her own afro is part of her head model: it keeps its natural colour
+const colorOf = outfit => (outfit && outfit.hairColor) || 'original';
+const colorName = id => { const c = hairColor(id); return tx(c.en, c.ja); };
 
 // ---- the salon's own saved record
 function rec(){
@@ -107,12 +114,33 @@ function styles(){
         <div id="paperDollStage" class="paper-doll-stage"></div>
         <div class="wardrobe-catalog"><div id="salonStyles" class="wardrobe-grid"></div></div>
       </div>
+      <div id="salonColors" class="salon-colors" role="group" aria-label="${tx('Hair color', 'ヘアカラー')}"></div>
       <p class="wardrobe-rules">${tx('Trying a style is free and changes nothing. A new style is paid once and is yours after that; styles you own are free to wear again, here or from your closet.', '試すのは無料で、何も変わらない。新しいスタイルは一度の支払いでずっと自分のもの。持っているスタイルは、ここでもクローゼットでも無料で付け替えられる。')}</p>
       <p id="salonStatus" class="wardrobe-status" role="status" aria-live="polite"></p>
       <footer id="salonActions" class="wardrobe-actions"></footer>
     </section></div>`;
   renderDoll3d(document.getElementById('paperDollStage'), preview);
-  renderStyleCards(); renderStyleActions(); renderHud();
+  renderStyleCards(); renderColors(); renderStyleActions(); renderHud();
+}
+function refreshPreview(){ renderDoll3d(document.getElementById('paperDollStage'), preview); renderStyleCards(); renderColors(); renderStyleActions(); }
+// one swatch per colour; the one being tried is pressed. Nothing is charged for looking.
+function renderColors(){
+  const row = document.getElementById('salonColors'); if(!row) return; row.replaceChildren();
+  const baked = hairWorn(preview) === BAKED_HAIR, trying = baked ? 'original' : colorOf(preview);
+  const label = document.createElement('span'); label.className = 'salon-colors-label';
+  label.textContent = baked ? tx('Color: her natural afro keeps its own color. Pick another style to color it.', 'カラー：ナチュラルアフロは地毛の色のまま。ほかのスタイルで選べます。') : `${tx('Color', 'カラー')}: ${colorName(trying)}`;
+  row.append(label);
+  for(const c of HAIR_COLORS){
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'salon-swatch' + (c.id === trying ? ' selected' : '') + (c.ramp ? '' : ' original');
+    b.dataset.color = c.id; b.title = tx(c.en, c.ja); b.setAttribute('aria-label', tx(c.en, c.ja)); b.setAttribute('aria-pressed', String(c.id === trying));
+    if(c.ramp) b.style.background = c.streak ? `linear-gradient(135deg, ${c.ramp[2]} 0 45%, ${c.streak[1]} 45% 60%, ${c.ramp[1]} 60% 100%)` : `linear-gradient(135deg, ${c.ramp[3]} 0 12%, ${c.ramp[2]} 12% 55%, ${c.ramp[1]} 55% 100%)`;
+    b.disabled = baked && c.id !== 'original';
+    b.addEventListener('click', () => {
+      preview = {...preview}; if(c.id === 'original') delete preview.hairColor; else preview.hairColor = c.id;
+      refreshPreview(); setStatus('');
+    });
+    row.append(b);
+  }
 }
 function renderStyleCards(){
   const grid = document.getElementById('salonStyles'); if(!grid) return; grid.replaceChildren();
@@ -127,7 +155,7 @@ function renderStyleCards(){
     const on = item.id === trying;
     const b = button(on ? tx('✓ Trying on', '✓ 試着中') : tx('Try on', '試着'), () => {
       preview = equipItem(preview, item);
-      renderDoll3d(document.getElementById('paperDollStage'), preview); renderStyleCards(); renderStyleActions();
+      refreshPreview();
       const s = rec();
       if(!s.triedOn && item.id !== hairWorn(state.outfit)){ s.triedOn = true; autosave(); setStatus(lineOf('first_try_on')); } else setStatus('');
     }, on ? 'selected' : '');
@@ -141,34 +169,61 @@ function setStatus(text){ const el = document.getElementById('salonStatus'); if(
 function renderStyleActions(){
   const foot = document.getElementById('salonActions'); if(!foot) return; foot.replaceChildren();
   const worn = hairWorn(state.outfit), trying = hairWorn(preview), item = CLOSET_ITEMS.find(i => i.id === trying);
+  const colorWorn = colorOf(state.outfit), colorTrying = trying === BAKED_HAIR ? 'original' : colorOf(preview);
+  const colorChanged = colorTrying !== colorWorn;
+  const dye = colorChanged && colorTrying !== 'original';   // a new colour on hair she already has is paid; back to original is free
   if(item && trying !== worn){
-    if(ownsItem(state, item)) foot.append(button(tx(`Wear ${itemName(item)}`, `${itemName(item)}にする`), () => applyStyle(item), 'primary'));
-    else {
+    if(ownsItem(state, item)){
+      if(dye) foot.append(button(tx(`Wear ${itemName(item)} in ${colorName(colorTrying)} · ${COLOR_PRICE} SLF · ${COLOR_MINUTES} min`, `${itemName(item)}を${colorName(colorTrying)}で · ${COLOR_PRICE} SLF · ${COLOR_MINUTES}分`), () => confirmColor(item, colorTrying), 'primary'));
+      else foot.append(button(tx(`Wear ${itemName(item)}`, `${itemName(item)}にする`), () => applyStyle(item, false, colorTrying), 'primary'));
+    } else {
       const price = item.price.toLocaleString('en-US'), need = Math.max(0, item.price - (state.funds || 0));
-      const b = button(tx(`Get this style · ${price} SLF · ${minutesFor(item)} min`, `このスタイルにする · ${price} SLF · ${minutesFor(item)}分`), () => confirmStyle(item), 'primary');
+      const inColor = colorTrying !== 'original' ? tx(` in ${colorName(colorTrying)}`, `（${colorName(colorTrying)}）`) : '';
+      const b = button(tx(`Get this style${inColor} · ${price} SLF · ${minutesFor(item)} min`, `このスタイルにする${inColor} · ${price} SLF · ${minutesFor(item)}分`), () => confirmStyle(item, colorTrying), 'primary');
       if(need){ b.disabled = true; b.title = tx(`${need} more SLF needed`, `あと${need} SLF必要`); setStatus(tx(`${itemName(item)} costs ${price} SLF. Amy has ${state.funds}: ${need} more needed. Trying it on is still free.`, `${itemName(item)}は${price} SLF。手持ちは${state.funds}：あと${need}必要。試着は無料。`)); }
       foot.append(b);
     }
-    foot.append(button(tx('Put my hair back', '元の髪に戻す'), () => { preview = structuredClone(state.outfit); renderDoll3d(document.getElementById('paperDollStage'), preview); renderStyleCards(); renderStyleActions(); setStatus(''); }));
+  } else if(item && colorChanged){
+    if(dye){
+      const need = Math.max(0, COLOR_PRICE - (state.funds || 0));
+      const b = button(tx(`Color my hair ${colorName(colorTrying)} · ${COLOR_PRICE} SLF · ${COLOR_MINUTES} min`, `${colorName(colorTrying)}に染める · ${COLOR_PRICE} SLF · ${COLOR_MINUTES}分`), () => confirmColor(item, colorTrying), 'primary');
+      if(need){ b.disabled = true; b.title = tx(`${need} more SLF needed`, `あと${need} SLF必要`); }
+      foot.append(b);
+    } else foot.append(button(tx('Back to its original color · free', '元の色に戻す · 無料'), () => applyStyle(item, false, 'original'), 'primary'));
   }
+  if(item && (trying !== worn || colorChanged)) foot.append(button(tx('Put my hair back', '元の髪に戻す'), () => { preview = structuredClone(state.outfit); refreshPreview(); setStatus(''); }));
   foot.append(button(tx('Back', '戻る'), () => { preview = null; menu(); }));
 }
 // the exact price, time and effect before she pays; nothing is charged until Confirm
-function confirmStyle(item){
+function confirmStyle(item, color = 'original'){
   const price = item.price.toLocaleString('en-US'), back = () => styles();
   if((state.funds || 0) < item.price) return play('not_enough_funds', back);
   view = 'styles';
   showMessage(NAME(), tx(`${itemName(item)}: ${price} Soft Life Funds, ${minutesFor(item)} minutes in Cherise's chair.\nIt is yours after that: wearing it again is free, here or from your closet. Amy has ${state.funds} SLF.`,
       `${itemName(item)}：${price}ソフトライフファンド、シェリースの席で${minutesFor(item)}分。\n一度払えばずっと自分のもの。ここでもクローゼットでも無料で付け替えられる。手持ちは${state.funds} SLF。`),
-    [{label: tx(`Confirm · ${price} SLF`, `決定 · ${price} SLF`), className: 'primary', onClick: () => applyStyle(item, true)}, {label: tx('Not today', '今日はやめておく'), onClick: back}]);
+    [{label: tx(`Confirm · ${price} SLF`, `決定 · ${price} SLF`), className: 'primary', onClick: () => applyStyle(item, true, color)}, {label: tx('Not today', '今日はやめておく'), onClick: back}]);
 }
-function applyStyle(item, paying = false){
+// a new colour on a style she already has: its own price and time, shown before she pays
+function confirmColor(item, color){
+  const back = () => styles();
+  if((state.funds || 0) < COLOR_PRICE) return play('not_enough_funds', back);
+  view = 'styles';
+  showMessage(NAME(), tx(`${itemName(item)} in ${colorName(color)}: ${COLOR_PRICE} Soft Life Funds, ${COLOR_MINUTES} minutes in Cherise's chair.\nGoing back to the style's original color later is free. Amy has ${state.funds} SLF.`,
+      `${itemName(item)}を${colorName(color)}に：${COLOR_PRICE}ソフトライフファンド、シェリースの席で${COLOR_MINUTES}分。\n元の色に戻すのは無料。手持ちは${state.funds} SLF。`),
+    [{label: tx(`Confirm · ${COLOR_PRICE} SLF`, `決定 · ${COLOR_PRICE} SLF`), className: 'primary', onClick: () => {
+      if((state.funds || 0) < COLOR_PRICE) return play('not_enough_funds', back);
+      state.funds -= COLOR_PRICE; advanceGameMinutes(COLOR_MINUTES);   // one charge, one clock advance
+      applyStyle(item, false, color);
+    }}, {label: tx('Not today', '今日はやめておく'), onClick: back}]);
+}
+function applyStyle(item, paying = false, color = null){
   if(paying){
     const r = purchaseItem(state, item);                    // charges once; 'owned' if she somehow has it already
     if(r === 'insufficient') return play('not_enough_funds', () => styles());
     if(r === 'purchased') advanceGameMinutes(minutesFor(item));
   }
   state.outfit = equipItem(state.outfit, item);            // only the hair slot changes
+  if(color !== null){ if(color === 'original' || item.id === BAKED_HAIR) delete state.outfit.hairColor; else state.outfit.hairColor = color; }
   preview = null; saveGame(); renderHud();
   play('after_apply', () => { preview = null; styles(); });
 }
@@ -254,4 +309,4 @@ function talkFriends(){
 }
 
 // QA: what the salon remembers (console: SLTS_V2.state.salon)
-export function salonDebug(){ return {view, preview: hairWorn(preview), worn: hairWorn(state.outfit), ...rec()}; }
+export function salonDebug(){ return {view, preview: hairWorn(preview), worn: hairWorn(state.outfit), color: colorOf(state.outfit), previewColor: colorOf(preview), ...rec()}; }
