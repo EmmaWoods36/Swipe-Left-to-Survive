@@ -26,6 +26,6 @@ RECIPES.update({
 })
 RECIPES['long'] = dict(src='long_black_hair', file='amy_hair_024_long_middle_part', item='amy_hair_024', strip='none',
     fit='up=y yaw=0 s=0.40 top=0.935 cz=0.012 cx=0.002 wrap=90,-90 wrap_top=0.94 clear_front=0.03 teeth=8 lift=0.3 lace=9,70 lace_cut=1 name=Amy_Hair_Long_Middle_Part' + LONG)
-RECIPES['afro'] = dict(src='afro_hair', file='amy_hair_012_big_afro', item='amy_hair_012', strip='none', fit='up=z yaw=0 s=0.25 top=0.9925 cz=-0.004 cap_bright=70 name=Amy_Hair_Big_Afro')
+RECIPES['afro'] = dict(src='afro_hair', file='amy_hair_012_big_afro', item='amy_hair_012', strip='none', fit='up=z yaw=0 s=0.25 top=0.9925 cz=-0.004 cap_bright=70 hug_side=11,2 name=Amy_Hair_Big_Afro')
 RECIPES['pony'] = dict(src='wavy_ponytail', file='amy_hair_016_ponytail', item='amy_hair_016', strip='none',
-    fit='up=y yaw=37 s=0.45 wide=0.93 deep=1.12 top=0.985 cz=-0.035 cx=0.006 hug=0.3 straighten=1 tail_len=0.86 tail_thick=0.7 tail_from=0.002,0.95,-0.045 name=Amy_Hair_Ponytail')
+    fit='up=y yaw=37 s=0.45 wide=0.93 deep=1.12 top=0.985 cz=-0.035 cx=0.006 hug=0.3 straighten=1 tail_len=0.86 tail_thick=0.7 tail_from=0.002,0.95,-0.045 membrane=20 mirror_fill=0.009 mirror_y=0.80 mirror_near=0.012 mirror_front=0.03 combed=1.0,1.2 combed_to=0.002,0.95,-0.045 name=Amy_Hair_Ponytail')

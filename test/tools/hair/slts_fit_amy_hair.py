@@ -91,6 +91,46 @@ if opt.get('back_copies'):
     P[inside] = base[inside] + outd[inside] * (0.003 + 0.35 * dd[inside])[:, None]
     N = smooth_normals(P, T)
     print('back built from its own strands: %d triangles added (now %d); %d points lifted out of her head' % (added, len(T), int(inside.sum())))
+def add_fill(Q_, TM_, NQ_, what):
+    """Fill missing chunks with the style's own hair. Q_ is the whole style moved somewhere else (mirrored, or turned
+    round her head); a moved triangle is kept only where the style has no hair within the gap, plus a rim round those
+    places so the fill overlaps the edge of the hole. So holes get the style's own strands and texture, and nothing is
+    doubled anywhere else. Options: mirror_y (only above this height), mirror_near (only hair lying this close to her
+    skull: a ponytail's tail swings to one side, and mirroring it gave her two tails), mirror_front (nothing in front
+    of this z: leaves the fringe and the strands framing her face as they were made)."""
+    global P, T, UV, N
+    gapM = float(opt.get('mirror_fill') or opt.get('fill_gap', 0.009)); usedM = np.unique(T); dM, _k = cKDTree(P[usedM]).query(Q_); far = dM[TM_].min(1) > gapM
+    if opt.get('mirror_y'): far &= Q_[TM_][:, :, 1].mean(1) > float(opt['mirror_y'])
+    keepM = far.copy(); okM = dM[TM_].min(1) > float(opt.get('mirror_rim', 0.003))
+    if opt.get('mirror_near'): onhead = cKDTree(Pk).query(Q_[TM_].mean(1))[0] < float(opt['mirror_near']); keepM &= onhead; okM &= onhead
+    if opt.get('mirror_front'): backM = Q_[TM_][:, :, 2].max(1) < float(opt['mirror_front']); keepM &= backM; okM &= backM
+    for ring in range(int(opt.get('mirror_rings', 5))):
+        mark = np.zeros(len(Q_), bool); mark[TM_[keepM].reshape(-1)] = True; keepM |= okM & mark[TM_].any(1)
+    if keepM.any():
+        TK = TM_[keepM]; useq, inv = np.unique(TK, return_inverse=True); T = np.concatenate([T, inv.reshape(-1, 3) + len(P)])
+        P = np.concatenate([P, Q_[useq]]); UV = np.concatenate([UV, UV[useq]]); N = np.concatenate([N, NQ_[useq]])
+    print('%s: %d triangles of the style\'s own hair added where it had none' % (what, int(keepM.sum()))); return int(keepM.sum())
+if opt.get('membrane'):
+    # membrane=<mm2>[,<dist>]: generated models sometimes bridge a bare part of the head with a few huge smooth triangles.
+    # In the game they read as a flat shiny patch with no strands (Amber marked one on the ponytail, Dec 16). Triangles
+    # larger than <mm2> lying within <dist> of her skull are removed, and the fills below put real strands there.
+    vM = opt['membrane'].split(','); aM = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1) / 2
+    cutM = (aM > float(vM[0]) * 1e-6) & (cKDTree(Pk).query(P[T].mean(1))[0] < (float(vM[1]) if len(vM) > 1 else 0.02))
+    print('membrane: %d huge smooth triangles removed from her head (%.1f cm2)' % (int(cutM.sum()), aM[cutM].sum() * 1e4)); T = T[~cutM]
+if opt.get('mirror_fill'):
+    # mirror_fill=<gap>: where one side has a chunk missing, the same place on the other side usually has hair.
+    Qm = P.copy(); Qm[:, 0] = 2 * 0.002 - Qm[:, 0]; add_fill(Qm, T[:, [0, 2, 1]], N * np.array([-1.0, 1.0, 1.0]), 'mirror fill')
+if opt.get('spin_fill'):
+    # spin_fill=<deg>,<deg>,...: the style turned round her head by each angle in turn, used the same way. For a hole that
+    # both sides share (so mirroring has nothing to give). The turn is about the line from the middle of her head through
+    # spin_to=x,y,z (a ponytail's tie, so the strands still run towards it) or straight up. Each turned point is put back
+    # at the height above her head it had where it came from, since her head is not round.
+    A0 = np.array([CX, 0.86, CZ]); B0 = np.array([float(v) for v in opt['spin_to'].split(',')]) if opt.get('spin_to') else A0 + np.array([0, 1.0, 0]); ax = (B0 - A0) / np.linalg.norm(B0 - A0)
+    for deg in [float(v) for v in opt['spin_fill'].split(',')]:
+        th = np.radians(deg); c_, s_ = np.cos(th), np.sin(th); Kx = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); Rm = np.eye(3) * c_ + s_ * Kx + (1 - c_) * np.outer(ax, ax)
+        d0, _n0, _h0 = head_distance(P); Qs = (P - A0) @ Rm.T + A0; d1, n1, h1 = head_distance(Qs); onh = d0 < 0.03; Qs[onh] = h1[onh] + n1[onh] * d0[onh][:, None]
+        add_fill(Qs, T.copy(), N @ Rm.T, 'spin fill %+.0f deg' % deg)
+if opt.get('mirror_fill') or opt.get('spin_fill'): N = smooth_normals(P, T)
 if opt.get('fuller'):
     # fuller=scale,degrees[,scale2,degrees2]: more layers of the same hair, each a little larger and turned a few degrees
     # about her head, so the strands of one layer fall in the gaps of the other. The strands themselves are untouched,
@@ -303,6 +343,14 @@ if SEC:
     cv2.imwrite(SEC, np.vstack([np.hstack([a, b]), np.hstack([c, e])]), [cv2.IMWRITE_JPEG_QUALITY, 88]); print('sections ->', SEC)
 # how the head sits in it: head points (face + skull) outside the hair's outer hull are fine; what matters is hair cutting
 # through the face, and scalp left bare. Reported, not enforced.
+if opt.get('hug_side'):
+    # hug_side=<mm on her left>,<mm on her right>: a style whose opening for her face is wider than her face leaves a gap
+    # beside her cheek that shows the inside of the hair (Amber circled the big afro's, by her left cheek, Dec 16: measured
+    # 13 to 15 mm on her left against 6 to 7 on her right). The hair beside her face, in front of her ears, is drawn in
+    # towards her cheek by this much at the opening's edge, easing to nothing 4 cm further out and at her jaw and brow.
+    vH = [float(v) / 1000 for v in opt['hug_side'].split(',')]; sx = P[:, 0] - 0.002; amt = np.where(sx > 0, vH[0], vH[1] if len(vH) > 1 else vH[0])
+    wH_ = np.clip((0.100 - np.abs(sx)) / 0.040, 0, 1) * np.clip((np.abs(sx) - 0.030) / 0.012, 0, 1) * np.clip((P[:, 1] - 0.775) / 0.02, 0, 1) * np.clip((0.895 - P[:, 1]) / 0.02, 0, 1) * np.clip((P[:, 2] + 0.005) / 0.025, 0, 1)
+    wH_ = wH_ * wH_ * (3 - 2 * wH_); P[:, 0] -= np.sign(sx) * amt * wH_; print('drawn in beside her face: %d points, up to %.1f mm' % (int((wH_ > 0.05).sum()), (amt * wH_).max() * 1000))
 ht = cKDTree(samples(P, T, 2)); dk, _ = ht.query(Pk[Pk[:, 1] > 0.875]); print('scalp above the forehead line: nearest hair, median %.1f mm, 90%% within %.1f mm, worst %.1f mm' % (np.median(dk) * 1000, np.percentile(dk, 90) * 1000, dk.max() * 1000))
 if opt.get('drop_pale'):
     # some models carry a pale inner wall (the inside of a hollow wig); it would show as a cream rim round her face
@@ -448,8 +496,26 @@ if opt.get('liner', '1') == '1':
             TB = TB[(wB[TB] > 0.004).any(1)]; sel_ = np.unique(TB); re_ = -np.ones(len(PB), int); re_[sel_] = np.arange(len(sel_)); TB = re_[TB] + len(Pl)
             Pl = np.concatenate([Pl, PB[sel_]]); Nl = np.concatenate([Nl, NB[sel_]]); Dl = np.concatenate([Dl, LB['D'][sel_]]); wl = np.concatenate([wl, wB[sel_]]); Tl = np.concatenate([Tl, TB]); print('lining down her back: %d triangles' % len(TB))
     # colour: the hair nearest each spot (twelve points of it, averaged), a shade darker as roots are, with strand streaks
-    dk, kk = htree.query(Pl, k=12); col = hcol[kk].mean(1) * float(opt.get('roots', 0.82))
+    expo = np.zeros(len(Pl)); ROOTS = float(opt.get('roots', 0.82))
+    if opt.get('combed'):
+        # combed=<ridge mm>[,<lift mm>]: where the lining is all that covers her head (a pulled-back style with nothing
+        # modelled on that part: Amber marked the side of the ponytail, Dec 16), flat paint reads as a bald patch
+        # painted dark. There it is made into combed hair: a finer mesh, raised a little, with ridges a few millimetres
+        # wide running the way the hair is pulled (towards combed_to=x,y,z, the tie; or down from the crown), in the
+        # hair's own colour and not the darker root shade. Under hair it stays as it was.
+        vC = [float(v) for v in opt['combed'].split(',')]; ampC = vC[0] / 1000; liftC = (vC[1] if len(vC) > 1 else 1.2) / 1000
+        d0c, _k0 = htree.query(Pl); e0 = np.clip((d0c - 0.004) / 0.005, 0, 1) * (Pl[:, 1] > 0.80) * (wl > 0.02); hitC = (e0[Tl] > 0).any(1)
+        for ring in range(2): markC = np.zeros(len(Pl), bool); markC[Tl[hitC].reshape(-1)] = True; hitC = markC[Tl].any(1)
+        Ld, Tfine = subdivide(dict(P=Pl, N=Nl, D=Dl, w=wl), Tl[hitC]); Tl = np.concatenate([Tl[~hitC], Tfine]); Pl, Nl, Dl, wl = Ld['P'], Ld['N'], Ld['D'], Ld['w']
+        Nl = Nl / np.maximum(np.linalg.norm(Nl, axis=1, keepdims=True), 1e-12); d0c, _k0 = htree.query(Pl); expo = np.clip((d0c - 0.004) / 0.005, 0, 1) * (Pl[:, 1] > 0.80); expo = expo * expo * (3 - 2 * expo)
+        A0c = np.array([0.002, 0.86, 0.012]); B0c = np.array([float(v) for v in opt['combed_to'].split(',')]) if opt.get('combed_to') else A0c + np.array([0, 1.0, 0]); axc = (B0c - A0c) / np.linalg.norm(B0c - A0c)
+        u1 = np.cross(axc, [1.0, 0, 0]); u1 /= np.linalg.norm(u1); u2 = np.cross(axc, u1); vv = Pl - A0c; phi = np.arctan2(vv @ u2, vv @ u1); along = vv @ axc
+        ridge = 0.5 + 0.5 * np.sin(phi * 83.0 + 2.0 * np.sin(phi * 17.0) + 1.3 * np.sin(along * 160.0)); ridge = ridge * (0.75 + 0.25 * np.sin(phi * 211.0 + along * 90.0))
+        Pl = Pl + Nl * (expo * (liftC + ampC * ridge))[:, None]; Nn = smooth_normals(Pl, Tl); flipC = (Nn * Nl).sum(1) < 0; Nn[flipC] *= -1; mixC = expo[:, None]; Nl = Nl * (1 - mixC) + Nn * mixC; Nl = Nl / np.maximum(np.linalg.norm(Nl, axis=1, keepdims=True), 1e-12)
+        print('combed: %d lining triangles are the only cover on her head; made finer (%d) and ridged' % (int(hitC.sum()), len(Tfine)))
+    dk, kk = htree.query(Pl, k=12); col = hcol[kk].mean(1) * (ROOTS + (float(opt.get('combed_tone', 0.95)) - ROOTS) * expo)[:, None]
     th2 = np.arctan2(Pl[:, 0] - 0.002, Pl[:, 2] - 0.012); streak = 1 + 0.13 * np.sin(th2 * 83.0 + 2.0 * np.sin(th2 * 17.0)) + 0.06 * np.sin(th2 * 211.0)
+    if opt.get('combed'): streak = streak * (1 - expo) + (0.82 + 0.36 * ridge) * expo
     col = np.clip(col * streak[:, None], 0, 255); print('root colour (sRGB, typical)', np.median(col, 0).round(0))
     C = np.concatenate([srgb_to_linear(col), wl[:, None]], 1); Jl, Wl = top4(Dl)
     prims.append(dict(P=Pl, N=Nl, UV=None, T=Tl, J=Jl, W=Wl, C=C, name='Amy_Hair_Roots', jpg=None, rough=0.7, double=False, blend=True)); print('roots: %d triangles' % len(Tl))

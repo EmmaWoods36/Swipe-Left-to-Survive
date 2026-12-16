@@ -126,3 +126,46 @@ What went wrong on the way, so it is not repeated:
 - A cap that reaches the hairline all round (forehead, over the ears, nape).
 
 Needs numpy, scipy, opencv-python.
+
+## Dec 16, second pass: her forehead, and holes in the hair
+
+Amber marked up the nine-style sheet: yellow = "skin consistency issue" on her forehead (seven styles), black = hair to
+fill in, orange = the gap between the big afro and her left cheek.
+
+**Forehead (`slts_build_amy_head.py`, section 7b; every style shares the head piece).** Measured, not guessed:
+
+- her face's top edge stood 0.7 to 1.6 mm in front of the skull piece just above it: a ledge that caught the light as a
+  jagged line. The skull is now raised to meet her face along the join (30th percentile of the step nearby, minus
+  0.15 mm), easing back to its own shape over 2.2 cm. Only what is drawn moves; `head_geometry.npz` is unchanged, so no
+  hair piece needs refitting;
+- skull points that lay level with or in front of her face where her face covers them are tucked 0.25 mm behind it;
+- a 2.5 mm flap runs on from her face's upper edge, sloping 3 mm inward: here and there the skull did not reach in under
+  her face, and the hole showed as a pale "tooth" between her brows. Now skin shows through any such crack;
+- the old head has its own eyebrows painted a little higher than hers: they were a dark smear above each of her brows.
+  The front of the skull is repainted as plain smooth skin (per point: the lighter 60% of the old paint within 1.6 cm,
+  averaged, then rasterised into the texture), which also removes the tone steps between its texture islands;
+- "clean skin" beside the join now means value > 100, not > 70: the soft edges of her brows had counted as skin;
+- tone: her face's paint is lifted over its top 8 mm and the skull shaded down over 2 cm, to meet in between;
+- shading normals across her forehead are a smooth field (4 mm Gaussian, her face's edge included): the old skull's
+  coarse mesh and brow-ridge crease showed as pale blocky bars above her brows;
+- a dark speck between her brows (the tip of a painted afro curl) is filled with skin in the same pass that spreads
+  skin over the texels outside the kept part of her face picture. (Filling it first drew afro paint into it.)
+
+Not fixed: her cheeks beside her ears are painted in shadow (the afro's). Only her forehead was asked for.
+
+**Hair (`slts_fit_amy_hair.py`).**
+
+- `membrane=<mm2>[,<dist>]`: removes huge smooth triangles lying on her skull. The ponytail had 286 of them (251 cm2)
+  bridging a bare part of the head: a flat shiny patch with no strands.
+- `mirror_fill=<gap>` with `mirror_y`, `mirror_near`, `mirror_front`: the style mirrored left to right, kept only where
+  the style itself has no hair within the gap (plus a rim). Without `mirror_near` it gave the ponytail two tails.
+- `spin_fill` is in the file and is NOT used: turning copies of the cap round her head filled the hole with shards.
+- `combed=<ridge mm>[,<lift mm>]` + `combed_to=x,y,z`: where the lining is the only cover on her head it becomes combed
+  hair (finer mesh, raised, ridges running towards the tie, the hair's own colour). Ponytail only.
+- `hug_side=<mm left>,<mm right>`: draws the hair beside her face in towards her cheeks. Big afro: 11, 2 (its opening
+  left 13 to 15 mm on her left against 6 to 7 on her right).
+- Mirror fill on the silk press, straight, long and twists was tried and taken out again: no clear gain, and the
+  Dec 16 pack of 13 hair-only models replaces most of those styles. Their recipes and files are as in `ed730f3`
+  (rebuilt with the changed fitter: identical files).
+- Holes down the back of long styles in the game that are not there in the rest pose come from her idle stance: her
+  cardigan's shoulder blade moves out through the hair. Still to do: measure the clearance in the posed model.
