@@ -63,6 +63,35 @@ def smooth_normals(P_, T_):
     fn = np.cross(P_[T_[:, 1]] - P_[T_[:, 0]], P_[T_[:, 2]] - P_[T_[:, 0]]); Nw = np.zeros((inv.max() + 1, 3))
     for k in range(3): np.add.at(Nw, inv[T_[:, k]], fn)
     return Nw[inv] / np.maximum(np.linalg.norm(Nw[inv], axis=1, keepdims=True), 1e-20)
+if opt.get('back_copies'):
+    # a model with a top and two side curtains but nothing behind: the back is made from its own strands. The part that
+    # hangs below the cap on each side is copied and turned about her head toward the back, by each angle given, so the
+    # copies hang from the back rim of the cap and meet behind her head
+    ycut = float(opt.get('hang_below', 0.87)); axx, axz = 0.002, 0.012; tri_y = P[T][:, :, 1].max(1); tri_x = P[T][:, :, 0].mean(1) - axx
+    Ps, Ns, UVs, Ts = [P], [N], [UV], [T]; off = len(P); added = 0
+    for deg in [float(v) for v in opt['back_copies'].split(',')]:
+        for sgn in (-1, 1):
+            sel = (tri_y < ycut) & (np.sign(tri_x) == sgn); used = np.unique(T[sel]); re = -np.ones(len(P), int); re[used] = np.arange(len(used)) + off
+            a = np.radians(deg) * sgn; c_, s_ = np.cos(a), np.sin(a); q = P[used] - np.array([axx, 0, axz]); n_ = N[used]
+            q2 = np.stack([c_ * q[:, 0] + s_ * q[:, 2], q[:, 1], -s_ * q[:, 0] + c_ * q[:, 2]], 1) + np.array([axx, 0, axz]); n2 = np.stack([c_ * n_[:, 0] + s_ * n_[:, 2], n_[:, 1], -s_ * n_[:, 0] + c_ * n_[:, 2]], 1)
+            Ps.append(q2); Ns.append(n2); UVs.append(UV[used]); Ts.append(re[T[sel]]); off += len(used); added += int(sel.sum())
+    P, N, UV, T = np.concatenate(Ps), np.concatenate(Ns), np.concatenate(UVs), np.concatenate(Ts)
+    # her head is deeper front to back than it is wide, so strands turned from the side to the back land inside her
+    # skull: anything inside the head is lifted back out to sit on it, deeper strands a little further out so they keep
+    # their order instead of collapsing into one layer
+    dd, nrm, base = head_distance(P); centre_h = np.array([0.002, 0.865, 0.014]); outd = base - centre_h; outd /= np.maximum(np.linalg.norm(outd, axis=1, keepdims=True), 1e-9)
+    inside = (((P - base) * outd).sum(1) < 0) & (dd < 0.035) & (P[:, 1] > 0.80) & (opt.get('lift_out') == '1')     # off unless asked: on locs it crumples the lifted strands into torn-looking patches (tried Dec 15)
+    P[inside] = base[inside] + outd[inside] * (0.003 + 0.35 * dd[inside])[:, None]
+    N = smooth_normals(P, T)
+    print('back built from its own strands: %d triangles added (now %d); %d points lifted out of her head' % (added, len(T), int(inside.sum())))
+if opt.get('clear_body'):
+    # hair that hangs below her jaw is moved out of her body, point by point, to a few millimetres off her skin
+    g2c, blob2c, _a, _b = base_skeleton(); prc = g2c['meshes'][0]['primitives'][1]; Pbc = acc(g2c, blob2c, prc['attributes']['POSITION']).astype(float); Nbc = acc(g2c, blob2c, prc['attributes']['NORMAL']).astype(float); btc = cKDTree(Pbc)
+    for rnd in range(3):
+        lowc = np.nonzero(P[:, 1] < 0.80)[0]; dbc, kbc = btc.query(P[lowc]); sidec = ((P[lowc] - Pbc[kbc]) * Nbc[kbc]).sum(1); ins = (sidec < 0.004) & (dbc < 0.04)
+        if not ins.any(): break
+        P[lowc[ins]] += Nbc[kbc[ins]] * (0.004 - sidec[ins])[:, None]; print('  out of her body: %d points moved (round %d)' % (int(ins.sum()), rnd))
+    N = smooth_normals(P, T)
 if opt.get('straighten'):
     # a ponytail that hangs off to one side is brought to the middle of her back: the part of the hair that hangs clear
     # of her head is slid sideways, height by height, until its centre line is the middle of her body; then shortened
