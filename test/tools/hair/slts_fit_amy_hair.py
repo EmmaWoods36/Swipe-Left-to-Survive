@@ -485,6 +485,18 @@ if opt.get('lace'):
         cT = P[T].mean(1); mT = tex_sample((mk * 255).astype(np.uint8)[..., None].repeat(3, 2), UV[T].mean(1))[:, 0] > 110
         cutL = mT & (cT[:, 2] > 0.03) & (cT[:, 1] < 0.905) & (cT[:, 1] > 0.84); T = T[~cutL]; print('lace strip at the front hairline removed: %d triangles' % int(cutL.sum()))
     im = np.clip(im * (1 - mk[..., None]) + skin_bgr * shade[..., None] * mk[..., None], 0, 255).astype(np.uint8); print('lace and scalp paint matched to her skin: %.1f%% of the texture' % (100 * (mk > 0.5).mean()))
+if opt.get('scalp_skin'):
+    # scalp_skin=<min value>,<max saturation>[,<mm from her skull>[,<shade>]]: cornrows, slicked edges and puffs come with
+    # the scalp between the rows painted pale grey. On Amy that reads as white lines on her head. Pale, colourless
+    # texels take her own skin tone (a little darker, as a scalp under hair is), but only where the model lies on her
+    # scalp: the same pale grey further out is a highlight on a braid and stays.
+    v = [float(x) for x in opt['scalp_skin'].split(',')]; nearS = (v[2] if len(v) > 2 else 8.0) / 1000; skinS = np.array([41, 71, 141], np.float32) * (v[3] if len(v) > 3 else 0.85)
+    hsv_ = cv2.cvtColor(im, cv2.COLOR_BGR2HSV); pale = (hsv_[..., 2] >= v[0]) & (hsv_[..., 1] <= v[1]); dT_, _k = cKDTree(Pk).query(P[T].mean(1)); region = np.zeros(im.shape[:2], np.uint8)
+    uvt = UV[T[dT_ < nearS]]; uvt = uvt - np.floor(uvt.mean(1, keepdims=True))
+    for tri_ in np.round(uvt * np.array([im.shape[1], im.shape[0]])).astype(np.int32): cv2.fillConvexPoly(region, tri_, 255)
+    mk = (pale & (region > 0)).astype(np.float32); mk = np.clip(cv2.GaussianBlur(cv2.dilate(mk, np.ones((3, 3), np.uint8)), (0, 0), 1.5) * 1.5, 0, 1) * (cv2.dilate(region, np.ones((5, 5), np.uint8)) > 0)
+    L_ = cv2.cvtColor(im, cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32); shade = np.clip(L_ / max(1.0, float(np.median(L_[mk > 0.5])) if (mk > 0.5).any() else 128.0), 0.8, 1.15)
+    im = np.clip(im * (1 - mk[..., None]) + skinS * shade[..., None] * mk[..., None], 0, 255).astype(np.uint8); print('pale scalp paint matched to her skin: %.1f%% of the texture' % (100 * (mk > 0.5).mean()))
 if opt.get('tone'):
     # tone=gamma,scale: a 'black' model painted with broad pale highlights reads as grey hair under the game's lights
     gam, scl = [float(v) for v in opt['tone'].split(',')]; lut = np.clip(255.0 * scl * (np.arange(256) / 255.0) ** gam, 0, 255).astype(np.uint8); im = cv2.LUT(im, lut); print('paint toned: gamma %.2f, scale %.2f' % (gam, scl))

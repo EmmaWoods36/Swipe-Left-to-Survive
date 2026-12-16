@@ -200,3 +200,27 @@ covering her whole back in the rest pose. In her idle stance her cardigan came o
 - `pose_fix=<file>` is in the fitter and NOT used. It moves hair out by a shortfall measured on the game's posed model;
   the measurement overstates (it takes the cardigan's thickness as a neighbourhood maximum) and the result was a stiff
   cape with a shelf at her nape.
+
+## Dec 16, afternoon: the other 11 models of the pack
+
+All 13 of the pack are now on Amy in the test area. Three replace older models of the same style (019 Half-Up Waves
+with Bangs, 021 Silk Press, 024 Long Middle Part); ten are new salon items, 025 to 034 (names, prices and chair times
+are placeholders).
+
+- `slts_hair_settle.py <working copy>`: first placement without a mannequin. It tries 72 starting sizes and heights,
+  lets each settle on her scalp by the fitter's own `auto=` rule, and keeps the one that ends closest. That fit hugs
+  the scalp: right for cornrows, knots and puffs (used at x1.03 to x1.05), too small for hair that stands off the head
+  (waves, twist out, bob: x1.1 to x1.2, scaled about the middle of her head). The factor is by eye, one render each.
+  Two were corrected after looking: Half-Up Waves from 0.40 down to 0.35 (a mane, fringe over her eyes); Half-Up Locs
+  moved forward and down 9 and 7 mm (hairline too far back).
+- Two earlier tries at finding her head inside the model (inner width slice by slice; biggest empty ball) were
+  unreliable on long hair and are not used: `slts_hair_cavity.py` and `slts_hair_place.py` stay out of the repo.
+- `scalp_skin=<min value>,<max saturation>[,<mm>[,<shade>]]`: cornrows, slicked edges and puffs come with the scalp
+  between the rows painted pale grey; on Amy that was white lines on her head. Pale colourless texels on triangles
+  lying within 8 mm of her skull take her skin tone x0.85. The same grey further out is a highlight and stays.
+  On: Fulani braids, high puff, cornrows ponytail.
+- Twin puffs have a skin-coloured (not grey) scalp plate: `lace=9,70,96,50,30 lace_cut=1`, a darker scalp tone,
+  because the plate between the two puffs is wide and read as bald patches in her full skin tone.
+- Checked: all 11 in idle from three sides; six of them mid-punch front and back; salon flow and colours.
+- Known: Half-Up Waves' front lengths lie flat and black on her cardigan; the "Marked seam overlap" patches of the
+  rebuilt-back models are left out; sway on the puffs and knots has not been looked at in motion.

@@ -36,7 +36,8 @@ export function configureSalon(handlers){ routes = handlers || {}; }
 const L = o => (o && (o[state.lang] || o.en)) || '';
 const NAME = () => 'Crown & Coil';
 // how long a new style takes in the chair (minutes of game time). A style she already owns is free and instant.
-const STYLE_MINUTES = {amy_hair_012: 45, amy_hair_016: 60, amy_hair_018: 120, amy_hair_019: 75, amy_hair_020: 90, amy_hair_021: 60, amy_hair_022: 60, amy_hair_023: 60, amy_hair_024: 75};
+const STYLE_MINUTES = {amy_hair_012: 45, amy_hair_016: 60, amy_hair_018: 120, amy_hair_019: 75, amy_hair_020: 90, amy_hair_021: 60, amy_hair_022: 60, amy_hair_023: 60, amy_hair_024: 75,
+  amy_hair_025: 60, amy_hair_026: 150, amy_hair_027: 150, amy_hair_028: 180, amy_hair_029: 60, amy_hair_030: 90, amy_hair_031: 30, amy_hair_032: 40, amy_hair_033: 90, amy_hair_034: 150};
 const DEFAULT_STYLE_MINUTES = 60;
 // colour: free to try. A colour is included when she pays for a new style; changing the colour of hair she already has is a
 // service of its own. Going back to a style's original colour is free. (Placeholder numbers until Amber sets them.)

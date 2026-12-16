@@ -44,6 +44,18 @@ export const CLOSET_PARTS = {
   amy_hair_022: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_022_loose_waves.glb', sway: 1, onTop: 3000},
   amy_hair_023: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_023_straight_fringe.glb', sway: 1, onTop: 3000},
   amy_hair_024: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_024_long_middle_part.glb', sway: 1, onTop: 3000},
+  // Dec 16: ten more styles from Amber's pack of 13 hair-only models (the other three replaced 019, 021 and 024);
+  // test/tools/hair/slts_hair_pack13.py makes the working copies, recipes are in test/tools/hair/slts_hair_recipes.py
+  amy_hair_025: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_025_down_waves_bangs.glb', sway: 1, onTop: 3000},
+  amy_hair_026: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_026_half_up_locs.glb', sway: 1, onTop: 3000},
+  amy_hair_027: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_027_loose_locs.glb', sway: 1, onTop: 3000},
+  amy_hair_028: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_028_fulani_braids.glb', sway: 1, onTop: 3000},
+  amy_hair_029: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_029_twist_out.glb', sway: 1},
+  amy_hair_030: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_030_pink_curly_bob.glb', sway: 1},
+  amy_hair_031: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_031_high_puff.glb', sway: 1},
+  amy_hair_032: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_032_twin_puffs.glb', sway: 1},
+  amy_hair_033: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_033_bantu_knots.glb', sway: 1},
+  amy_hair_034: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_034_cornrows_ponytail.glb', sway: 1, onTop: 3000},
   // Dec 12: her cardigan, separated and rebuilt by Shun (source/dec12/05_...); tools/build_amy_piece.py
   amy_outerwear_001: {glb: 'assets/3d/characters/amy/parts/amy_cardigan_v1.glb', canonical: true},
   // her everyday top, jeans and boots are baked into regular Amy; on the dress-up base (e.g. after she takes the
