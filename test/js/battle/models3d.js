@@ -263,7 +263,7 @@ export class ModelFighter {
 
   // Modular closet parts (hair, tops, shoes...). Skinned parts are re-bound to this
   // body's skeleton by bone name; rigid parts (earrings, bags) attach to a named bone.
-  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0, snug = 1, tint = null} = {}){
+  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0, snug = 1, tint = null, sway = 0, onTop = 0} = {}){
     this.unequip(slot);
     const part = SkeletonUtils.clone(partGltf.scene);
     const bones = {};
@@ -278,6 +278,9 @@ export class ModelFighter {
       }
     });
     if(tint) tintHair(part, tint);   // a hair colour chosen at the salon (closet/hairColor.js)
+    // onTop: long hair is fitted to her standing straight; when she moves, her cardigan pokes through it in patches.
+    // Drawing the hair as if it were this many depth steps nearer wins those ties (about a centimetre at doll distance).
+    if(onTop) part.traverse(o => { if(o.isMesh) for(const m of (Array.isArray(o.material) ? o.material : [o.material])){ m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -onTop; } });
     if(this.entry.fit) fitObject(part, this.entry.fit, this.fitRef, snug);   // the same narrowing as the body it goes on, more for a piece marked snug (bodyFit.js)
     // drop the part's own copy of the rig when every bone found a match in ours
     const partBones = []; part.traverse(o => { if(o.isBone) partBones.push(o); });
@@ -301,7 +304,7 @@ export class ModelFighter {
     // eased to 1 while that clip plays (see update). Seat_* targets stay at 0: the game has no matching seat motion.
     const moe = [];
     part.traverse(o => { const d = o.morphTargetDictionary; if(o.isMesh && d) for(const k in d) if(/^Moe_/.test(k)) moe.push([o, d[k]]); });
-    this.parts[slot] = {obj: part, hidden, poseFix, mask: null, moe, moeW: 0, flutter: flutter ? this._flutter(part, flutter) : null};
+    this.parts[slot] = {obj: part, hidden, poseFix, mask: null, moe, moeW: 0, flutter: flutter ? this._flutter(part, flutter) : null, sway: sway ? this._sway(part, sway, bones) : null};
     // mask: the body triangles this piece covers (tools/body_mask.py). Hidden while it's worn, so her skin and
     // bandeau stay under her clothes instead of poking through when she moves.
     if(mask){
@@ -309,6 +312,64 @@ export class ModelFighter {
       loadMask(mask).then(m => { if(this.parts[slot] === rec){ rec.mask = m; this._applyMasks(); } }).catch(() => {});
     }
     return part;
+  }
+  // sway: hair that moves. Each hair piece carries, in the alpha of its vertex colour, how much each point moves: 0 on
+  // her scalp, rising to 1 at the free ends (test/tools/hair/slts_fit_amy_hair.py works it out when the piece is fitted;
+  // the colour itself is white). A point just behind her head is followed every frame; the hair is a weight on a spring
+  // behind that point, so it lags when she starts moving, swings past when she stops, and settles. The lag is added after
+  // skinning, growing with that amount to the power 1.5, with a slow idle drift on top so it is never dead still.
+  // Movement toward her body's middle is damped so lengths don't swing through her. The lining under the hair (material
+  // Amy_Hair_Roots) is left alone: it stays on her skin. `amount` scales the whole effect (1 = normal).
+  // The lag and the stored amounts are in model units, in the model's own frame (her head is near y 0.86).
+  _sway(part, amount, bones){
+    const head = Object.values(bones).find(b => /Head$/.test(b.name) && !/Top/.test(b.name)); if(!head) return null;
+    const rec = {head, amount, meshes: [], x: new THREE.Vector3(), v: new THREE.Vector3(), q: null, t: Math.random() * 10,
+      uLag: {value: new THREE.Vector3()}, uT: {value: new THREE.Vector3()}};
+    this.root.updateMatrixWorld(true);
+    const rootInv = new THREE.Matrix4().copy(this.root.matrixWorld).invert();
+    part.traverse(o => {
+      if(!o.isSkinnedMesh || !o.geometry.attributes.color || o.geometry.attributes.color.itemSize < 4) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      if(mats.some(m => m && m.name === 'Amy_Hair_Roots')) return;
+      // after skinning a vertex is in the mesh's own units (gltfpack stores positions as integers and scales the node
+      // above the mesh back down), so the lag, which is in model units, is converted per mesh
+      const toModel = new THREE.Matrix4().multiplyMatrices(rootInv, o.matrixWorld), sc = new THREE.Vector3().setFromMatrixScale(toModel).x || 1;
+      const uUnit = {value: 1 / sc}, uAxis = {value: new THREE.Vector3(0, 0, 0).applyMatrix4(toModel.clone().invert())};
+      for(const m of mats){
+        m.onBeforeCompile = sh => {
+          sh.uniforms.uSwayLag = rec.uLag; sh.uniforms.uSwayT = rec.uT; sh.uniforms.uSwayUnit = uUnit; sh.uniforms.uSwayAxis = uAxis;
+          sh.vertexShader = 'uniform vec3 uSwayLag;\nuniform vec3 uSwayT;\nuniform float uSwayUnit;\nuniform vec3 uSwayAxis;\n' + sh.vertexShader.replace('#include <skinning_vertex>',
+            '#include <skinning_vertex>\n#ifdef USE_COLOR_ALPHA\n  { float a = color.a; float f = a * sqrt(a); float t = uSwayT.x; vec3 mp = (transformed - uSwayAxis) / uSwayUnit; vec3 lag = uSwayLag;\n' +
+            '    lag += vec3(sin(t * 1.1 + a * 2.6 + mp.y * 9.0), 0.0, 0.8 * cos(t * 0.8 + a * 2.1 + mp.x * 7.0)) * uSwayT.y;\n' +
+            '    vec2 nr = mp.xz / max(length(mp.xz), 1e-4); float inward = min(0.0, dot(lag.xz, nr)); lag.xz -= nr * inward * 0.75;\n' +
+            '    transformed += lag * uSwayUnit * f; }\n#endif');
+        };
+        m.customProgramCacheKey = () => 'sway';
+        m.needsUpdate = true;
+      }
+      rec.meshes.push(o);
+    });
+    return rec.meshes.length ? rec : null;
+  }
+  // one step of the spring (called from update). Works in model units: the followed point's movement is brought into the
+  // model's own frame, so the same numbers suit the closet doll and a fighter of any size on the stage.
+  _swayStep(s, dt){
+    dt = Math.min(dt, 1 / 20); if(!(dt > 0)) return;
+    s.t += dt; s.uT.value.set(s.t, 0.0035 * s.amount, 0);
+    this.root.updateMatrixWorld(true);
+    const p = this._swayP || (this._swayP = new THREE.Vector3()), inv = this._swayM || (this._swayM = new THREE.Matrix4()), m3 = this._swayM3 || (this._swayM3 = new THREE.Matrix3());
+    p.set(0, -0.05, -0.10).applyMatrix4(s.head.matrixWorld);                    // a point behind and below the middle of her head, in the world: turning her head moves it, and so does her whole body moving
+    inv.copy(this.root.matrixWorld).invert(); m3.setFromMatrix4(inv);
+    const k = s.x.set(1, 0, 0).applyMatrix3(m3).length() || 1;                  // model units per world unit
+    if(!s.q || s.q.distanceTo(p) * k > 0.6){ s.q = p.clone(); s.v.set(0, 0, 0); s.uLag.value.set(0, 0, 0); return; }   // first frame, or she was placed somewhere else: no swing from that
+    // the weight: pulled toward the point by a spring, slowed by drag. About 1.3 swings a second, settling in under a second.
+    const K = 70, D = 7.5;
+    s.v.addScaledVector(s.x.copy(p).sub(s.q), K * dt).addScaledVector(s.v, -D * dt);
+    s.q.addScaledVector(s.v, dt);
+    const lag = s.x.copy(s.q).sub(p), max = 0.06 * s.amount / k;                // how far the weight trails the point (world units)
+    if(lag.length() > max){ lag.setLength(max); s.q.copy(p).add(lag); s.v.multiplyScalar(0.6); }
+    s.uLag.value.copy(lag).applyMatrix3(m3).multiplyScalar(s.amount);           // model units, in the model's own directions; the shader turns them into each mesh's units
+    s.x.copy(s.uLag.value);
   }
   // flutter: loose fabric that hangs from a limb (the Goddess arm drapes) sways and ripples instead of riding the
   // arm like a board. Per vertex, aFlow runs 0 at the anchor (top of each drape, split by which arm it follows) to 1 at
@@ -383,6 +444,7 @@ export class ModelFighter {
     const inMoe = !!(this.current && this.current.getClip && this.current.getClip().name === 'Pose');
     for(const p of Object.values(this.parts)){
       if(p.flutter) p.flutter.value.x += dt;
+      if(p.sway) this._swayStep(p.sway, dt);
       if(p.moe && p.moe.length){
         const t = inMoe ? 1 : 0;
         if(p.moeW !== t){ p.moeW = t > p.moeW ? Math.min(t, p.moeW + dt * 4) : Math.max(t, p.moeW - dt * 4); for(const [o, i] of p.moe) o.morphTargetInfluences[i] = p.moeW; }

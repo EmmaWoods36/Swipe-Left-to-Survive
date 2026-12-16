@@ -73,6 +73,24 @@ What went wrong on the way, so it is not repeated:
   the cardigan when `over=` is given) cuts them where they meet her instead.
 - A smooth area made of a few huge triangles is mannequin body whatever its colour: `coarse=8` removes those.
 
+## Dec 16: the lining, lace fronts, sway
+
+- **The lining** (material `Amy_Hair_Roots`): her scalp inside the hairline, so no bald skin shows under the hair. It now
+  takes the colour of the hair above each spot with faint strand streaks, and fades out over a centimetre at the hairline
+  through its vertex alpha (the material is blended). `back_liner=1` carries it down the middle of her back under long,
+  dense hair. The first version was one flat near-black with a hard, jagged edge.
+- **Lace fronts** (`lace=chroma,lightness`, `lace_cut=1`): the model's own scalp colour along a parting is repainted in
+  her skin tone; the lace strip along the front hairline is removed so her own forehead shows. Only use `lace` on a model
+  that really has lace: on ordinary black hair it turned warm highlights into orange specks.
+- **Sway**: the fitter stores how much each point of the hair moves (0 on her scalp, 1 at the style's own ends) in the
+  alpha of the hair's vertex colour (the colour is white). `js/battle/models3d.js` `_sway` reads it; hair pieces are
+  switched on with `sway: 1` in `data/closet3d.js`. `sway=<x>` scales it for one style, `sway_out` for hair that stands
+  off her head.
+- **`onTop`** in `data/closet3d.js`: long hair is drawn as if a little nearer, so her cardigan does not show through it
+  in patches when she moves.
+- `front_len=<height>` (`front_len_z`): end the front lengths at this height (thin leftovers read as straps).
+- All nine pieces are in `slts_hair_recipes.py` now, the afro and the ponytail included.
+
 ## What the fitter's options do
 
 | Option | What it does |

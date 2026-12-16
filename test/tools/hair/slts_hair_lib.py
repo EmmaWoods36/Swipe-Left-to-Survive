@@ -87,6 +87,7 @@ def write_part(path, prims, mesh_name='Amy_Hair'):
             out['images'].append({'bufferView': view(p['jpg']), 'mimeType': 'image/jpeg', 'name': p.get('name', 'hair') + '_color'}); out['textures'].append({'source': len(out['images']) - 1, 'sampler': 0})
             mat['pbrMetallicRoughness']['baseColorTexture'] = {'index': len(out['textures']) - 1}
         if p.get('color') is not None: mat['pbrMetallicRoughness']['baseColorFactor'] = [float(c) for c in p['color']]
+        if p.get('blend'): mat['alphaMode'] = 'BLEND'      # the per-point colour's alpha fades the piece out (a soft hairline)
         out['materials'].append(mat); ps.append({'attributes': A, 'indices': accessor(idx, 5125, 'SCALAR', 34963), 'material': len(out['materials']) - 1, 'mode': 4})
     out['meshes'].append({'name': mesh_name, 'primitives': ps})
     for k in ('textures', 'images'):

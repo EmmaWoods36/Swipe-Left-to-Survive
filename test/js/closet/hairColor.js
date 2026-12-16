@@ -68,21 +68,20 @@ function repaint(map, def){
   return tex;
 }
 
-// The roots liner has no texture: it is painted per vertex in the style's own root colour, fading into her skin at
-// the hairline. The fade is kept: each vertex moves by the same amount of the new root colour as it had of the old.
+// The lining under the hair has no texture: it is painted per vertex with the colour of the hair above each spot, and
+// fades out at the hairline through the colour's alpha. It is re-painted the same way as the texture: each vertex's
+// brightness goes onto the chosen ramp (a little toward the dark end, as roots are); the alpha is left alone.
 function repaintRoots(mesh, def){
   const src = mesh.geometry.attributes.color; if(!src) return;
   const geo = mesh.geometry.clone(), col = geo.attributes.color, n = col.count;   // the geometry is shared between copies of the piece
-  const r = new Float32Array(n), g = new Float32Array(n), b = new Float32Array(n);
-  for(let i = 0; i < n; i++){ r[i] = col.getX(i); g[i] = col.getY(i); b[i] = col.getZ(i); }
-  const med = a => { const s = Float32Array.from(a).sort(); return s[s.length >> 1]; };
-  const root = [med(r), med(g), med(b)];
-  let far = 0; const dist = new Float32Array(n);
-  for(let i = 0; i < n; i++){ dist[i] = Math.hypot(r[i] - root[0], g[i] - root[1], b[i] - root[2]); if(dist[i] > far) far = dist[i]; }
-  const to = new THREE.Color(`rgb(${rampAt(def.ramp, 0.2).map(v => Math.round(v)).join(',')})`);   // roots sit a little darker than the lengths; THREE.Color gives linear values, like the stored ones
+  const lum = new Float32Array(n);
+  for(let i = 0; i < n; i++) lum[i] = Math.pow(Math.max(0, 0.299 * col.getX(i) + 0.587 * col.getY(i) + 0.114 * col.getZ(i)), 1 / 2.2);   // stored linear; compared as the eye sees it
+  const sorted = Float32Array.from(lum).sort(), lo = sorted[Math.floor(n * 0.03)], hi = Math.max(sorted[Math.floor(n * 0.97)], lo + 0.05);
+  const c = new THREE.Color();
   for(let i = 0; i < n; i++){
-    const hair = far > 1e-4 ? 1 - Math.min(1, dist[i] / far) : 1;
-    col.setXYZ(i, r[i] + (to.r - root[0]) * hair, g[i] + (to.g - root[1]) * hair, b[i] + (to.b - root[2]) * hair);
+    const t = Math.min(1, Math.max(0, (lum[i] - lo) / (hi - lo))) * 0.7, rgb = rampAt(def.ramp, t);
+    c.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
+    col.setXYZ(i, c.r, c.g, c.b);
   }
   col.needsUpdate = true; mesh.geometry = geo;
 }

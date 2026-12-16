@@ -156,6 +156,10 @@ if opt.get('clear_front'):
             print('behind the fringe (mannequin forehead and hidden layers): %d triangles' % int(bh.sum())); face_zone = face_zone | bh
     T = T[~(face_zone | chest_zone | deep_in)]; pc = pieces(P, T); ids, cnt = np.unique(pc, return_counts=True); small = ids[cnt < int(opt.get('min_piece', 300))]; n1 = len(T); T = T[~np.isin(pc, small)]
     print('cleared from in front of her face, throat and chest: %d triangles; buried in her head: %d; loose scraps after that: %d pieces, %d triangles; hair left: %d' % (int((face_zone | chest_zone).sum()), int((deep_in & ~(face_zone | chest_zone)).sum()), len(small), n1 - len(T), len(T)))
+if opt.get('front_len'):
+    # front_len=<height>: in front of her, the hair ends at this height. (Thin leftovers of front lengths below her
+    # shoulders read as straps lying on her cardigan.)
+    cF = P[T].mean(1); cutF = (cF[:, 2] > float(opt.get('front_len_z', 0.0))) & (cF[:, 1] < float(opt['front_len'])); T = T[~cutF]; print('front lengths ended at %s: %d triangles removed' % (opt['front_len'], int(cutF.sum())))
 if opt.get('body_cut'):
     # the mannequin's chest was flatter than hers, so lengths that hung down its front end up inside her bust. Pushing
     # them out flattens them into ribbons on her skin; anything deeper inside her than this is cut off instead, so the
@@ -370,29 +374,84 @@ if opt.get('cap_bright'):
     hue = float(np.median(hsv_[..., 0][~hot])); sat = float(np.median(hsv_[..., 1][~hot]))
     hsv_[..., 2] = np.where(hot, capv + (hsv_[..., 2] - capv) * 0.12, hsv_[..., 2]); hsv_[..., 0] = np.where(hot, hue, hsv_[..., 0]); hsv_[..., 1] = np.where(hot, sat, hsv_[..., 1])
     im = cv2.cvtColor(np.clip(hsv_, 0, 255).astype(np.uint8), cv2.COLOR_HSV2BGR); print('pale texels toned down: %.1f%% of the picture' % (100 * hot.mean()))
+if opt.get('lace'):
+    # lace=chroma,lightness[,r,g,b]: a model that looks like a lace-front wig has its own scalp colour painted along the
+    # hairline and the parting (and any scrap of mannequin skin left on black hair is the same kind of colour). Those
+    # texels take her own skin tone, with the edge of the change blurred, so the lace disappears into her forehead
+    v = [float(x) for x in opt['lace'].split(',')]; skin_bgr = np.array(v[4:1:-1] if len(v) >= 5 else [41, 71, 141], np.float32)
+    lab_ = cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32); mk = ((np.hypot(lab_[..., 1] - 128, lab_[..., 2] - 128) > v[0]) & (lab_[..., 0] > v[1])).astype(np.float32)
+    mk = np.clip(cv2.GaussianBlur(cv2.dilate(mk, np.ones((3, 3), np.uint8)), (0, 0), 2.5) * 1.5, 0, 1)
+    shade = np.clip(lab_[..., 0] / max(1.0, float(np.median(lab_[..., 0][mk > 0.5])) if (mk > 0.5).any() else 128.0), 0.85, 1.12)      # keep a little of its own light and shade
+    if opt.get('lace_cut'):
+        # the strip of lace along the front hairline is taken off altogether: her own forehead shows there, and the soft
+        # edge of the lining makes the hairline. (The parting on top keeps its skin-toned lace.)
+        cT = P[T].mean(1); mT = tex_sample((mk * 255).astype(np.uint8)[..., None].repeat(3, 2), UV[T].mean(1))[:, 0] > 110
+        cutL = mT & (cT[:, 2] > 0.03) & (cT[:, 1] < 0.905) & (cT[:, 1] > 0.84); T = T[~cutL]; print('lace strip at the front hairline removed: %d triangles' % int(cutL.sum()))
+    im = np.clip(im * (1 - mk[..., None]) + skin_bgr * shade[..., None] * mk[..., None], 0, 255).astype(np.uint8); print('lace and scalp paint matched to her skin: %.1f%% of the texture' % (100 * (mk > 0.5).mean()))
 if opt.get('tone'):
     # tone=gamma,scale: a 'black' model painted with broad pale highlights reads as grey hair under the game's lights
     gam, scl = [float(v) for v in opt['tone'].split(',')]; lut = np.clip(255.0 * scl * (np.arange(256) / 255.0) ** gam, 0, 255).astype(np.uint8); im = cv2.LUT(im, lut); print('paint toned: gamma %.2f, scale %.2f' % (gam, scl))
 ok, jb = cv2.imencode('.jpg', im, [cv2.IMWRITE_JPEG_QUALITY, 88])
-prims = [dict(P=P, N=N, UV=UV, T=T, J=Jt, W=Wt, name=opt.get('name', 'Amy_Hair'), jpg=jb.tobytes(), rough=float(opt.get('rough', 0.62)), double=True)]
+# sway: how much each point of the hair moves when she does (the game's models3d.js _sway reads it from the colour's
+# alpha; the colour itself is white, so it changes nothing else). 0 on her scalp, rising to 1 at this style's own free
+# ends: by how far it hangs below her jaw, or how far it stands off her head (an afro, a top knot, a ponytail).
+usedS = np.unique(T); lenS = max(0.07, 0.80 - float(np.percentile(P[usedS][:, 1], 1)))
+hangS = np.clip((0.80 - P[:, 1]) / lenS, 0, 1); outS = np.where(P[:, 1] > 0.79, np.clip((np.linalg.norm(P - np.array([0.002, 0.855, 0.012]), axis=1) - 0.078) / 0.06, 0, 1), 0)
+swayS = np.maximum(hangS, float(opt.get('sway_out', 0.55)) * outS) * float(opt.get('sway', 1.0)); CS = np.concatenate([np.ones((len(P), 3)), swayS[:, None]], 1)
+print('sway: the hair hangs %.0f cm below her jaw; %d%% of its points move' % (lenS * 100 * 1.86, 100 * (swayS[usedS] > 0.05).mean()))
+prims = [dict(P=P, N=N, UV=UV, T=T, J=Jt, W=Wt, C=CS, name=opt.get('name', 'Amy_Hair'), jpg=jb.tobytes(), rough=float(opt.get('rough', 0.62)), double=True)]
 if opt.get('liner', '1') == '1':
-    # the roots: her scalp inside the hairline in this hair's own colour, fading into her skin over a few millimetres at the
-    # hairline, so pulled-back hair has no bald skin showing at the nape, behind the ears or through gaps in the cap
-    FADE = float(opt.get('fade', 0.006)); RAISE = float(opt.get('raise', 0.0)); nj = len(names)
+    # The lining: her scalp inside the hairline, so pulled-back hair has no bald skin showing at the nape, behind the ears
+    # or through gaps between strands. Second version (Dec 16; Amber: the first one "looks stupid"):
+    #  - it takes the colour of the hair right above each spot (dark roots, purple lengths, brown...), with faint strand
+    #    streaks running down from the crown, instead of one flat near-black;
+    #  - at the hairline it fades to nothing over a centimetre (the material is blended), on a finer mesh, so the edge is
+    #    soft and there is no guessed skin colour next to her real skin;
+    #  - with back_liner=1 it carries on down her back under long hair, wherever the hair is dense around it, so a gap
+    #    between lengths shows hair colour and not her cardigan.
+    FADE = float(opt.get('fade', 0.011)); RAISE = float(opt.get('raise', 0.0)); nj = len(names)
     L, Tl = dict(P=d['Pk'].astype(float), N=d['Nk'].astype(float), UV=d['UVk'].astype(float), D=dense_weights(d['Jk'].astype(int), d['Wk'].astype(float), nj)), d['Tk']
-    for _ in range(int(opt.get('liner_div', 1))): L, Tl = subdivide(L, Tl)
+    for _ in range(int(opt.get('liner_div', 2))): L, Tl = subdivide(L, Tl)
     tha = np.abs(np.degrees(np.arctan2(L['P'][:, 0] - 0.002, L['P'][:, 2] - 0.012))); fr = np.clip((78 - tha) / 30, 0, 1); fr = fr * fr * (3 - 2 * fr)
     h = hairline_y(L['P']) + RAISE + float(opt.get('front_raise', 0.012)) * fr      # at the front the roots stay behind this hair's own hairline
     if opt.get('nape_down'):
-        # long hair worn down: the back of her neck is lined too, so a gap between lengths shows dark hair, not skin
+        # long hair worn down: the back of her neck is lined too
         bk = np.clip((tha - 105) / 30, 0, 1); bk = bk * bk * (3 - 2 * bk); h = h * (1 - bk) + np.minimum(h, float(opt['nape_down'])) * bk
     w = np.clip((L['P'][:, 1] - (h - FADE)) / FADE, 0, 1); w = w * w * (3 - 2 * w)
     ear = (np.abs(L['P'][:, 0] - 0.002) > 0.0545) & (L['P'][:, 1] < 0.853); w[ear] = 0                     # never on the ears
-    Tl = Tl[(w[Tl] > 0.01).any(1)]; L['w'] = w; L, Tl = compact(L, Tl)
-    skull = cv2.imread(WORK + 'skull_tex.png'); skin = tex_sample(skull, L['UV'])[:, ::-1]
-    cap = P[:, 1] > 0.86; hair_rgb = np.median(tex_sample(im, UV[cap])[:, ::-1], 0) * float(opt.get('roots', 0.9)); print('root colour (sRGB)', hair_rgb.round(0))
-    col = skin * (1 - L['w'][:, None]) + hair_rgb * L['w'][:, None]; C = np.concatenate([srgb_to_linear(col), np.ones((len(col), 1))], 1)
-    Nl = L['N'] / np.maximum(np.linalg.norm(L['N'], axis=1, keepdims=True), 1e-12); Jl, Wl = top4(L['D'])
-    prims.append(dict(P=L['P'] + Nl * 0.0006, N=Nl, UV=None, T=Tl, J=Jl, W=Wl, C=C, name='Amy_Hair_Roots', jpg=None, rough=0.7, double=False)); print('roots: %d triangles' % len(Tl))
+    Tl = Tl[(w[Tl] > 0.004).any(1)]; L['w'] = w; L, Tl = compact(L, Tl)
+    Nl = L['N'] / np.maximum(np.linalg.norm(L['N'], axis=1, keepdims=True), 1e-12); Pl = L['P'] + Nl * 0.0006; Dl = L['D']; wl = L['w']
+    used = np.unique(T); htree = cKDTree(P[used]); hcol = tex_sample(im, UV[used])[:, ::-1].astype(float)      # the hair itself: points and their painted colour (sRGB)
+    if opt.get('back_liner'):
+        # down her back: her own skin's surface there, lifted to just above her cardigan, kept only where hair hangs thickly around it
+        gB, bB, _a, _b = base_skeleton(); prB = gB['meshes'][0]['primitives'][1]
+        LB = dict(P=acc(gB, bB, prB['attributes']['POSITION']).astype(float), N=acc(gB, bB, prB['attributes']['NORMAL']).astype(float), D=dense_weights(acc(gB, bB, prB['attributes']['JOINTS_0']).astype(int), acc(gB, bB, prB['attributes']['WEIGHTS_0']).astype(float), nj))
+        TB = acc(gB, bB, prB['indices']).reshape(-1, 3).astype(int); lowy = float(np.percentile(P[used][:, 1], 2))
+        thick = np.zeros(len(LB['P']))
+        if opt.get('over'):
+            tb_ = cKDTree(LB['P'])
+            for path in opt['over'].split(','):
+                gq, bq = load(path)
+                for prq in gq['meshes'][0]['primitives']:
+                    Q = acc(gq, bq, prq['attributes']['POSITION']).astype(float); dq, kq = tb_.query(Q); outq = ((Q - LB['P'][kq]) * LB['N'][kq]).sum(1); okq = (dq < 0.04) & (outq > 0); np.maximum.at(thick, kq[okq], np.minimum(outq[okq], float(opt.get('over_max', 0.018))))
+            thick = np.array([thick[i].max() for i in tb_.query_ball_point(LB['P'], 0.012)])
+        LB['t'] = thick; cB = LB['P'][TB].mean(1); nB = LB['N'][TB].mean(1)
+        armsB = [i for nm, i in J.items() if 'Arm' in nm or 'Hand' in nm]; LB['D'][:, armsB] = 0; lostB = LB['D'].sum(1) < 0.25; LB['D'][lostB] = 0; LB['D'][lostB, J['Spine2']] = 1      # it moves as the hair over it does: with her back, never with her arms
+        backy = P[used][P[used][:, 2] < -0.02][:, 1]; lowy = float(np.percentile(backy, 15)) + 0.02 if len(backy) else lowy                                                     # it stops well above the ends of the hair
+        TB = TB[(nB[:, 2] < 0.1) & (cB[:, 1] < 0.80) & (cB[:, 1] > lowy) & (np.abs(cB[:, 0]) < 0.09)]; LB, TB = compact(LB, TB)
+        if len(TB):      # (a short style may have nothing down her back at all)
+            for _ in range(int(opt.get('back_div', 1))): LB, TB = subdivide(LB, TB)
+            NB = LB['N'] / np.maximum(np.linalg.norm(LB['N'], axis=1, keepdims=True), 1e-12); PB = LB['P'] + NB * (LB['t'] + 0.002)[:, None]
+            # how much hair hangs around each spot: points of the hair within 2.5 cm, against what a full curtain gives
+            cnt = htree.query_ball_point(PB, 0.025, return_length=True).astype(float); full = np.percentile(cnt[cnt > 0], 60) if (cnt > 0).any() else 1.0
+            wB = np.clip((cnt / full - 0.55) / 0.3, 0, 1); wB = wB * wB * (3 - 2 * wB); wB *= np.clip((0.80 - PB[:, 1]) / 0.012, 0, 1) * np.clip((PB[:, 1] - lowy) / 0.03, 0, 1) * np.clip((0.085 - np.abs(PB[:, 0])) / 0.03, 0, 1)      # only where hair hangs thickly all around, only down the middle of her back
+            TB = TB[(wB[TB] > 0.004).any(1)]; sel_ = np.unique(TB); re_ = -np.ones(len(PB), int); re_[sel_] = np.arange(len(sel_)); TB = re_[TB] + len(Pl)
+            Pl = np.concatenate([Pl, PB[sel_]]); Nl = np.concatenate([Nl, NB[sel_]]); Dl = np.concatenate([Dl, LB['D'][sel_]]); wl = np.concatenate([wl, wB[sel_]]); Tl = np.concatenate([Tl, TB]); print('lining down her back: %d triangles' % len(TB))
+    # colour: the hair nearest each spot (twelve points of it, averaged), a shade darker as roots are, with strand streaks
+    dk, kk = htree.query(Pl, k=12); col = hcol[kk].mean(1) * float(opt.get('roots', 0.82))
+    th2 = np.arctan2(Pl[:, 0] - 0.002, Pl[:, 2] - 0.012); streak = 1 + 0.13 * np.sin(th2 * 83.0 + 2.0 * np.sin(th2 * 17.0)) + 0.06 * np.sin(th2 * 211.0)
+    col = np.clip(col * streak[:, None], 0, 255); print('root colour (sRGB, typical)', np.median(col, 0).round(0))
+    C = np.concatenate([srgb_to_linear(col), wl[:, None]], 1); Jl, Wl = top4(Dl)
+    prims.append(dict(P=Pl, N=Nl, UV=None, T=Tl, J=Jl, W=Wl, C=C, name='Amy_Hair_Roots', jpg=None, rough=0.7, double=False, blend=True)); print('roots: %d triangles' % len(Tl))
 write_part(OUT, prims, opt.get('name', 'Amy_Hair'))
 print('wrote', OUT, '| %d triangles, %d points, follow: head %.0f%%, neck %.0f%%, upper back %.0f%%, mid back %.0f%%' % (len(T), n, 100 * D[:, J['Head']].mean(), 100 * D[:, J['Neck']].mean(), 100 * D[:, J['Spine2']].mean(), 100 * D[:, J['Spine1']].mean()))
