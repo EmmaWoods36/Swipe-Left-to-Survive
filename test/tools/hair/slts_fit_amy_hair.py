@@ -1,0 +1,193 @@
+"""Fit one of Amber's Tripo hair models to Amy's head and write it as a closet piece.
+
+  python3 slts_fit_amy_hair.py <in.glb> <out.glb|preview> up=y|z yaw=0|180 s=<scale> top=<y of the hair's highest point>
+       cx=<x of its middle> cz=<z of its bounding-box middle> [pitch=<deg>] [tex=1024] [normal=1] [sec=<out.jpg>] [carve=1]
+
+The model is turned upright (up=z models are z-up), turned to face +z (yaw), scaled about its own top-middle and placed.
+Points follow her head bone; lengths that hang below the jaw follow the neck and upper back more and more, so long hair
+stays on her back when she turns her head instead of swinging through her shoulders.
+"""
+import os as _os
+REPO = _os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..', '..'))   # the game's folder
+WORK = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '_work', '')      # scratch files shared by the head and hair builders
+_os.makedirs(WORK, exist_ok=True)
+import sys; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+import numpy as np, cv2, json
+from scipy.spatial import cKDTree
+from slts_hair_lib import load, acc, image_bytes, mesh_arrays, base_skeleton, write_part, dense_weights, top4, subdivide, compact, srgb_to_linear, tex_sample, hairline_y
+SRC, OUT = sys.argv[1:3]; opt = dict(a.split('=') for a in sys.argv[3:])
+UP = opt.get('up', 'y'); YAW = float(opt.get('yaw', 0)); PITCH = float(opt.get('pitch', 0)); S = float(opt['s']); TOP = float(opt['top']); CX = float(opt.get('cx', 0.002)); CZ = float(opt.get('cz', 0.014))
+TEX = int(opt.get('tex', 1024)); SEC = opt.get('sec')
+P, N, UV, T, g, blob = mesh_arrays(SRC)
+if not np.isfinite(N).all() or (np.linalg.norm(N, axis=1) < 0.5).mean() > 0.01:
+    # the converted model has no normals: smooth ones, shared by points that are the same place
+    key = np.round(P / (1e-5 * max(np.ptp(P, axis=0)))).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.reshape(-1)
+    fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); Nw = np.zeros((inv.max() + 1, 3))
+    for k in range(3): np.add.at(Nw, inv[T[:, k]], fn)
+    N = Nw[inv] / np.maximum(np.linalg.norm(Nw[inv], axis=1, keepdims=True), 1e-20); print('normals were missing: computed')
+if UP == 'z': R0 = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float); P = P @ R0.T; N = N @ R0.T
+ya = np.radians(YAW); Ry = np.array([[np.cos(ya), 0, np.sin(ya)], [0, 1, 0], [-np.sin(ya), 0, np.cos(ya)]]); pa = np.radians(PITCH); Rx = np.array([[1, 0, 0], [0, np.cos(pa), -np.sin(pa)], [0, np.sin(pa), np.cos(pa)]])
+R = Rx @ Ry; P = P @ R.T; N = N @ R.T
+mn, mx = P.min(0), P.max(0); anchor = np.array([(mn[0] + mx[0]) / 2, mx[1], (mn[2] + mx[2]) / 2]); P = (P - anchor) * (S * np.array([float(opt.get('wide', 1)), 1.0, float(opt.get('deep', 1))])) + np.array([CX, TOP, CZ]) + np.array([float(opt.get('dx', 0)), float(opt.get('dy', 0)), float(opt.get('dz', 0))])
+d = np.load(WORK + 'head_geometry.npz'); Pf, Tf, Pk, Tk = d['Pf'], d['Tf'], d['Pk'], d['Tk']
+if opt.get('auto'):
+    # settle the cap on her scalp: every scalp point pulls the nearest bit of hair to sit `gap` above it; only size and
+    # position change (no turning), the worst fifth of the pulls is ignored each round (wisps, the tail, the parting)
+    GAP = float(opt.get('gap', 0.0025)); fnk = np.cross(Pk[Tk[:, 1]] - Pk[Tk[:, 0]], Pk[Tk[:, 2]] - Pk[Tk[:, 0]]); Nk = np.zeros_like(Pk)
+    for k in range(3): np.add.at(Nk, Tk[:, k], fnk)
+    Nk /= np.maximum(np.linalg.norm(Nk, axis=1, keepdims=True), 1e-12)
+    HL = float(opt.get('hairline', 0.885)); scalp = ((Pk[:, 1] > HL) | ((Pk[:, 2] < 0.0) & (Pk[:, 1] > float(opt.get('nape', 0.835))))) & (np.abs(Pk[:, 0] - 0.002) < 0.0535)
+    tgt = Pk[scalp] + Nk[scalp] * GAP; sub = np.random.default_rng(1).choice(len(P), min(len(P), 60000), replace=False); s_tot = 1.0; t_tot = np.zeros(3); Q = P[sub].copy()
+    for it in range(int(opt['auto'])):
+        dist, k = cKDTree(Q).query(tgt); keep = dist <= np.percentile(dist, 80); q = Q[k[keep]]; p = tgt[keep]; qm, pm = q.mean(0), p.mean(0)
+        sc = float(np.clip(((q - qm) * (p - pm)).sum() / ((q - qm) ** 2).sum(), 0.97, 1.03)); t = pm - sc * qm; Q = Q * sc + t; s_tot *= sc; t_tot = t_tot * sc + t
+    P = P * s_tot + t_tot; dist, _ = cKDTree(P).query(tgt)
+    print('settled on the scalp after %d rounds: size x%.3f (scale now %.4f), moved %s mm; hair to scalp target: median %.1f mm, 80%% within %.1f mm' % (int(opt['auto']), s_tot, S * s_tot, (t_tot * 1000).round(1), np.median(dist) * 1000, np.percentile(dist, 80) * 1000))
+def head_distance(P_):
+    """distance from each point to her head (face + skull) and the direction away from it"""
+    Hs = np.concatenate([samples(Pk, Tk, 4), samples(Pf, Tf, 2)]); dd, kk = cKDTree(Hs).query(P_); n = (P_ - Hs[kk]) / np.maximum(dd[:, None], 1e-9); return dd, n, Hs[kk]
+def samples(P_, T_, n=3):
+    out = [P_]
+    for a in np.linspace(.15, .7, n):
+        for b in np.linspace(.15, .85 - a, n): out.append(P_[T_[:, 0]] * a + P_[T_[:, 1]] * b + P_[T_[:, 2]] * (1 - a - b))
+    return np.concatenate(out)
+if opt.get('hug'):
+    # a cap made for a rounder head stands off hers in lumps. Hair within `near` of her head keeps only a share of its
+    # stand-off (never less than a small gap); the share rises to all of it by `far`, so the tie and the tail are untouched
+    k_h, near, far, gmin = float(opt['hug']), float(opt.get('hug_near', 0.016)), float(opt.get('hug_far', 0.045)), float(opt.get('gap', 0.003))
+    dd, nrm, base = head_distance(P); t = np.clip((dd - near) / (far - near), 0, 1); share = k_h + (1 - k_h) * t * t * (3 - 2 * t)
+    newd = np.maximum(np.minimum(dd, gmin), dd * share); P = base + nrm * newd[:, None]
+    print('pressed onto her head: hair within %.0f mm of it now stands off %.1f mm on average (was %.1f mm)' % (near * 1000, newd[dd < near].mean() * 1000, dd[dd < near].mean() * 1000))
+def smooth_normals(P_, T_):
+    key = np.round(P_ / (1e-5 * max(np.ptp(P_, axis=0)))).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.reshape(-1)
+    fn = np.cross(P_[T_[:, 1]] - P_[T_[:, 0]], P_[T_[:, 2]] - P_[T_[:, 0]]); Nw = np.zeros((inv.max() + 1, 3))
+    for k in range(3): np.add.at(Nw, inv[T_[:, k]], fn)
+    return Nw[inv] / np.maximum(np.linalg.norm(Nw[inv], axis=1, keepdims=True), 1e-20)
+if opt.get('straighten'):
+    # a ponytail that hangs off to one side is brought to the middle of her back: the part of the hair that hangs clear
+    # of her head is slid sideways, height by height, until its centre line is the middle of her body; then shortened
+    dsk, _ = cKDTree(np.concatenate([Pk, Pf])).query(P); wt = np.clip((dsk - 0.012) / 0.02, 0, 1); wt = wt * wt * (3 - 2 * wt); wt[P[:, 2] > 0.0] = 0
+    c = P[T].mean(1); a = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); wtri = wt[T].mean(1)
+    bands = np.arange(P[:, 1].min() + 0.006, 0.955, 0.012); cx = np.full(len(bands), np.nan)
+    for i, yb in enumerate(bands):
+        m = (np.abs(c[:, 1] - yb) < 0.012) & (wtri > 0.6)
+        if a[m].sum() > 0: cx[i] = (a[m] * c[m, 0]).sum() / a[m].sum()
+    okc = ~np.isnan(cx); cx = np.interp(bands, bands[okc], cx[okc]); cxs = np.convolve(np.concatenate([cx[:1], cx, cx[-1:]]), [0.25, 0.5, 0.25], 'valid')
+    print('ponytail centre line before (x by height, top to bottom):', ' '.join('%+.3f' % v for v in cxs[::-3]))
+    P[:, 0] -= (np.interp(P[:, 1], bands, cxs) - 0.002) * wt
+    # slimmer: the hanging part keeps `tail_thick` of its width and depth about its own centre line (the model's tail is
+    # as thick as her waist), easing in below the tie
+    kt = float(opt.get('tail_thick', 1.0))
+    if kt != 1.0:
+        c = P[T].mean(1); cz = np.full(len(bands), np.nan)
+        for i, yb in enumerate(bands):
+            m = (np.abs(c[:, 1] - yb) < 0.012) & (wtri > 0.6)
+            if a[m].sum() > 0: cz[i] = (a[m] * c[m, 2]).sum() / a[m].sum()
+        okz = ~np.isnan(cz); cz = np.interp(bands, bands[okz], cz[okz]); czs = np.convolve(np.concatenate([cz[:1], cz, cz[-1:]]), [0.25, 0.5, 0.25], 'valid')
+        ease = np.clip((float(opt.get('knot_y', 0.90)) + 0.02 - P[:, 1]) / 0.06, 0, 1) * wt; f = 1 - (1 - kt) * ease
+        P[:, 0] = 0.002 + (P[:, 0] - 0.002) * f; zc = np.interp(P[:, 1], bands, czs); P[:, 2] = zc + (P[:, 2] - zc) * f
+    yk = float(opt.get('knot_y', 0.90)); kl = float(opt.get('tail_len', 1.0)); below = P[:, 1] < yk; P[below, 1] = yk - (yk - P[below, 1]) * (1 - (1 - kl) * wt[below])
+    # and it lies on her back instead of cutting through it: height by height, the hanging part moves back by as much as
+    # its deepest point was inside her body, plus a few millimetres
+    g2b, blob2b, _n, _j = base_skeleton(); prb = g2b['meshes'][0]['primitives'][1]; Pbody = acc(g2b, blob2b, prb['attributes']['POSITION']).astype(float); Nbody = acc(g2b, blob2b, prb['attributes']['NORMAL']).astype(float); bt = cKDTree(Pbody)
+    for rnd in range(3):
+        tail = wt > 0.5; db, kb = bt.query(P[tail]); side = ((P[tail] - Pbody[kb]) * Nbody[kb]).sum(1); pen = np.where((side < 0.004) & (db < 0.035), 0.004 - side, 0.0)
+        yb2 = np.arange(P[tail, 1].min(), 0.86, 0.015); need = np.array([pen[np.abs(P[tail, 1] - y) < 0.015].max() if (np.abs(P[tail, 1] - y) < 0.015).any() else 0 for y in yb2])
+        need = np.convolve(np.concatenate([need[:1], need, need[-1:]]), [0.25, 0.5, 0.25], 'valid'); need = np.maximum(need, np.convolve(np.concatenate([need[:1], need, need[-1:]]), [1 / 3] * 3, 'valid'))
+        if need.max() < 0.0005: break
+        P[:, 2] -= np.interp(P[:, 1], yb2, need) * wt * np.clip((0.875 - P[:, 1]) / 0.04, 0, 1)
+        print('  moved back by up to %.1f mm (round %d)' % (need.max() * 1000, rnd))
+    N = smooth_normals(P, T); c = P[T].mean(1); m = (wt[T].mean(1) > 0.6); print('ponytail after: hangs to y %.3f, centre x %+.3f, width %.3f' % (P[wt > 0.6, 1].min(), (a[m] * c[m, 0]).sum() / a[m].sum(), np.ptp(P[wt > 0.6, 0])))
+if SEC:
+    g2, blob2, names, jpos = base_skeleton(); pr1 = g2['meshes'][0]['primitives'][1]; Pb = acc(g2, blob2, pr1['attributes']['POSITION']).astype(float); Tb = acc(g2, blob2, pr1['indices'])[:, 0].astype(int).reshape(-1, 3)
+    Hs, Fs, Ks, Bs = samples(P, T, 2), samples(Pf, Tf, 2), samples(Pk, Tk, 4), samples(Pb, Tb, 3); SZ = 760; sc = 2600
+    def panel(ax, ay, slab_ax, slab_v, title, x0, y0, w=0.004):
+        im = np.full((SZ, SZ, 3), 26, np.uint8)
+        for k in range(-20, 60):
+            v = k * 0.02; px = int((v - x0) * sc); py = int(SZ - 1 - (v - y0) * sc)
+            if 0 <= px < SZ: cv2.line(im, (px, 0), (px, SZ), (44, 44, 44), 1); cv2.putText(im, '%.2f' % v, (px + 2, SZ - 4), cv2.FONT_HERSHEY_SIMPLEX, .33, (120, 120, 120), 1)
+            if 0 <= py < SZ: cv2.line(im, (0, py), (SZ, py), (44, 44, 44), 1); cv2.putText(im, '%.2f' % v, (2, py - 2), cv2.FONT_HERSHEY_SIMPLEX, .33, (120, 120, 120), 1)
+        for D, col in ((Bs, (110, 110, 110)), (Ks, (60, 150, 255)), (Fs, (90, 255, 90)), (Hs, (255, 255, 255))):
+            q = D[np.abs(D[:, slab_ax] - slab_v) < w]; u = ((q[:, ax] - x0) * sc).astype(int); v = (SZ - 1 - (q[:, ay] - y0) * sc).astype(int); ok = (u >= 0) & (u < SZ) & (v >= 0) & (v < SZ); im[v[ok], u[ok]] = col
+        cv2.putText(im, title, (8, 18), cv2.FONT_HERSHEY_SIMPLEX, .5, (255, 255, 255), 1, cv2.LINE_AA); return im
+    a = panel(2, 1, 0, 0.002, 'side cut through the middle (front = right)', -0.15, 0.70)
+    b = panel(0, 1, 2, 0.014, 'front cut through the ears', -0.146, 0.70)
+    c = panel(0, 2, 1, 0.875, 'from above at forehead height (front = up)', -0.146, -0.16, 0.003)
+    e = panel(0, 2, 1, 0.83, 'from above at eye height', -0.146, -0.16, 0.003)
+    cv2.imwrite(SEC, np.vstack([np.hstack([a, b]), np.hstack([c, e])]), [cv2.IMWRITE_JPEG_QUALITY, 88]); print('sections ->', SEC)
+# how the head sits in it: head points (face + skull) outside the hair's outer hull are fine; what matters is hair cutting
+# through the face, and scalp left bare. Reported, not enforced.
+ht = cKDTree(samples(P, T, 2)); dk, _ = ht.query(Pk[Pk[:, 1] > 0.875]); print('scalp above the forehead line: nearest hair, median %.1f mm, 90%% within %.1f mm, worst %.1f mm' % (np.median(dk) * 1000, np.percentile(dk, 90) * 1000, dk.max() * 1000))
+if opt.get('drop_pale'):
+    # some models carry a pale inner wall (the inside of a hollow wig); it would show as a cream rim round her face
+    mat0 = g['materials'][0]; img0, _ = image_bytes(g, blob, mat0['pbrMetallicRoughness']['baseColorTexture']['index']); im0 = cv2.resize(cv2.imdecode(np.frombuffer(img0, np.uint8), cv2.IMREAD_COLOR), (2048, 2048), interpolation=cv2.INTER_AREA)
+    c = tex_sample(im0, UV[T].mean(1)).astype(np.uint8); hsv = cv2.cvtColor(c[None], cv2.COLOR_BGR2HSV)[0]; pale = (hsv[:, 2] > float(opt['drop_pale']))
+    print('pale inner-wall triangles dropped: %d of %d' % (int(pale.sum()), len(T))); T = T[~pale]
+if opt.get('drop_uv'):
+    # a model's inner wall (the inside of a hollow wig) sits in its own block of the texture: u0,v0,u1,v1
+    u0, v0, u1, v1 = [float(x) for x in opt['drop_uv'].split(',')]; uvc = UV[T].mean(1); inner = (uvc[:, 0] > u0) & (uvc[:, 0] < u1) & (uvc[:, 1] > v0) & (uvc[:, 1] < v1)
+    print('inner-wall triangles dropped: %d of %d' % (int(inner.sum()), len(T))); T = T[~inner]
+g2, blob2, names, jpos = base_skeleton(); pr1_ = g2['meshes'][0]['primitives'][1]; Pb_ = acc(g2, blob2, pr1_['attributes']['POSITION']).astype(float); Nb_ = acc(g2, blob2, pr1_['attributes']['NORMAL']).astype(float)
+lowh = P[:, 1] < 0.77
+if lowh.any():
+    db, kb = cKDTree(Pb_).query(P[lowh]); side = ((P[lowh] - Pb_[kb]) * Nb_[kb]).sum(1); inside = (side < 0) & (db < 0.03)
+    print('hair below the jaw: %d points, %d inside her body (%.1f%%), deepest %.1f mm' % (int(lowh.sum()), int(inside.sum()), 100 * inside.mean(), (-side[inside]).max() * 1000 if inside.any() else 0))
+if OUT == 'preview': sys.exit(0)
+# ---------------- write the piece
+g2, blob2, names, jpos = base_skeleton(); J = {n.split(':')[-1]: i for i, n in enumerate(names)}
+n = len(P); D = np.zeros((n, len(names)))
+y = P[:, 1]; jaw, sh, mid = 0.79, 0.745, 0.66          # jaw line, shoulder line, middle of the back
+wH = np.clip((y - sh) / (jaw - sh), 0, 1); wH = wH * wH * (3 - 2 * wH)                 # head above the jaw, fading out by the shoulders
+wH[P[:, 2] > 0.02] = 1.0                                                                # anything in front of her ears hangs from her hairline: head only
+if opt.get('tail_from'):
+    # a ponytail: hair that hangs clear of the head behind her follows the head only close to the tie; further down the
+    # tail it follows her upper back, so it stays down her back when she nods instead of swinging up with her head
+    tie = np.array([float(v) for v in opt['tail_from'].split(',')]); r0, r1 = float(opt.get('tail_r0', 0.035)), float(opt.get('tail_r1', 0.10))
+    dh, _, _ = head_distance(P); clear = np.clip((dh - 0.012) / 0.02, 0, 1); clear = clear * clear * (3 - 2 * clear); clear[P[:, 2] > 0.0] = 0
+    dist_tie = np.linalg.norm(P - tie, axis=1); along = np.clip((dist_tie - r0) / (r1 - r0), 0, 1); along = along * along * (3 - 2 * along)
+    wH = wH * (1 - clear) + clear * np.minimum(wH, 1 - along)
+    # between the tie and her back the tail follows her neck, which turns about half as far as her head: when she bows
+    # her head the tail neither swings up stiffly with it nor stays behind in the air
+    n0, n1 = float(opt.get('tail_n0', 0.12)), float(opt.get('tail_n1', 0.30)); past = np.clip((dist_tie - n0) / (n1 - n0), 0, 1); past = past * past * (3 - 2 * past)
+    tail_neck = clear * along * (1 - past)
+wS2 = (1 - wH) * np.clip((y - mid) / (0.80 - mid), 0.35, 1); wS1 = (1 - wH) - wS2    # upper back, sharing with the mid back lower down
+wS0 = np.zeros(n)
+if opt.get('tail_from'):
+    # the free tail leans on the lower back more than the shoulders, so it stays closer to hanging straight when she bends forward
+    low = clear * float(opt.get('tail_low', 0.5)); wS0 = (wS2 + wS1) * low * 0.5; wS1 = wS1 * (1 - low * 0.5) + wS2 * low * 0.5; wS2 = wS2 * (1 - low)
+neck = np.clip(1 - np.abs(y - (jaw + sh) / 2) / ((jaw - sh) * 0.9), 0, 1) * 0.35 * (P[:, 2] > -0.03)     # a share for the neck where head and back meet, for hair lying on it
+D[:, J['Head']] = wH * (1 - neck); D[:, J['Neck']] = neck * (wH + wS2 * 0.5); D[:, J['Spine2']] = wS2 * (1 - neck * 0.5); D[:, J['Spine1']] = wS1; D[:, J['Spine']] = wS0
+if opt.get('tail_from'):
+    back_share = D[:, J['Spine2']] + D[:, J['Spine1']] + D[:, J['Spine']]; take = np.minimum(tail_neck, 1.0) * (back_share > 0)
+    for jn in ('Spine2', 'Spine1', 'Spine'): D[:, J[jn]] *= (1 - take)
+    D[:, J['Neck']] += back_share * take
+D /= D.sum(1, keepdims=True); Jt = np.argsort(-D, 1)[:, :4]; Wt = np.take_along_axis(D, Jt, 1)
+mat = g['materials'][0]; pbr = mat.get('pbrMetallicRoughness', {})
+img, _ = image_bytes(g, blob, pbr['baseColorTexture']['index']); im = cv2.imdecode(np.frombuffer(img, np.uint8), cv2.IMREAD_COLOR); print('colour picture', im.shape, '->', TEX)
+im = cv2.resize(im, (TEX, TEX), interpolation=cv2.INTER_AREA)
+if opt.get('cap_bright'):
+    # pale paint (the inside of a hollow wig) is brought down to the hair's own darkness, so no cream rim shows round her face
+    capv = float(opt['cap_bright']); hsv_ = cv2.cvtColor(im, cv2.COLOR_BGR2HSV).astype(np.float32); hot = hsv_[..., 2] > capv
+    hue = float(np.median(hsv_[..., 0][~hot])); sat = float(np.median(hsv_[..., 1][~hot]))
+    hsv_[..., 2] = np.where(hot, capv + (hsv_[..., 2] - capv) * 0.12, hsv_[..., 2]); hsv_[..., 0] = np.where(hot, hue, hsv_[..., 0]); hsv_[..., 1] = np.where(hot, sat, hsv_[..., 1])
+    im = cv2.cvtColor(np.clip(hsv_, 0, 255).astype(np.uint8), cv2.COLOR_HSV2BGR); print('pale texels toned down: %.1f%% of the picture' % (100 * hot.mean()))
+ok, jb = cv2.imencode('.jpg', im, [cv2.IMWRITE_JPEG_QUALITY, 88])
+prims = [dict(P=P, N=N, UV=UV, T=T, J=Jt, W=Wt, name=opt.get('name', 'Amy_Hair'), jpg=jb.tobytes(), rough=float(opt.get('rough', 0.62)), double=True)]
+if opt.get('liner', '1') == '1':
+    # the roots: her scalp inside the hairline in this hair's own colour, fading into her skin over a few millimetres at the
+    # hairline, so pulled-back hair has no bald skin showing at the nape, behind the ears or through gaps in the cap
+    FADE = float(opt.get('fade', 0.006)); RAISE = float(opt.get('raise', 0.0)); nj = len(names)
+    L, Tl = dict(P=d['Pk'].astype(float), N=d['Nk'].astype(float), UV=d['UVk'].astype(float), D=dense_weights(d['Jk'].astype(int), d['Wk'].astype(float), nj)), d['Tk']
+    for _ in range(int(opt.get('liner_div', 1))): L, Tl = subdivide(L, Tl)
+    tha = np.abs(np.degrees(np.arctan2(L['P'][:, 0] - 0.002, L['P'][:, 2] - 0.012))); fr = np.clip((78 - tha) / 30, 0, 1); fr = fr * fr * (3 - 2 * fr)
+    h = hairline_y(L['P']) + RAISE + float(opt.get('front_raise', 0.012)) * fr      # at the front the roots stay behind this hair's own hairline
+    w = np.clip((L['P'][:, 1] - (h - FADE)) / FADE, 0, 1); w = w * w * (3 - 2 * w)
+    ear = (np.abs(L['P'][:, 0] - 0.002) > 0.0545) & (L['P'][:, 1] < 0.853); w[ear] = 0                     # never on the ears
+    Tl = Tl[(w[Tl] > 0.01).any(1)]; L['w'] = w; L, Tl = compact(L, Tl)
+    skull = cv2.imread(WORK + 'skull_tex.png'); skin = tex_sample(skull, L['UV'])[:, ::-1]
+    cap = P[:, 1] > 0.86; hair_rgb = np.median(tex_sample(im, UV[cap])[:, ::-1], 0) * float(opt.get('roots', 0.9)); print('root colour (sRGB)', hair_rgb.round(0))
+    col = skin * (1 - L['w'][:, None]) + hair_rgb * L['w'][:, None]; C = np.concatenate([srgb_to_linear(col), np.ones((len(col), 1))], 1)
+    Nl = L['N'] / np.maximum(np.linalg.norm(L['N'], axis=1, keepdims=True), 1e-12); Jl, Wl = top4(L['D'])
+    prims.append(dict(P=L['P'] + Nl * 0.0006, N=Nl, UV=None, T=Tl, J=Jl, W=Wl, C=C, name='Amy_Hair_Roots', jpg=None, rough=0.7, double=False)); print('roots: %d triangles' % len(Tl))
+write_part(OUT, prims, opt.get('name', 'Amy_Hair'))
+print('wrote', OUT, '| %d triangles, %d points, follow: head %.0f%%, neck %.0f%%, upper back %.0f%%, mid back %.0f%%' % (len(T), n, 100 * D[:, J['Head']].mean(), 100 * D[:, J['Neck']].mean(), 100 * D[:, J['Spine2']].mean(), 100 * D[:, J['Spine1']].mean()))

@@ -62,6 +62,9 @@ export const Asset = {
     christy: ['assets/characters/green_flags/christy_headshot.png','assets/characters/cards/christy_card.png'],
     eli: ['assets/sprites/scenes/npcs/eli/eli_scene_01.png'],
     sabrina: ['assets/sprites/scenes/npcs/sabrina/sabrina_scene_01.png'],
+    // Crown & Coil (Dec 15)
+    cherise: ['test/assets/sprites/scenes/npcs/cherise/cherise_welcome.webp'],
+    cameron: ['test/assets/sprites/scenes/npcs/cameron/cameron_welcome.webp'],
     val: ['assets/sprites/scenes/npcs/val/val_scene_01.png'],
     algorithm: ['assets/characters/bosses/algorithm_headshot.png'],
     pattern: ['assets/characters/bosses/pattern_headshot.png'],

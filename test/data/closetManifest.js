@@ -94,10 +94,10 @@ export const CLOSET_ITEMS = [
     "ja": "カーリーアフロ",
     "price": 0,
     "thumb": "test/assets/dressup/3d/hair_amy_afro.png",
-    "overlay": "assets/dressup/01_hair/001_curly_afro_hairpiece_on_transparent_background.png",
+    "overlay": "test/assets/dressup/3d/hair_amy_afro_2d.png",
     "renderLayer": 10,
     "ownedByDefault": true,
-    "shopVisible": true
+    "shopVisible": false
   },
   {
     "id": "amy_hair_015",
@@ -126,14 +126,16 @@ export const CLOSET_ITEMS = [
   {
     "id": "amy_hair_016",
     "category": "hair",
-    "name": "Curly Ponytail with Glossy Highlights",
-    "ja": "艶感カールポニーテール",
-    "price": 5200,
-    "thumb": "assets/dressup/01_hair/016_curly_ponytail_with_glossy_highlights.png",
-    "overlay": "assets/dressup/01_hair/016_curly_ponytail_with_glossy_highlights.png",
+    "name": "Wavy High Ponytail",
+    "ja": "ウェーブハイポニーテール",
+    "price": 1100,
+    "thumb": "test/assets/dressup/3d/hair_amy_ponytail.png",
+    "overlay": null,
     "renderLayer": 10,
     "ownedByDefault": false,
-    "shopVisible": true
+    "shopVisible": false,
+    "only3d": true,
+    "salon": true
   },
   {
     "id": "amy_hair_017",
@@ -258,14 +260,16 @@ export const CLOSET_ITEMS = [
   {
     "id": "amy_hair_012",
     "category": "hair",
-    "name": "Voluminous Afro Hairstyle",
+    "name": "Voluminous Afro",
     "ja": "ボリュームアフロ",
-    "price": 11200,
-    "thumb": "assets/dressup/01_hair/012_voluminous_afro_hairstyle_illustration.png",
-    "overlay": "assets/dressup/01_hair/012_voluminous_afro_hairstyle_illustration.png",
+    "price": 850,
+    "thumb": "test/assets/dressup/3d/hair_amy_big_afro.png",
+    "overlay": null,
     "renderLayer": 10,
     "ownedByDefault": false,
-    "shopVisible": true
+    "shopVisible": false,
+    "only3d": true,
+    "salon": true
   },
   {
     "id": "amy_hair_013",

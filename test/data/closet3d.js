@@ -30,6 +30,10 @@ const HEELS_POSE = {liftY: 0.01, rotations: {
 export const CLOSET_PARTS = {
   // her default hair; tools/make_closet_part.py afro (worn by the older bald base; the Dec 12 base has its own)
   amy_hair_001: {glb: 'assets/3d/characters/amy/parts/amy_hair_001_afro.glb'},
+  // Dec 15: styles from Crown & Coil, fitted from Amber's Tripo hair models (test/tools/hair/slts_fit_amy_hair.py). Each file is the
+  // hair plus its roots (her scalp inside the hairline in the hair's colour). They are worn on BALD_HEAD, see below.
+  amy_hair_012: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_012_big_afro.glb'},
+  amy_hair_016: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_016_ponytail.glb'},
   // Dec 12: her cardigan, separated and rebuilt by Shun (source/dec12/05_...); tools/build_amy_piece.py
   amy_outerwear_001: {glb: 'assets/3d/characters/amy/parts/amy_cardigan_v1.glb', canonical: true},
   // her everyday top, jeans and boots are baked into regular Amy; on the dress-up base (e.g. after she takes the
@@ -98,6 +102,12 @@ export const CLOSET_PARTS = {
 };
 // The dress-up base is bald, so if her current hairstyle has no 3D piece yet she keeps this one.
 export const BASE_HAIR = 'amy_hair_001';
+// Dec 15: the Dec 12 dress-up base has no head under its baked afro: its head piece (Amy_Body_1) is a face, her earrings
+// and the afro, with no skull, ears or nape. So a different hairstyle had nothing to sit on. While one is worn, this
+// piece stands in for Amy_Body_1: her own face (same paint, edge cleaned just above the brows) on a full head (skull,
+// ears and nape fitted from the older bald base, skin tone matched to hers) with clean gold hoops.
+// Built by test/tools/hair/slts_build_amy_head.py (see the README there).
+export const BALD_HEAD = {glb: 'test/assets/3d/characters/amy/parts/amy_head_bald.glb', hides: ['Amy_Body_1']};
 
 // Dec 12 (Amber): the 2D-only clothes are hidden from the shop and the closet; a whole new 3D collection is
 // replacing them, piece by piece. Nothing is deleted: the items, prices and saves stay in closetManifest.js,
@@ -150,6 +160,8 @@ export function partsForOutfit(outfit, {keepHair = true, hairBaked = false} = {}
     out.push({slot: 'top', item: {id: 'amy_tops_009'}, part: CLOSET_PARTS.amy_tops_009, stand_in: true});
   if(keepHair && !out.some(p => p.slot === 'hair') && CLOSET_PARTS[BASE_HAIR])
     out.push({slot: 'hair', item: {id: BASE_HAIR}, part: CLOSET_PARTS[BASE_HAIR], stand_in: true});
+  // any hairstyle other than the afro baked into the base goes on the bald head piece (first, so the hair lands on it)
+  if(hairBaked && out.some(p => p.slot === 'hair')) out.unshift({slot: 'head', item: {id: 'amy_head_bald'}, part: BALD_HEAD, stand_in: true});
   return out;
 }
 

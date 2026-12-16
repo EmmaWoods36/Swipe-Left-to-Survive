@@ -6,6 +6,7 @@ import {motionReduced, setMotionReduced} from './settings.js';
 import {t,tx,toggleLanguage} from './localization.js';
 import {setBackground} from './assets.js';
 import {visitSafeArea} from './scenes/safeAreas.js';
+import {showSalon, configureSalon} from './scenes/salon.js';
 import {SAFE_AREAS, pickAndrewConversation} from '../data/conversationBank.js';
 import {playScene,stopDialogue} from './dialogueEngine.js';
 import {showBoutique as openBoutique} from './closet/closetEngine.js';
@@ -797,6 +798,12 @@ export function showMallMenu({goBattle, showCloset, showPhoto, showBoutique}={})
   const g = document.getElementById('mallActions');
   // Shop / Boutique — opens the Boutique store (NOT Amy's Closet)
   g.append(button(tx('Heart & Hem Boutique','Heart & Hem ブティック'), showBoutique || worldRoutes.showBoutique || openBoutique, 'primary'));
+  // Crown & Coil — hair salon (Dec 15). Hair is chosen here, not at Heart & Hem. Shares the mall's hours.
+  g.append(button(tx('Crown & Coil Hair Salon','Crown & Coil ヘアサロン'), () => {
+    configureSalon({backToMall: () => showMallMenu({goBattle, showCloset, showPhoto, showBoutique})});
+    redraw = null;   // the salon redraws itself on a language switch (main.js)
+    showSalon();
+  }));
   // Visit Spa — nested sublocation
   const spaOpen = isLocationOpen('spa', state.clockMinutes);
   g.append(button(tx('Visit Spa','スパに行く'), () => {

@@ -67,6 +67,9 @@ function speakerName(characterId){
   if(gf) return state.lang === 'ja' ? (gf.jaName || gf.name) : gf.name;
   const friend = FRIENDS[characterId];
   if(friend) return state.lang === 'ja' ? friend.jaName : friend.name;
+  // Crown & Coil staff (Dec 15): Cherise owns the salon, Cameron works the wash station
+  if(characterId === 'cherise') return state.lang === 'ja' ? 'シェリース' : 'Cherise';
+  if(characterId === 'cameron') return state.lang === 'ja' ? 'キャメロン' : 'Cameron';
   return ({val: 'Val',sabrina: 'Sabrina',eli: 'Eli'})[characterId] || characterId;
 }
 
