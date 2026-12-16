@@ -31,3 +31,18 @@ def settle(path, verbose=True):
     return out
 if __name__ == '__main__':
     for path in sys.argv[1:]: settle(path)
+
+def scan(path):
+    """The settled fit hugs her crown and the back of her head and does not look at her forehead: with long hair all round, a
+    cap can settle too small and end up centimetres inside her forehead (Fulani braids and locs: 29 mm). This looks at
+    bigger sizes from the settled one, each slid into place (position only), and reports how deep the hair goes into
+    her head and how far it stands off her scalp, to pick the smallest size that is not buried."""
+    s0, place0, med0, p80, ins = settle(path, verbose=False); g, b = load(path); pr = g['meshes'][0]['primitives'][0]; P = acc(g, b, pr['attributes']['POSITION']).astype(float); T = acc(g, b, pr['indices']).reshape(-1, 3).astype(int); P = P[np.unique(T)]
+    mn, mx = P.min(0), P.max(0); anchor = np.array([(mn[0] + mx[0]) / 2, mx[1], (mn[2] + mx[2]) / 2]); Q0 = P[np.random.default_rng(1).choice(len(P), min(len(P), 40000), replace=False)]; c = np.array([0.002, 0.86, 0.014]); kt = cKDTree(Pk)
+    print('%s: settled s %.3f' % (path.split('/')[-1][:-8], s0))
+    for k in (1.0, 1.08, 1.16, 1.24, 1.32, 1.42, 1.52):
+        s = s0 * k; t = (place0 - anchor * s0 - c) * k + c; Q = Q0 * s + t
+        for it in range(12):
+            dist, kk = cKDTree(Q).query(tgt); keep = dist <= np.percentile(dist, 80); sh = (tgt[keep] - Q[kk[keep]]).mean(0); Q = Q + sh; t = t + sh
+        dq, kq = kt.query(Q); sd = ((Q - Pk[kq]) * Nk[kq]).sum(1); near = dq < 0.035; top = near & (Q[:, 1] > 0.84); dist, _ = cKDTree(Q).query(tgt); pl = anchor * s + t
+        print('   x%.2f s=%.3f top=%.3f cx=%.3f cz=%.3f | deepest inside her head %.1f mm, 1%% deeper than %.1f mm, %.1f%% deeper than 6 mm | scalp to hair median %.1f mm' % (k, s, pl[1], pl[0], pl[2], -sd[top].min() * 1000, -np.percentile(sd[top], 1) * 1000, 100 * (sd[top] < -0.006).mean(), np.median(dist) * 1000))

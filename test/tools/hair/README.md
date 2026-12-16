@@ -224,3 +224,26 @@ are placeholders).
 - Checked: all 11 in idle from three sides; six of them mid-punch front and back; salon flow and colours.
 - Known: Half-Up Waves' front lengths lie flat and black on her cardigan; the "Marked seam overlap" patches of the
   rebuilt-back models are left out; sway on the puffs and knots has not been looked at in motion.
+
+## Dec 16, evening: Amber's marks on the new styles
+
+Orange = "fit issue compared with original style" (Half-Up Locs, Loose Locs, Fulani Braids), yellow = "needs better
+blending to skin" (Cornrows), black = "fill in her hair" (High Puff, Twin Puffs).
+
+- **The settled size was too small for three of them.** `slts_hair_settle.py` looks only at her crown and the back of
+  her head. With long hair all round, the cap settled small and its front ended 2 to 3 cm INSIDE her forehead. On the
+  Fulani braids her forehead came up through the front rows and they showed as blotches; on the locs the hair started
+  far back. `scan()` in the same file lists bigger sizes with how deep the hair goes into her head. Now: Fulani 0.400
+  (was 0.291), Half-Up Locs 0.410 (0.325), Loose Locs 0.345 (0.273). The braids and locs are longer for it.
+- `deep_in=0.06` on the caps: hair buried in her head is lifted out to lie on it, not deleted (the default deletes
+  anything more than 15 mm in, which punched holes in a cap).
+- I had also run `drop_grey` on the Fulani braids: it removed the pale scalp between the front rows. Taken off.
+- `front_pull=<deg>`: turns the front of the hair forward about the middle of her head so the hairline slides down her
+  forehead. Half-Up Locs: 5.
+- `body_cut_top=1`: the tops of her shoulders count as front for `body_cut`. At the bigger sizes the lengths hang
+  straight down through her shoulders, and pushing them out made flat dark panels lying on them (it was not the
+  draw-on-top setting: turning that off changed nothing). Now those lengths end where they meet her shoulders.
+- `scalp_cut=<y>` (with `scalp_skin`): removes the model's scalp plate where it runs on over her forehead and temples,
+  so her own skin runs up to the braids. Cornrows: 0.893, with the plate's tone at her full skin tone and `fade=0.005`.
+- High Puff and Twin Puffs: the pale or skin-coloured scalp paint is now hair (`cap_bright`), not skin. Twin Puffs keep
+  their front strip, trimmed with `hairline=0.872`, so the hairline comes lower.

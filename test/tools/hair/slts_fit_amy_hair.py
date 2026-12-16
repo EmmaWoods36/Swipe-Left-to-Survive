@@ -110,6 +110,15 @@ def add_fill(Q_, TM_, NQ_, what):
         TK = TM_[keepM]; useq, inv = np.unique(TK, return_inverse=True); T = np.concatenate([T, inv.reshape(-1, 3) + len(P)])
         P = np.concatenate([P, Q_[useq]]); UV = np.concatenate([UV, UV[useq]]); N = np.concatenate([N, NQ_[useq]])
     print('%s: %d triangles of the style\'s own hair added where it had none' % (what, int(keepM.sum()))); return int(keepM.sum())
+if opt.get('front_pull'):
+    # front_pull=<degrees>: a model settled on her scalp can still start its hair too far back: these models were made
+    # round a different head, and on Amy the front edge sat 4 to 14 mm above her own hairline, which left her forehead
+    # looking too tall (Amber circled the locs and Fulani braids, Dec 16: "fit issue compared with original style").
+    # The front of the hair is turned forward about the middle of her head, so it slides down her forehead along her
+    # skull: the full angle at the front, none behind her ears or below her jaw.
+    thP = np.radians(float(opt['front_pull'])); wP = np.clip((P[:, 2] + 0.005) / 0.05, 0, 1) * np.clip((P[:, 1] - 0.80) / 0.06, 0, 1); wP = wP * wP * (3 - 2 * wP); aP = thP * wP
+    dyP, dzP = P[:, 1] - 0.855, P[:, 2] - 0.014; P[:, 1] = 0.855 + dyP * np.cos(aP) - dzP * np.sin(aP); P[:, 2] = 0.014 + dyP * np.sin(aP) + dzP * np.cos(aP)
+    print('front pulled down her forehead by %.0f degrees: %d points, the most by %.1f mm' % (float(opt['front_pull']), int((wP > 0.05).sum()), (np.hypot(dyP, dzP) * aP).max() * 1000))
 def pieces(P_, T_):
     """which connected piece each triangle belongs to (points in the same place count as one point)"""
     key = np.round(P_ / 2e-5).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); Tw = inv.reshape(-1)[T_]; parent = np.arange(Tw.max() + 1)
@@ -226,7 +235,8 @@ if opt.get('body_cut'):
             for prq in gq['meshes'][0]['primitives']:
                 Q = acc(gq, bq, prq['attributes']['POSITION']).astype(float); dq, kq = tbx.query(Q); outq = ((Q - Pbx[kq]) * Nbx[kq]).sum(1); okq = (dq < 0.04) & (outq > 0); np.maximum.at(thx, kq[okq], np.minimum(outq[okq], float(opt.get('over_max', 0.018))))
         sidex = sidex - np.array([thx[i].max() for i in tbx.query_ball_point(Pbx, 0.012)])[kbx]
-    sidex = sidex; deepx = (sidex < -np.where(P[:, 2] > 0, float(opt['body_cut']), float(opt.get('body_cut_back', opt['body_cut'])))) & (dbx < 0.06) & (P[:, 1] < 0.80)      # body_cut_back: a different depth behind her, where shallow lengths push out cleanly
+    frontx = (P[:, 2] > 0) | ((Nbx[kbx][:, 1] > float(opt.get('body_cut_up', 0.45))) if opt.get('body_cut_top') == '1' else False)      # body_cut_top=1: the tops of her shoulders count as front too. Lengths that hang straight down through her shoulders (hers are wider than the head-only model allowed for) were pushed out into flat panels lying on them
+    sidex = sidex; deepx = (sidex < -np.where(frontx, float(opt['body_cut']), float(opt.get('body_cut_back', opt['body_cut'])))) & (dbx < 0.06) & (P[:, 1] < 0.80)      # body_cut_back: a different depth behind her, where shallow lengths push out cleanly
     cut = deepx[T].sum(1) >= 2; T = T[~cut]; print('cut off inside her body: %d triangles; hair left: %d' % (int(cut.sum()), len(T)))
 if opt.get('shred'):
     # strands that lay on the mannequin's chest were fused to it, and come away in shreds. A shred is all edge and no
@@ -265,6 +275,12 @@ if opt.get('lift'):
         P[ins] += nrm_[ins] * ((0.0025 + float(opt['lift']) * np.maximum(-sd[ins], 0)) - sd[ins])[:, None]
         print('  lifted out of her head: %d points, deepest was %.1f mm (round %d)' % (int(ins.sum()), -sd[ins].min() * 1000, rnd))
     N = smooth_normals(P, T)
+if opt.get('hairline'):
+    # hairline=<y>: a cap whose front edge comes too far down her forehead is trimmed to this height: triangles lying on
+    # her head, in front and between her temples, below it are removed. (Twin puffs: the model's scalp plate, painted
+    # as hair so her hairline is filled in, reached her brows.)
+    sdh, _nh, ddh = head_side(P); ch = P[T].mean(1); trimH = (ch[:, 1] < float(opt['hairline'])) & (ch[:, 2] > 0.02) & (np.abs(ch[:, 0] - 0.002) < 0.05) & (ddh[T].min(1) < 0.008) & (ch[:, 1] > 0.80)
+    T = T[~trimH]; print('front edge trimmed to her hairline at y %.3f: %d triangles' % (float(opt['hairline']), int(trimH.sum())))
 if opt.get('clear_body'):
     # hair that hangs below her jaw is moved out of her body, point by point, to a few millimetres off her skin
     g2c, blob2c, _a, _b = base_skeleton(); prc = g2c['meshes'][0]['primitives'][1]; Pbc = acc(g2c, blob2c, prc['attributes']['POSITION']).astype(float); Nbc = acc(g2c, blob2c, prc['attributes']['NORMAL']).astype(float); btc = cKDTree(Pbc)
@@ -497,6 +513,12 @@ if opt.get('scalp_skin'):
     mk = (pale & (region > 0)).astype(np.float32); mk = np.clip(cv2.GaussianBlur(cv2.dilate(mk, np.ones((3, 3), np.uint8)), (0, 0), 1.5) * 1.5, 0, 1) * (cv2.dilate(region, np.ones((5, 5), np.uint8)) > 0)
     L_ = cv2.cvtColor(im, cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32); shade = np.clip(L_ / max(1.0, float(np.median(L_[mk > 0.5])) if (mk > 0.5).any() else 128.0), 0.8, 1.15)
     im = np.clip(im * (1 - mk[..., None]) + skinS * shade[..., None] * mk[..., None], 0, 255).astype(np.uint8); print('pale scalp paint matched to her skin: %.1f%% of the texture' % (100 * (mk > 0.5).mean()))
+    if opt.get('scalp_cut'):
+        # scalp_cut=<y>: the model's own scalp plate runs on below its first row of braids, over her forehead and
+        # temples, where even a close tone shows as a band (Amber: "needs better blending to skin"). Plate triangles in
+        # front of her ears and below this height are removed, so her own skin runs up to the braids.
+        uvc = [UV[T].mean(1), UV[T[:, 0]], UV[T[:, 1]], UV[T[:, 2]]]; hit = np.sum([mk[np.clip((np.mod(u_[:, 1], 1) * im.shape[0]).astype(int), 0, im.shape[0] - 1), np.clip((np.mod(u_[:, 0], 1) * im.shape[1]).astype(int), 0, im.shape[1] - 1)] > 0.5 for u_ in uvc], 0) >= 3
+        cen_ = P[T].mean(1); cutS = hit & (dT_ < nearS) & (cen_[:, 2] > 0.0) & (cen_[:, 1] < float(opt['scalp_cut'])); T = T[~cutS]; print('scalp plate over her forehead and temples removed: %d triangles' % int(cutS.sum()))
 if opt.get('tone'):
     # tone=gamma,scale: a 'black' model painted with broad pale highlights reads as grey hair under the game's lights
     gam, scl = [float(v) for v in opt['tone'].split(',')]; lut = np.clip(255.0 * scl * (np.arange(256) / 255.0) ** gam, 0, 255).astype(np.uint8); im = cv2.LUT(im, lut); print('paint toned: gamma %.2f, scale %.2f' % (gam, scl))
