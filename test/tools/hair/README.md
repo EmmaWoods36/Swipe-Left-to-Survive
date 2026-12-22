@@ -322,3 +322,17 @@ rigging, like the Calamity War characters, and hair that isn't braided should mo
   through the front of the skirt.
 - `slts_halter.py` / `slts_halter_all.sh`: the straps of the two red halter tops and the red ruched dress went round the outside of her hair. New ones
   lie on her neck, under it. Known: the ruched dress's back edge still comes through the Long Middle Part hair.
+
+## Dec 22: the whole closet
+
+`slts_closet_all.sh <work folder> [name]` makes every piece again from the Dec 13 files. Needs `pip install trimesh embreex`.
+
+- `slts_uv_mend.py`: the blocky, speckled cloth was not the pictures. In the fitted pieces every small patch had shrunk to a pinprick of its
+  picture. This stretches each patch back over it, smooths the faceted light, recolours stray flecks, and can stop drawing the inside of
+  the cloth where it is pressed through the outside (`one=1`). `iron=` evens the back of trouser legs.
+- `slts_lining.py`: a lining just under the cloth, in its colours, moving as her body does, closes holes; the skin beneath is hidden.
+- `slts_rebuild.py`: new varsity jacket, cargos and velour joggers, made on her outline. The old shapes were too far gone.
+- `slts_lolita_back.py` also does the short pink dress. `slts_shoes.py` hides skin inside closed shoes. Shoes are two meshes, not one.
+- All dresses have `legs: true` now. The shimmer pieces, regular pink top, jeans, boots and Goddess pieces were not changed.
+- Known: the school cardigan and knit crop have a gap at the back of the cuffs; white varsity sneakers are rough at the heel; velour hoodie and
+  Goddess boots are still rough; shop thumbnails show the old pictures.
