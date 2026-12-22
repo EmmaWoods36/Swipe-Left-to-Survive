@@ -118,7 +118,7 @@ export const DEV_MODELS = {
   // ankle (no change) through calf, knee and thigh to the waist (no change); axis: [height, x, z] of the leg's
   // centre line (ankle, knee, hip joint, then the middle of the body). Heights are in model units (she is 0.978 tall).
   amy_dressup_v2: {
-    glb: 'assets/3d/characters/amy/amy_dressup_v2.glb', clips: AMY_CLIPS, parts: true, hairBaked: true,
+    glb: 'test/assets/3d/characters/amy/amy_dressup_v3.glb', clips: AMY_CLIPS, parts: true, hairBaked: true,
     fit: {id: 'regular_amy_v3', snugBelow: 0.56, scale: [[0.15, 1], [0.21, 0.83], [0.58, 0.83], [0.69, 1]],
       axis: [[0.101, 0.124, -0.013], [0.342, 0.082, 0.021], [0.545, 0.055, 0.013], [0.62, 0, 0.013]]}
   },

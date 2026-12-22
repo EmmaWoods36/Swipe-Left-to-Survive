@@ -265,7 +265,7 @@ export class ModelFighter {
 
   // Modular closet parts (hair, tops, shoes...). Skinned parts are re-bound to this
   // body's skeleton by bone name; rigid parts (earrings, bags) attach to a named bone.
-  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0, snug = 1, tint = null, sway = 0, onTop = 0, locks = null, legs = 0} = {}){
+  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0, snug = 1, tint = null, sway = 0, onTop = 0, locks = null, legs = 0, under = null} = {}){
     this.unequip(slot);
     const part = SkeletonUtils.clone(partGltf.scene);
     const bones = {};
@@ -314,6 +314,7 @@ export class ModelFighter {
     this.parts[slot] = {obj: part, skirt, hidden, poseFix, mask: null, moe, moeW: 0, flutter: flutter ? this._flutter(part, flutter) : null, hair, sway: sway && !hair ? this._sway(part, sway, bones) : null};
     // mask: the body triangles this piece covers (tools/body_mask.py). Hidden while it's worn, so her skin and
     // bandeau stay under her clothes instead of poking through when she moves.
+    this.parts[slot].under = under; this._underColor();
     if(mask){
       const rec = this.parts[slot];
       loadMask(mask).then(m => { if(this.parts[slot] === rec){ rec.mask = m; this._applyMasks(); } }).catch(() => {});
@@ -417,6 +418,31 @@ export class ModelFighter {
     });
     return u;
   }
+  // Dec 22: the doll's strapless bra and briefs are painted on her body in pink (test/tools/hair/slts_underlayer.py). They take the
+  // colour of the piece worn over them (`under` in data/closet3d.js), so where an edge does show it reads as that piece's lining.
+  // The bra follows her dress or top, the briefs her dress or bottoms. Skin has more green than blue and the pink the
+  // other way round, which is how the shader tells them apart.
+  _underColor(){
+    if(!this._under){
+      this._under = {bra: {value: new THREE.Vector4(0, 0, 0, 0)}, brief: {value: new THREE.Vector4(0, 0, 0, 0)}};
+      this.root.traverse(o => {
+        if(!o.isSkinnedMesh || Array.isArray(o.material) || !/^Amy base coverage/.test(o.material.name)) return;
+        const pos = o.geometry.attributes.position; let lo = Infinity, hi = -Infinity;
+        for(let i = 0; i < pos.count; i++){ const y = pos.getY(i); if(y < lo) lo = y; if(y > hi) hi = y; }
+        const waist = {value: lo + (hi - lo) * 0.8}, u = this._under, m = o.material;      // between briefs and bra
+        m.onBeforeCompile = sh => {
+          sh.uniforms.uBra = u.bra; sh.uniforms.uBrief = u.brief; sh.uniforms.uWaist = waist;
+          sh.vertexShader = 'varying float vUnderY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vUnderY = position.y;');
+          sh.fragmentShader = 'uniform vec4 uBra;\nuniform vec4 uBrief;\nuniform float uWaist;\nvarying float vUnderY;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+            '#include <map_fragment>\n  { vec4 uc = vUnderY > uWaist ? uBra : uBrief; vec3 c = diffuseColor.rgb; float k = smoothstep(-0.01, 0.05, c.b - c.g) * uc.a;\n' +
+            '    diffuseColor.rgb = mix(c, uc.rgb * clamp(dot(c, vec3(0.21, 0.72, 0.07)) / 0.36, 0.5, 1.3), k); }');
+        };
+        m.customProgramCacheKey = () => 'under'; m.needsUpdate = true;
+      });
+    }
+    const of = (...slots) => { for(const s of slots) if(this.parts[s] && this.parts[s].under) return this.parts[s].under; return null; }, col = this._underC || (this._underC = new THREE.Color());
+    for(const [k, hex] of [['bra', of('dress', 'top')], ['brief', of('dress', 'bottom')]]){ if(hex) col.set(hex); this._under[k].value.set(col.r, col.g, col.b, hex ? 1 : 0); }
+  }
   // Rebuild the body's triangle lists without every triangle covered by a worn piece. Each body primitive keeps its
   // own copy of the geometry on first use (clones share geometry) and its full index list to restore from.
   _applyMasks(){
@@ -443,7 +469,7 @@ export class ModelFighter {
     p.hidden.forEach(o => o.visible = true);
     if(p.hair) p.hair.dispose();
     if(p.poseFix && p.poseFix.lift) this.root.position.y -= p.poseFix.lift;
-    delete this.parts[slot];
+    delete this.parts[slot]; this._underColor();
     if(p.mask) this._applyMasks();
   }
 

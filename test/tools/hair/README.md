@@ -311,3 +311,10 @@ rigging, like the Calamity War characters, and hair that isn't braided should mo
   preppy, matching shorts under the minis, six gold buttons on the knit. The old files are still in the closet folder.
 - `slts_default_cardigan.py` repaints the back of regular Amy's cardigan (it was hot pink with a buckle painted on). Picture only.
 - Known: small nicks in the cloth of knit, pink pencil and varsity, and a ragged strip by the knit's slit in the victory pose, are in the models.
+
+## Dec 22: the doll's underlayer
+
+- `slts_underlayer.py` makes `amy_dressup_v3.glb` from v2: the painted tube top and shorts are now a small strapless bra and low briefs, with
+  skin painted over the rest, and the tube top's sculpted folds are smoothed off her waist. Points and triangles keep their order, so body masks still fit.
+- `under` on a piece in `data/closet3d.js` colours the bra (dress, top) or briefs (dress, bottom) to match it (`_underColor` in `js/battle/models3d.js`).
+- Known: the black and white lolita dress has a real hole at the back; matching black briefs hide most of it.
