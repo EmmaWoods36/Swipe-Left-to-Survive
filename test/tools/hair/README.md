@@ -320,3 +320,5 @@ rigging, like the Calamity War characters, and hair that isn't braided should mo
 - The black and white lolita dress was torn open at the back. `slts_lolita_back.py` cuts that out and makes a new back, frill, sash, bow and
   sleeve frills; `slts_lolita_mask.py` shows the skin the old sleeves and skirt used to hide. Known: on a full kick her standing leg cuts
   through the front of the skirt.
+- `slts_halter.py` / `slts_halter_all.sh`: the straps of the two red halter tops and the red ruched dress went round the outside of her hair. New ones
+  lie on her neck, under it. Known: the ruched dress's back edge still comes through the Long Middle Part hair.
