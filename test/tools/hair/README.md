@@ -247,3 +247,24 @@ blending to skin" (Cornrows), black = "fill in her hair" (High Puff, Twin Puffs)
   so her own skin runs up to the braids. Cornrows: 0.893, with the plate's tone at her full skin tone and `fade=0.005`.
 - High Puff and Twin Puffs: the pale or skin-coloured scalp paint is now hair (`cap_bright`), not skin. Twin Puffs keep
   their front strip, trimmed with `hairline=0.872`, so the hairline comes lower.
+
+## Dec 21: Seating the cap (`slts_hair_seat.py`)
+
+Amber: Half-Up Long Locs "doesn't sit on her head". The model was made round a bigger, differently shaped head: at the size
+where its front clears her forehead, its crown floats 3 to 4 cm over her skull and its front juts out like a visor. No
+size fixes that. This step runs AFTER the fitter, on the finished piece (unpack it and `amy_head_bald.glb` first):
+
+    npx gltfpack -i <piece>.glb -o <piece>.raw.glb -noq -kn -km -ke -si 1
+    python3 slts_hair_seat.py <piece>.raw.glb <out>.glb amy_head_bald.raw.glb <options>
+    npx gltfpack -i <out>.glb -o <piece>.glb -cc -kn -vtf
+
+It measures, in every direction from the middle of her head, how far the inside of the hair is from her skull, and moves
+the hair in by that much. Below `y0`..`y1` nothing moves, so the lengths keep their fit. Run it once per fitted piece, not twice.
+
+- Half-Up Locs (026): `drop=22 thick=.9 spike=.878 armpit=.75 armz=-.045 loose=150 lining=.785`
+- Half-Up Waves (019): `y0=.79 y1=.84 thick=.85 armpit=.768 armz=-.035 armx=.066 rag=.005 loose=250 lining=.785`
+
+`drop` = degrees the front and sides turn down her forehead; `thick` = how much of the hair's own thickness is kept;
+`spike` = shortens the one lock in the middle of her forehead; `armpit`/`armz`/`armx` = cuts scraps in front of and on her
+shoulders; `rag` = uneven cut; `loose` = removes small pieces left floating; `lining` = where the scalp lining ends.
+If 019 or 026 is ever refitted with its recipe, this step has to be run again.
