@@ -50,7 +50,7 @@ export const CHARACTER_MODELS = {
   // everyday outfit (cardigan, pink top, jeans, pink boots) baked in, so she wears no closet parts; once the
   // closet has her in anything else in 3D, fights and the Studio switch to the dress-up base + those pieces
   // (dressUp). 'review' = preview with ?model=amy:amy (and goddess_amy:goddess_amy) until Amber approves.
-  amy: {name: "Amy", group: 'hero', status: 'approved', glb: 'assets/3d/characters/amy/model.glb', reference: 'assets/3d/references/amy/front.png', pilot: true, clips: AMY_CLIPS, dressUp: 'amy_dressup_v2', chinUp: true},
+  amy: {name: "Amy", group: 'hero', status: 'approved', glb: 'test/assets/3d/characters/amy/model.glb', reference: 'assets/3d/references/amy/front.png', pilot: true, clips: AMY_CLIPS, dressUp: 'amy_dressup_v2', chinUp: true},
   goddess_amy: {name: "Goddess Amy", group: 'transformation', status: 'approved', glb: 'assets/3d/characters/goddess_amy/model.glb', reference: 'assets/3d/references/goddess_amy/front.png', pilot: true, clips: AMY_CLIPS},
   malik: {name: "Malik", group: 'friends', status: 'approved', glb: 'assets/3d/characters/malik/model.glb', clips: CAST_CLIPS, reference: 'assets/3d/references/malik/front.png', pilot: true},   // Dec 13: Amber's Tripo model (Malik.zip), tools/build_cast_model.py
   min: {name: "Min", group: 'friends', status: 'approved', glb: 'assets/3d/characters/min/model.glb', clips: CAST_CLIPS, mechanicsTest: true},

@@ -14,6 +14,7 @@ import {MeshoptDecoder} from '../vendor/addons/meshopt_decoder.module.js';
 import * as SkeletonUtils from '../vendor/addons/SkeletonUtils.js';
 import {fitObject, bindPose} from './bodyFit.js';
 import {createHairLocks} from './hairLocks.js';
+import {createSkirtLegs} from './skirtLegs.js';
 
 // body masks (tools/body_mask.py), fetched once per piece
 const _masks = new Map();
@@ -264,7 +265,7 @@ export class ModelFighter {
 
   // Modular closet parts (hair, tops, shoes...). Skinned parts are re-bound to this
   // body's skeleton by bone name; rigid parts (earrings, bags) attach to a named bone.
-  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0, snug = 1, tint = null, sway = 0, onTop = 0, locks = null} = {}){
+  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0, snug = 1, tint = null, sway = 0, onTop = 0, locks = null, legs = 0} = {}){
     this.unequip(slot);
     const part = SkeletonUtils.clone(partGltf.scene);
     const bones = {};
@@ -308,7 +309,9 @@ export class ModelFighter {
     // locks: hair with joints of its own moves lock by lock (hairLocks.js); other hair leans a little as one (_sway)
     let hair = null;
     if(locks) try { hair = createHairLocks(part, this.root, bones, locks); } catch(err){ console.warn('hair joints failed, the hair stays still', err); }
-    this.parts[slot] = {obj: part, hidden, poseFix, mask: null, moe, moeW: 0, flutter: flutter ? this._flutter(part, flutter) : null, hair, sway: sway && !hair ? this._sway(part, sway, bones) : null};
+    let skirt = null;      // legs: a skirt that makes room for her legs when she moves (skirtLegs.js)
+    if(legs) try { skirt = createSkirtLegs(part, this.root, legs === true ? {} : legs); } catch(err){ console.warn('skirt legs failed', err); }
+    this.parts[slot] = {obj: part, skirt, hidden, poseFix, mask: null, moe, moeW: 0, flutter: flutter ? this._flutter(part, flutter) : null, hair, sway: sway && !hair ? this._sway(part, sway, bones) : null};
     // mask: the body triangles this piece covers (tools/body_mask.py). Hidden while it's worn, so her skin and
     // bandeau stay under her clothes instead of poking through when she moves.
     if(mask){
@@ -482,6 +485,7 @@ export class ModelFighter {
       if(!p.poseFix) continue;
       for(const [b, q] of p.poseFix.rot) b.quaternion.multiply(q);
     }
+    for(const p of Object.values(this.parts)) if(p.skirt) p.skirt.update();
     for(const h of hairs) h.update(dt);     // last, once every joint is where it will be drawn
     for(const m of this.morphMeshes){
       for(const [k, e] of Object.entries(this.expr)){

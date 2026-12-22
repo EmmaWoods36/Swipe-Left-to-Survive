@@ -302,3 +302,12 @@ rigging, like the Calamity War characters, and hair that isn't braided should mo
   16 at most while that clip plays (`chinUp` on Amy in `data/characterModels.js`). Fight moves are unchanged.
 - `slts_cardigan.py` rebuilt the closet cardigan's body (`amy_cardigan_v2.glb`): torn edges, pale back panel and skin showing through are
   gone; sleeves, hearts and cuffs are the old ones. Regular Amy's model (default afro and everyday clothes) has the old cardigan built in.
+
+## Dec 22: the skirts, and regular Amy's cardigan
+
+- `js/battle/skirtLegs.js` keeps her legs inside a skirt: it measures her legs once, and any skirt point that lands inside one is moved
+  out to just over the skin. On for all nine skirts (`legs: true` in `data/closet3d.js`).
+- `slts_skirts.py` / `slts_skirts_all.sh` edit eight skirts (all but brown pencil): repaint blotchy cloth, waistbands on varsity and
+  preppy, matching shorts under the minis, six gold buttons on the knit. The old files are still in the closet folder.
+- `slts_default_cardigan.py` repaints the back of regular Amy's cardigan (it was hot pink with a buckle painted on). Picture only.
+- Known: small nicks in the cloth of knit, pink pencil and varsity, and a ragged strip by the knit's slit in the victory pose, are in the models.
