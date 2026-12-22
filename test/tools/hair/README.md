@@ -261,10 +261,24 @@ size fixes that. This step runs AFTER the fitter, on the finished piece (unpack 
 It measures, in every direction from the middle of her head, how far the inside of the hair is from her skull, and moves
 the hair in by that much. Below `y0`..`y1` nothing moves, so the lengths keep their fit. Run it once per fitted piece, not twice.
 
-- Half-Up Locs (026): `drop=22 thick=.9 spike=.878 armpit=.75 armz=-.045 loose=150 lining=.785`
+- Half-Up Locs (026), first pass only, see below: `drop=22 thick=.9 spike=.878 armpit=.75 armz=-.045 loose=150 lining=.785`
 - Half-Up Waves (019): `y0=.79 y1=.84 thick=.85 armpit=.768 armz=-.035 armx=.066 rag=.005 loose=250 lining=.785`
 
 `drop` = degrees the front and sides turn down her forehead; `thick` = how much of the hair's own thickness is kept;
 `spike` = shortens the one lock in the middle of her forehead; `armpit`/`armz`/`armx` = cuts scraps in front of and on her
 shoulders; `rag` = uneven cut; `loose` = removes small pieces left floating; `lining` = where the scalp lining ends.
 If 019 or 026 is ever refitted with its recipe, this step has to be run again.
+
+## Dec 21, second pass: ponytail, temples, face, movement
+
+- **Half-Up Locs** (Amber: her ponytail "looks deflated", the locs "smushed upwards", "more locks being pulled into the ponytail").
+  Pulling everything toward the middle of her head had squeezed the ponytail and the lengths. `slts_seat_half_up_locs.py`: only the
+  cap is seated; the ponytail and the locs behind it move down in one piece and ease off along their length, the ponytail is 12%
+  fuller, and the front locs are repeated round the tie down to her hairline at both temples.
+- **Face**: `slts_paint_face.py`. The hard edge on her cheeks, the dark patch at her temples and the cut-off brows are repainted on
+  the head unrolled flat, then put back into both pictures of the head. Brow shape: the `key` table (degrees from the middle,
+  height, thickness). The head piece in the game is the painted one: after `slts_build_amy_head.py` run this again.
+- **Scraps**: `slts_hair_trim.py`. Down Waves (025): y .70, z -.035. Fulani (028): y .755, z -.035.
+- **Movement**: `js/battle/hairStrands.js`, switched on per style by `strands` in `data/closet3d.js`. No joints are needed in the
+  model: it reads the alpha of the vertex colours (how loose each point is), as the older sway did.
+- Known: Long Middle Part, Down Waves and Fulani still have flat black panels where the lengths meet her shoulders (in the models).

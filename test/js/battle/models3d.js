@@ -13,6 +13,7 @@ import {GLTFLoader} from '../vendor/addons/GLTFLoader.js';
 import {MeshoptDecoder} from '../vendor/addons/meshopt_decoder.module.js';
 import * as SkeletonUtils from '../vendor/addons/SkeletonUtils.js';
 import {fitObject, bindPose} from './bodyFit.js';
+import {createHairStrands} from './hairStrands.js';
 
 // body masks (tools/body_mask.py), fetched once per piece
 const _masks = new Map();
@@ -263,7 +264,7 @@ export class ModelFighter {
 
   // Modular closet parts (hair, tops, shoes...). Skinned parts are re-bound to this
   // body's skeleton by bone name; rigid parts (earrings, bags) attach to a named bone.
-  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0, snug = 1, tint = null, sway = 0, onTop = 0} = {}){
+  equipPart(slot, partGltf, {hides = [], bone = null, pose = null, mask = null, flutter = 0, snug = 1, tint = null, sway = 0, onTop = 0, strands = null} = {}){
     this.unequip(slot);
     const part = SkeletonUtils.clone(partGltf.scene);
     const bones = {};
@@ -304,7 +305,10 @@ export class ModelFighter {
     // eased to 1 while that clip plays (see update). Seat_* targets stay at 0: the game has no matching seat motion.
     const moe = [];
     part.traverse(o => { const d = o.morphTargetDictionary; if(o.isMesh && d) for(const k in d) if(/^Moe_/.test(k)) moe.push([o, d[k]]); });
-    this.parts[slot] = {obj: part, hidden, poseFix, mask: null, moe, moeW: 0, flutter: flutter ? this._flutter(part, flutter) : null, sway: sway ? this._sway(part, sway, bones) : null};
+    // strands: long hair moves strand by strand (hairStrands.js); without it, or if the piece has no loose hair, it leans as one (_sway)
+    let hair = null;
+    if(strands) try { hair = createHairStrands(part, this.root, bones, strands); } catch(err){ console.warn('hair strands failed, using the simple sway', err); }
+    this.parts[slot] = {obj: part, hidden, poseFix, mask: null, moe, moeW: 0, flutter: flutter ? this._flutter(part, flutter) : null, hair, sway: sway && !hair ? this._sway(part, sway, bones) : null};
     // mask: the body triangles this piece covers (tools/body_mask.py). Hidden while it's worn, so her skin and
     // bandeau stay under her clothes instead of poking through when she moves.
     if(mask){
@@ -434,6 +438,7 @@ export class ModelFighter {
     const p = this.parts[slot]; if(!p) return;
     p.obj.parent && p.obj.parent.remove(p.obj);
     p.hidden.forEach(o => o.visible = true);
+    if(p.hair) p.hair.dispose();
     if(p.poseFix && p.poseFix.lift) this.root.position.y -= p.poseFix.lift;
     delete this.parts[slot];
     if(p.mask) this._applyMasks();
@@ -442,9 +447,11 @@ export class ModelFighter {
   update(dt){
     this.mixer.update(dt);
     const inMoe = !!(this.current && this.current.getClip && this.current.getClip().name === 'Pose');
+    const hairs = [];
     for(const p of Object.values(this.parts)){
       if(p.flutter) p.flutter.value.x += dt;
       if(p.sway) this._swayStep(p.sway, dt);
+      if(p.hair && this.root.visible) hairs.push(p.hair);
       if(p.moe && p.moe.length){
         const t = inMoe ? 1 : 0;
         if(p.moeW !== t){ p.moeW = t > p.moeW ? Math.min(t, p.moeW + dt * 4) : Math.max(t, p.moeW - dt * 4); for(const [o, i] of p.moe) o.morphTargetInfluences[i] = p.moeW; }
@@ -452,6 +459,7 @@ export class ModelFighter {
       if(!p.poseFix) continue;
       for(const [b, q] of p.poseFix.rot) b.quaternion.multiply(q);
     }
+    for(const h of hairs) h.update(dt);     // last, once every joint is where it will be drawn
     for(const m of this.morphMeshes){
       for(const [k, e] of Object.entries(this.expr)){
         const i = m.morphTargetDictionary[k]; if(i === undefined) continue;
