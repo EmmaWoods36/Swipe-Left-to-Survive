@@ -444,8 +444,31 @@ export class ModelFighter {
     if(p.mask) this._applyMasks();
   }
 
+  // Amy's standing clip drops her chin to her chest (54 degrees) every few seconds, which hides her face and drags her hair about
+  // (Dec 21). While that clip plays, a model marked chinUp in data/characterModels.js looks down no further than about 15 degrees:
+  // glances up to 8 degrees are left alone, deeper ones are eased off. Her other moves are not touched.
+  _chinUp(dt){
+    if(!this.entry.chinUp) return;
+    if(!this._chin){
+      let bone = null, inv = null;
+      this.root.traverse(o => { if(!inv && o.isSkinnedMesh){ const i = o.skeleton.bones.findIndex(b => /Head$/.test(b.name)); if(i >= 0){ bone = o.skeleton.bones[i]; inv = o.skeleton.boneInverses[i]; } } });
+      this._chin = {bone, inv, raw: new THREE.Quaternion(), w: 1, used: false, m: new THREE.Matrix4(), f: new THREE.Vector3(), r: new THREE.Vector3(), q: new THREE.Quaternion(), p: new THREE.Quaternion(), pi: new THREE.Quaternion()};
+    }
+    const c = this._chin; if(!c.bone) return;
+    const standing = !!(this.current && this.current.getClip().name === (this.entry.clips || {}).idle);
+    c.w += ((standing ? 1 : 0) - c.w) * Math.min(1, dt * 9); c.raw.copy(c.bone.quaternion); c.used = true;
+    if(c.w < 0.01) return;
+    c.bone.updateWorldMatrix(true, false); c.f.set(0, 0, 1).transformDirection(c.m.multiplyMatrices(c.bone.matrixWorld, c.inv));
+    const down = -Math.asin(Math.max(-1, Math.min(1, c.f.y))) * 180 / Math.PI, free = 8; if(down <= free) return;
+    const want = free + 8 * (1 - Math.exp(-(down - free) / 16)), lift = Math.min(1, c.w) * (down - want) * Math.PI / 180;
+    c.r.set(c.f.z, 0, -c.f.x).normalize();                                      // her left-right axis, level: tipping about it only raises her chin
+    c.q.setFromAxisAngle(c.r, -lift); c.bone.parent.getWorldQuaternion(c.p); c.pi.copy(c.p).invert();
+    c.bone.quaternion.premultiply(c.pi.multiply(c.q).multiply(c.p));
+  }
   update(dt){
+    if(this._chin && this._chin.used) this._chin.bone.quaternion.copy(this._chin.raw);   // the clip carries on from its own pose, not the corrected one
     this.mixer.update(dt);
+    this._chinUp(dt);
     const inMoe = !!(this.current && this.current.getClip && this.current.getClip().name === 'Pose');
     const hairs = [];
     for(const p of Object.values(this.parts)){

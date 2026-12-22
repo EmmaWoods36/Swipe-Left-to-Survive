@@ -295,3 +295,10 @@ rigging, like the Calamity War characters, and hair that isn't braided should mo
 - Two causes of flailing found by measuring: her moves start and end with her head jumping at about 30 m/s for four frames (the hair
   is carried along with that part, `carry`), and her arms flicking the hair (now a soft nudge).
 - Cost: about 0.6 ms a frame for 80 locs on the build machine.
+
+## Dec 22: chin up, and the cardigan
+
+- Her standing clip drops her head 54 degrees every few seconds, on both her models. `_chinUp` in `js/battle/models3d.js` eases that to
+  16 at most while that clip plays (`chinUp` on Amy in `data/characterModels.js`). Fight moves are unchanged.
+- `slts_cardigan.py` rebuilt the closet cardigan's body (`amy_cardigan_v2.glb`): torn edges, pale back panel and skin showing through are
+  gone; sleeves, hearts and cuffs are the old ones. Regular Amy's model (default afro and everyday clothes) has the old cardigan built in.

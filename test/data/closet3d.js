@@ -59,7 +59,8 @@ export const CLOSET_PARTS = {
   amy_hair_033: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_033_bantu_knots.glb', sway: 1},
   amy_hair_034: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_034_cornrows_ponytail.glb', sway: 1, locks: {kind: 'rope'}, onTop: 3000},
   // Dec 12: her cardigan, separated and rebuilt by Shun (source/dec12/05_...); tools/build_amy_piece.py
-  amy_outerwear_001: {glb: 'assets/3d/characters/amy/parts/amy_cardigan_v1.glb', canonical: true},
+  // Dec 22: its body rebuilt, sleeves kept (test/tools/hair/slts_cardigan.py)
+  amy_outerwear_001: {glb: 'test/assets/3d/characters/amy/parts/amy_cardigan_v2.glb', canonical: true},
   // her everyday top, jeans and boots are baked into regular Amy; on the dress-up base (e.g. after she takes the
   // cardigan off) the 2D defaults are shown with her own 3D pieces
   amy_tops_009: {glb: 'assets/3d/characters/amy/parts/amy3d_top_regular_pink_top.glb', mask: 'assets/3d/characters/amy/parts/amy3d_top_regular_pink_top.mask.json', canonical: true},
