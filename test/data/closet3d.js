@@ -34,30 +34,30 @@ export const CLOSET_PARTS = {
   // hair plus its roots (her scalp inside the hairline in the hair's colour). They are worn on BALD_HEAD, see below.
   // sway: the hair moves (models3d.js _sway). onTop: long hair is drawn over the cardigan where the two meet.
   amy_hair_012: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_012_big_afro.glb', sway: 1},
-  amy_hair_016: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_016_ponytail.glb', sway: 1, strands: {hang: 0.9, loose: 1}, onTop: 3000},
-  // strands: Dec 21, the lengths hang and swing strand by strand (js/battle/hairStrands.js). Not on the afro, puffs or knots.
-  // hang: how far they fall toward the ground when she bows (0 to 1). loose: more than 1 swings wider.
+  amy_hair_016: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_016_ponytail.glb', sway: 1, locks: {kind: 'loose'}, onTop: 3000},
+  // locks: Dec 21, hair with joints of its own (test/tools/hair/slts_hair_rig.py), moved by js/battle/hairLocks.js as the Calamity
+  // War locs are. 'locks': every loc or braid by itself. 'loose': hair that isn't braided. 'rope': a few thick braids or a braided tail.
   // Dec 15 (evening): two more from Amber's second batch of Tripo models. These came fused to a mannequin head and bust;
   // test/tools/hair/slts_hair_strip.py takes the mannequin out before the fitter runs (recipes in test/tools/hair/README.md)
-  amy_hair_018: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_018_purple_twists.glb', sway: 1, strands: {hang: 0.9, loose: 1}, onTop: 3000},
-  amy_hair_019: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_019_half_up_waves.glb', sway: 1, strands: {hang: 0.9, loose: 1}, onTop: 3000},
-  amy_hair_020: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_020_low_braid.glb', sway: 1, strands: {hang: 0.9, loose: 1}},
-  amy_hair_021: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_021_silk_press.glb', sway: 1, strands: {hang: 0.9, loose: 1}, onTop: 3000},
-  amy_hair_022: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_022_loose_waves.glb', sway: 1, strands: {hang: 0.9, loose: 1}, onTop: 3000},
-  amy_hair_023: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_023_straight_fringe.glb', sway: 1, strands: {hang: 0.9, loose: 1}, onTop: 3000},
-  amy_hair_024: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_024_long_middle_part.glb', sway: 1, strands: {hang: 0.9, loose: 1}, onTop: 3000},
+  amy_hair_018: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_018_purple_twists.glb', sway: 1, locks: {kind: 'rope'}, onTop: 3000},
+  amy_hair_019: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_019_half_up_waves.glb', sway: 1, locks: {kind: 'loose'}, onTop: 3000},
+  amy_hair_020: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_020_low_braid.glb', sway: 1, locks: {kind: 'rope'}},
+  amy_hair_021: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_021_silk_press.glb', sway: 1, locks: {kind: 'loose'}, onTop: 3000},
+  amy_hair_022: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_022_loose_waves.glb', sway: 1, locks: {kind: 'loose'}, onTop: 3000},
+  amy_hair_023: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_023_straight_fringe.glb', sway: 1, locks: {kind: 'loose'}, onTop: 3000},
+  amy_hair_024: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_024_long_middle_part.glb', sway: 1, locks: {kind: 'loose'}, onTop: 3000},
   // Dec 16: ten more styles from Amber's pack of 13 hair-only models (the other three replaced 019, 021 and 024);
   // test/tools/hair/slts_hair_pack13.py makes the working copies, recipes are in test/tools/hair/slts_hair_recipes.py
-  amy_hair_025: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_025_down_waves_bangs.glb', sway: 1, strands: {hang: 0.9, loose: 1}, onTop: 3000},
-  amy_hair_026: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_026_half_up_locs.glb', sway: 1, strands: {hang: 0.9, loose: 1}, onTop: 3000},
-  amy_hair_027: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_027_loose_locs.glb', sway: 1, strands: {hang: 0.9, loose: 1}, onTop: 3000},
-  amy_hair_028: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_028_fulani_braids.glb', sway: 1, strands: {hang: 0.9, loose: 1}, onTop: 3000},
-  amy_hair_029: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_029_twist_out.glb', sway: 1, strands: {hang: 0.9, loose: 1}},
-  amy_hair_030: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_030_pink_curly_bob.glb', sway: 1, strands: {hang: 0.9, loose: 1}},
+  amy_hair_025: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_025_down_waves_bangs.glb', sway: 1, locks: {kind: 'loose'}, onTop: 3000},
+  amy_hair_026: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_026_half_up_locs.glb', sway: 1, locks: {kind: 'locks'}, onTop: 3000},
+  amy_hair_027: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_027_loose_locs.glb', sway: 1, locks: {kind: 'locks'}, onTop: 3000},
+  amy_hair_028: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_028_fulani_braids.glb', sway: 1, locks: {kind: 'locks'}, onTop: 3000},
+  amy_hair_029: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_029_twist_out.glb', sway: 1, locks: {kind: 'locks'}},
+  amy_hair_030: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_030_pink_curly_bob.glb', sway: 1, locks: {kind: 'loose'}},
   amy_hair_031: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_031_high_puff.glb', sway: 1},
   amy_hair_032: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_032_twin_puffs.glb', sway: 1},
   amy_hair_033: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_033_bantu_knots.glb', sway: 1},
-  amy_hair_034: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_034_cornrows_ponytail.glb', sway: 1, strands: {hang: 0.9, loose: 1}, onTop: 3000},
+  amy_hair_034: {glb: 'test/assets/3d/characters/amy/parts/amy_hair_034_cornrows_ponytail.glb', sway: 1, locks: {kind: 'rope'}, onTop: 3000},
   // Dec 12: her cardigan, separated and rebuilt by Shun (source/dec12/05_...); tools/build_amy_piece.py
   amy_outerwear_001: {glb: 'assets/3d/characters/amy/parts/amy_cardigan_v1.glb', canonical: true},
   // her everyday top, jeans and boots are baked into regular Amy; on the dress-up base (e.g. after she takes the

@@ -279,6 +279,19 @@ If 019 or 026 is ever refitted with its recipe, this step has to be run again.
   the head unrolled flat, then put back into both pictures of the head. Brow shape: the `key` table (degrees from the middle,
   height, thickness). The head piece in the game is the painted one: after `slts_build_amy_head.py` run this again.
 - **Scraps**: `slts_hair_trim.py`. Down Waves (025): y .70, z -.035. Fulani (028): y .755, z -.035.
-- **Movement**: `js/battle/hairStrands.js`, switched on per style by `strands` in `data/closet3d.js`. No joints are needed in the
-  model: it reads the alpha of the vertex colours (how loose each point is), as the older sway did.
 - Known: Long Middle Part, Down Waves and Fulani still have flat black panels where the lengths meet her shoulders (in the models).
+
+## Dec 21, third pass: every lock has its own joints
+
+Amber on the second pass's movement: "psychotic", "a big bubble on someone's head just bopping around"; each loc should have its own
+rigging, like the Calamity War characters, and hair that isn't braided should move like hair that isn't braided. `hairStrands.js`
+(offsets in the shader, neighbours tied together, crown included) is gone.
+
+- `slts_hair_rig.py` finds the locks in the fused models (grooves that run along a strand separate two locks), cuts them apart and
+  gives each a chain of joints from the scalp, named as in Calamity War (`SM_Hair_TrueLoc_NN_KK`). `slts_hair_rig_all.sh` has the
+  options per style. Kinds: `locks` (026, 027, 028, 029: 81 to 84 chains), `loose` (8 to 18 soft sections), `rope` (018, 020, 034).
+- `js/battle/hairLocks.js` moves them: Semuda's loose-loc solver (Calamity War, `semudaDanglingLocs.js`), plus lengths that hang when
+  she bows. The crown has no joints, so it cannot move.
+- Two causes of flailing found by measuring: her moves start and end with her head jumping at about 30 m/s for four frames (the hair
+  is carried along with that part, `carry`), and her arms flicking the hair (now a soft nudge).
+- Cost: about 0.6 ms a frame for 80 locs on the build machine.

@@ -52,10 +52,12 @@ def base_skeleton():
     g, blob = load(BASE_GLB); sk = g['skins'][0]; W = node_world(g)
     names = [g['nodes'][j]['name'] for j in sk['joints']]; pos = np.array([W[j][:3, 3] for j in sk['joints']])
     return g, blob, names, pos
-def write_part(path, prims, mesh_name='Amy_Hair'):
+def write_part(path, prims, mesh_name='Amy_Hair', chains=None):
     """prims: list of {P, N, UV, T, J (n,4 joint numbers in the base skin's order), W (n,4), name, jpg (bytes) or None,
     color (r,g,b,a) or None, rough, double}. Skeleton and bind matrices are copied from the dress-up base, so the game
-    re-binds the piece to her bones by name (js/battle/models3d.js equipPart)."""
+    re-binds the piece to her bones by name (js/battle/models3d.js equipPart).
+    chains: hair joints of its own, a list of (n+1, 3) arrays of points from the scalp to the tip. Joint k of chain c hangs under the
+    head as SM_Hair_TrueLoc_cc_kk (the Calamity War loc naming); in J it is number (joints of the base) + those of the chains before + k."""
     g, blob, names, _ = base_skeleton(); sk = g['skins'][0]
     out = {'asset': {'version': '2.0', 'generator': 'slts_hair_lib.write_part'}, 'scene': 0, 'scenes': [{'name': 'Scene', 'nodes': list(g['scenes'][0]['nodes'])}],
            'nodes': [], 'meshes': [], 'skins': [], 'accessors': [], 'bufferViews': [], 'buffers': [], 'materials': [], 'textures': [], 'images': [], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}]}
@@ -73,7 +75,18 @@ def write_part(path, prims, mesh_name='Amy_Hair'):
         if minmax: a['min'] = arr.min(0).tolist(); a['max'] = arr.max(0).tolist()
         if normalized: a['normalized'] = True
         out['accessors'].append(a); return len(out['accessors']) - 1
-    ibm = acc(g, blob, sk['inverseBindMatrices']).astype('<f4'); out['skins'].append({'joints': list(sk['joints']), 'inverseBindMatrices': accessor(ibm, 5126, 'MAT4')})
+    ibm = acc(g, blob, sk['inverseBindMatrices']).astype('<f4'); joints = list(sk['joints'])
+    if chains:
+        h = [i for i, x in enumerate(names) if x.endswith('Head')][0]; Mh = np.linalg.inv(ibm[h].reshape(4, 4).T.astype(float)); extra = []
+        out['nodes'][joints[h]].setdefault('children', []); out['nodes'][joints[h]]['children'] = list(out['nodes'][joints[h]]['children'])
+        for c, pts in enumerate(chains):
+            loc = (np.asarray(pts, float) - Mh[:3, 3]) @ np.linalg.inv(Mh[:3, :3]).T; prev = joints[h]; at = np.zeros(3)
+            for k in range(len(loc)):
+                tip = k == len(loc) - 1; out['nodes'].append({'name': 'SM_LocTip_%02d' % (c + 1) if tip else 'SM_Hair_TrueLoc_%02d_%02d' % (c + 1, k + 1), 'translation': (loc[k] - at).tolist()}); me = len(out['nodes']) - 1
+                out['nodes'][prev].setdefault('children', []).append(me); at = loc[k]; prev = me
+                if not tip: M = Mh.copy(); M[:3, 3] = np.asarray(pts[k], float); extra.append(np.linalg.inv(M).T.reshape(16)); joints.append(me)
+        ibm = np.concatenate([ibm, np.array(extra)]).astype('<f4')
+    out['skins'].append({'joints': joints, 'inverseBindMatrices': accessor(ibm, 5126, 'MAT4')})
     ps = []
     for p in prims:
         P = np.ascontiguousarray(p['P'], '<f4'); N = np.asarray(p['N'], float); N = np.ascontiguousarray(N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12), '<f4')
