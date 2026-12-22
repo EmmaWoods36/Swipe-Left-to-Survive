@@ -317,4 +317,6 @@ rigging, like the Calamity War characters, and hair that isn't braided should mo
 - `slts_underlayer.py` makes `amy_dressup_v3.glb` from v2: the painted tube top and shorts are now a small strapless bra and low briefs, with
   skin painted over the rest, and the tube top's sculpted folds are smoothed off her waist. Points and triangles keep their order, so body masks still fit.
 - `under` on a piece in `data/closet3d.js` colours the bra (dress, top) or briefs (dress, bottom) to match it (`_underColor` in `js/battle/models3d.js`).
-- Known: the black and white lolita dress has a real hole at the back; matching black briefs hide most of it.
+- The black and white lolita dress was torn open at the back. `slts_lolita_back.py` cuts that out and makes a new back, frill, sash, bow and
+  sleeve frills; `slts_lolita_mask.py` shows the skin the old sleeves and skirt used to hide. Known: on a full kick her standing leg cuts
+  through the front of the skirt.

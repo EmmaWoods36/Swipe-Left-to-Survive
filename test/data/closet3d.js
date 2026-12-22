@@ -76,7 +76,7 @@ export const CLOSET_PARTS = {
   amy3d_dress_gothic_01: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_gothic_01.glb', mask: 'assets/3d/characters/amy/parts/amy3d_dress_gothic_01.mask.json', under: '#121114'},
   amy3d_dress_gothic_02: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_gothic_02.glb', mask: 'assets/3d/characters/amy/parts/amy3d_dress_gothic_02.mask.json', under: '#121114'},
   amy3d_dress_gothic_03: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_gothic_03.glb', mask: 'assets/3d/characters/amy/parts/amy3d_dress_gothic_03.mask.json', under: '#121114'},
-  amy3d_dress_lolita_bw: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_lolita_bw.glb', mask: 'assets/3d/characters/amy/parts/amy3d_dress_lolita_bw.mask.json', under: '#17161a'},
+  amy3d_dress_lolita_bw: {glb: 'test/assets/3d/characters/amy/parts/amy3d_dress_lolita_bw.glb', mask: 'test/assets/3d/characters/amy/parts/amy3d_dress_lolita_bw.mask.json', legs: true, under: '#17161a'},
   amy3d_dress_lolita_pink: {glb: 'assets/3d/characters/amy/parts/amy3d_dress_lolita_pink.glb', mask: 'assets/3d/characters/amy/parts/amy3d_dress_lolita_pink.mask.json', under: '#e9a9b0'},
   amy3d_bottom_pink_pencil: {glb: 'test/assets/3d/characters/amy/parts/amy3d_bottom_pink_pencil.glb', mask: 'assets/3d/characters/amy/parts/amy3d_bottom_pink_pencil.mask.json', legs: true, under: '#b96a72'},
   // Dec 13: latest wardrobe handoff (tools/build_amy_piece.py --compress)
