@@ -331,8 +331,9 @@ rigging, like the Calamity War characters, and hair that isn't braided should mo
   picture. This stretches each patch back over it, smooths the faceted light, recolours stray flecks, and can stop drawing the inside of
   the cloth where it is pressed through the outside (`one=1`). `iron=` evens the back of trouser legs.
 - `slts_lining.py`: a lining just under the cloth, in its colours, moving as her body does, closes holes; the skin beneath is hidden.
-- `slts_rebuild.py`: new varsity jacket, cargos and velour joggers, made on her outline. The old shapes were too far gone.
+- `slts_rebuild.py`: new varsity jacket, cargos and velour joggers, and (Amber: "still patchy") formal blouse and school cardigan, made on her outline.
+  The cardigan's knit is a repeat cut from its own picture (`cloth/cable_knit.jpg`). The old shapes were too far gone.
 - `slts_lolita_back.py` also does the short pink dress. `slts_shoes.py` hides skin inside closed shoes. Shoes are two meshes, not one.
 - All dresses have `legs: true` now. The shimmer pieces, regular pink top, jeans, boots and Goddess pieces were not changed.
-- Known: the school cardigan and knit crop have a gap at the back of the cuffs; white varsity sneakers are rough at the heel; velour hoodie and
+- Known: the knit crop has a gap at the back of the cuffs; white varsity sneakers are rough at the heel; velour hoodie and
   Goddess boots are still rough; shop thumbnails show the old pictures.

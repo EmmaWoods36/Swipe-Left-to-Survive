@@ -13,7 +13,7 @@ def raw(path):
         s, t = np.array(n.get('scale', [1, 1, 1])), np.array(n.get('translation', [0, 0, 0]))
         for p in g['meshes'][n['mesh']]['primitives']: d = {k: L.acc(g, b, p['attributes'][v]).astype(float) for k, v in dict(P='POSITION', N='NORMAL', J='JOINTS_0', W='WEIGHTS_0').items()}; d['P'] = d['P'] * s + t; d['T'] = L.acc(g, b, p['indices'])[:, 0].astype(int).reshape(-1, 3); d['m'] = g['materials'][p['material']]; out.append(d)
     return g, b, out
-def mend(P, T, uv, say='', im=None, light=False, fleck=1.6e-4):
+def mend(P, T, uv, say='', im=None, light=False, fleck=1.6e-4, spare=9.):
     nv = len(P); used = np.zeros(nv, bool); used[T] = True; _, comp = cc(coo_matrix((np.ones(len(T) * 2), (np.r_[T[:, 0], T[:, 1]], np.r_[T[:, 1], T[:, 2]])), (nv, nv)), directed=False); _, w = np.unique(P.round(5), axis=0, return_inverse=True); w = w.ravel(); nw = w.max() + 1
     # split patches into single faces' centres: a big patch has many honest places on the picture
     nf = len(T); fc = P[T].mean(1); fu = uv[T].mean(1); fw = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1) / 2 + 1e-12
@@ -34,10 +34,10 @@ def mend(P, T, uv, say='', im=None, light=False, fleck=1.6e-4):
     if im is not None:
         px = im[(fu[:, 1] % 1 * im.shape[0]).astype(int) % im.shape[0], (fu[:, 0] % 1 * im.shape[1]).astype(int) % im.shape[1]].astype(float); lum = np.log(px @ [.07, .72, .21] + 6); every = coo_matrix((np.ones(len(i)), (i, j)), (nf, nf)).tocsr(); every = every + every.T; ca = np.bincount(chart, fw, nc); small = ca[chart] < fleck; k_ = (~small).astype(float) * fw + small * fw * .02; a_, w_ = lum * k_, k_.copy()
         for _ in range(10): a_, w_ = every @ a_ + a_, every @ w_ + w_; n_ = w_.max() + 1e-30; a_, w_ = a_ / n_, w_ / n_
-        around = a_ / np.maximum(w_, 1e-300); odd = small & np.isfinite(around) & ((lum < around - .32) | (light & (np.abs(lum - around) > .20))); good = np.where(~odd & (np.abs(lum - around) < .15))[0]
+        around = a_ / np.maximum(w_, 1e-300); odd = small & (fc[:, 1] < spare) & np.isfinite(around) & ((lum < around - .32) | (light & (np.abs(lum - around) > .20))); good = np.where(~odd & (np.abs(lum - around) < .15))[0]
         if odd.any() and len(good) > 50:
             from scipy.spatial import cKDTree
-            q_ = cKDTree(fc[good]).query(fc[odd])[1]; FIX = (np.where(odd)[0], fu[good[q_]])
+            oi = np.where(odd)[0]; dn, qn = cKDTree(fc[good]).query(fc[oi], k=40); nb_ = good[qn]; same_ = chart[nb_] == chart[nb_[:, :1]]; wq = same_ / (dn + .002) ** 2; wq /= wq.sum(1, keepdims=True); mid = (fc[nb_] * wq[..., None]).sum(1); mu = (fu[nb_] * wq[..., None]).sum(1); dc, du_ = fc[nb_] - mid[:, None], fu[nb_] - mu[:, None]; Ac = np.einsum('nk,nki,nkj->nij', wq, dc, dc); Ac += np.eye(3) * (np.trace(Ac, axis1=1, axis2=2)[:, None, None] * .03 + 1e-12); Bc = np.einsum('nk,nki,nkj->nij', wq, dc, du_); AF = np.linalg.solve(Ac, Bc); cor = P[T[oi]] - mid[:, None]; cor *= np.minimum(1, .022 / np.linalg.norm(cor, axis=2, keepdims=True).clip(1e-9)); FIX = (oi, mu[:, None] + np.einsum('nki,nij->nkj', cor, AF))      # the cloth next to it carried on across
         else: FIX = None
         print(say, 'flecks', int(odd.sum()))
     else: FIX = None
@@ -53,7 +53,7 @@ def mend(P, T, uv, say='', im=None, light=False, fleck=1.6e-4):
     sol = np.linalg.solve(A, B)[:, 0]; mean = np.stack([np.bincount(W.row, wt * fu[W.col, y], npair) for y in range(2)], 1); off = sol - mean; ln = np.linalg.norm(off, axis=1); cap = 2.2 * np.sqrt(h2) * np.bincount(W.row, wt * ls[W.col], npair); sol = mean + off * np.minimum(1, cap / np.maximum(ln, 1e-12))[:, None]
     # points may now belong to two charts: give each its own copy
     if FIX is not None and len(FIX[0]):                                            # give each fleck the cloth beside it
-        n0 = npair; m_ = len(FIX[0]); pi = pi.reshape(-1, 3).copy(); pi[FIX[0]] = (n0 + np.arange(m_))[:, None]; pi = pi.ravel(); sol = np.concatenate([sol, FIX[1]]); npair = n0 + m_
+        n0 = npair; m_ = len(FIX[0]); pi = pi.reshape(-1, 3).copy(); pi[FIX[0]] = n0 + np.arange(m_ * 3).reshape(-1, 3); pi = pi.ravel(); sol = np.concatenate([sol, FIX[1].reshape(-1, 2)]); npair = n0 + m_ * 3
     vp = T.reshape(-1).astype(np.int64) * npair + pi; uvp, inv = np.unique(vp, return_inverse=True); src = (uvp // npair).astype(int); out = sol[(uvp % npair).astype(int)]; area = lambda u, t: (lambda a, b: np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum() / 2)(u[t[:, 1]] - u[t[:, 0]], u[t[:, 2]] - u[t[:, 0]]); before = area(uv, T); T2 = inv.reshape(-1, 3); after = area(out, T2); print(say, 'charts', nc, 'picture used %.1f%% -> %.1f%%' % (before * 100, after * 100)); 
     # the light: every patch had its own direction too, which made the cloth look faceted. One smooth direction, except over real creases
     fnm = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); un = fnm / np.linalg.norm(fnm, axis=1, keepdims=True).clip(1e-12); ns = np.zeros((nw, 3)); [np.add.at(ns, w[T[:, c]], fnm) for c in range(3)]
@@ -85,7 +85,7 @@ def main(src_, dst, *o_):
         pb = d['m']['pbrMetallicRoughness']; t = pb.get('baseColorTexture')
         if 'iron' in opt: IP = iron(d['P'], d['T'], *map(float, opt['iron'].split(','))); d['P'] = IP; S0, T0 = np.array(node.get('scale', [1, 1, 1])), np.array(node.get('translation', [0, 0, 0])); p['attributes'] = dict(p['attributes']); p['attributes']['POSITION'] = accessor(((IP - T0) / S0).astype('<f4'), {'componentType': 5126, 'type': 'VEC3'}, True)
         if not t or d['m']['name'].startswith('Amy_'): continue
-        x = XF[p['material']]; k = 'TEXCOORD_%d' % x.get('texCoord', t.get('texCoord', 0)); im = cv2.imdecode(np.frombuffer(L.image_bytes(g, bytes(blob), t['index'])[0], np.uint8), 1); uv = L.acc(g, bytes(blob), p['attributes'][k]).astype(float) * np.array(x.get('scale', [1, 1])) + np.array(x.get('offset', [0, 0])); s, T2, out, vn = mend(d['P'], d['T'], uv, d['m']['name'][:24], cv2.blur(im, (3, 3)), opt.get('light') == '1', float(opt.get('fleck', 1.6)) * 1e-4)
+        x = XF[p['material']]; k = 'TEXCOORD_%d' % x.get('texCoord', t.get('texCoord', 0)); im = cv2.imdecode(np.frombuffer(L.image_bytes(g, bytes(blob), t['index'])[0], np.uint8), 1); uv = L.acc(g, bytes(blob), p['attributes'][k]).astype(float) * np.array(x.get('scale', [1, 1])) + np.array(x.get('offset', [0, 0])); s, T2, out, vn = mend(d['P'], d['T'], uv, d['m']['name'][:24], cv2.blur(im, (3, 3)), opt.get('light') == '1', float(opt.get('fleck', 1.6)) * 1e-4, float(opt.get('spare', 9)))
         def move(at, mm):
             for n in list(at):
                 if n == k: continue

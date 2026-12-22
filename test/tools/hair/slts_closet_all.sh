@@ -3,6 +3,8 @@
 T=$(cd "$(dirname "$0")" && pwd); R=$T/../../..; IN=$R/assets/3d/characters/amy/parts; OUT=$R/test/assets/3d/characters/amy/parts; cd "$1" || exit 1
 un(){ npx gltfpack -i "$1" -o "$2" -noq -kn -km -ke -si 1 >/dev/null 2>&1; }; pk(){ npx gltfpack -i "$1" -o $OUT/amy3d_$2.glb -cc -kn -km -vtf -ke >/dev/null 2>&1; }
 [ -f base.raw.glb ] || un $R/assets/3d/characters/amy/amy_dressup_v2.glb base.raw.glb
+# her outline first (the new pieces are made on it)
+W=$T/_work; if [ ! -f $W/body_v3.npy ]; then un $IN/amy3d_top_lilac_puffer_top.glb p.raw.glb; python3 $T/slts_lining.py p.raw.glb base.raw.glb b.glb - /tmp/m.json >/dev/null; un $R/test/assets/3d/characters/amy/amy_dressup_v3.glb v3.raw.glb; python3 $T/slts_body_v3.py base.raw.glb v3.raw.glb; fi
 while IFS='|' read -r n m k o; do [ -z "$n" ] && continue; [ -z "$2" ] || [[ $n == *$2* ]] || continue; echo "== $n"
   case $k in rebuild) python3 $T/slts_rebuild.py $o base.raw.glb a.glb $OUT/amy3d_$n.mask.json; pk a.glb $n; continue;; esac
   un $IN/amy3d_$n.glb p.raw.glb; python3 $T/slts_uv_mend.py p.raw.glb a.glb $m; M=$IN/amy3d_$n.mask.json
@@ -14,8 +16,6 @@ while IFS='|' read -r n m k o; do [ -z "$n" ] && continue; [ -z "$2" ] || [[ $n 
     shoes) python3 $T/slts_shoes.py a.glb $OUT/amy3d_$n.mask.json $o; cp a.glb b.glb;;
     *) cp a.glb b.glb;; esac
   pk b.glb $n; done <<'L'
-top_formal_blouse|one=1|line|close=6
-top_school_cardigan_top|one=1|line|trim=.592 hem=.588 reach=.07 most=.05 odd=.35
 top_pink_varsity_cargo_layered_jacket|one=1|line|
 top_pink_velour_tracksuit_hoodie|light=1 fleck=4 one=1|line|
 top_black_purple_track_set_track_jacket|one=1|line|
@@ -26,7 +26,7 @@ top_pink_varsity_pleats_layered_jacket||line|
 top_lilac_puffer_top|one=1|line|
 top_knit_crop|one=1|line|reach=.085 most=.06
 top_black_leather_jacket_top||line|sleeves=0
-bottom_denim_shorts|light=1 fleck=3.5 one=1||
+bottom_denim_shorts|light=1 fleck=3.5 spare=.545 one=1||
 bottom_formal_trousers|one=1 iron=.30,.52||
 bottom_lavender_sweatpants|light=1 fleck=3 one=1 iron=.27,.52||
 bottom_black_purple_track_set_leggings|one=1||
@@ -59,4 +59,6 @@ shoes_pink_high_heels|||
 bottom_pink_velour_tracksuit_joggers||rebuild|joggers
 bottom_pink_varsity_cargo_pants||rebuild|cargos
 top_pink_varsity_jacket||rebuild|varsity
+top_formal_blouse||rebuild|blouse
+top_school_cardigan_top||rebuild|school
 L

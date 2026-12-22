@@ -72,6 +72,9 @@ w0, w = w, w.copy()
 if FORCE.any(): lm = np.log(col @ [.21, .72, .07] + .02); ar = known & (armB > .5); w[ar & (np.abs(lm - np.median(lm[ar])) > float(opt.get('odd', .9)))] = 0; known_f = (w > 0)[:, None]      # odd colours seen through a torn sleeve
 c1, _ = spread(col, w, 3); c3, k_ = spread(col, w, 60); c4, _ = spread(col, w, 900); C = np.where(known_f, c1, np.where((k_ > .02)[:, None], c3, c4)); fc = C.copy()
 for _ in range(400): fc = np.where(known_f, C, M @ fc)
+if 'plain' in opt: pl = np.quantile(CC[(CC @ [.21, .72, .07]) > np.median(CC @ [.21, .72, .07])], .5, axis=0); fc = fc * (1 - float(opt['plain'])) + pl * float(opt['plain'])      # one colour of cloth throughout
+skin_ = m_.copy()
+if opt.get('closed') == '1': top_ = zone & (armB < .4) & (P[:, 1] > .66) & (P[:, 1] < .768); m_ = m_ | top_
 Q = P + N * D_[:, None]; keep = m_[F].all(1); K, FT = L.compact(dict(P=Q, D=D, C=fc.clip(0, 1)), F[keep]); print('holes closed: %.0f cm2' % ((area * (m_ & ~seen)).sum() * 1e4), 'lining', len(FT), 'triangles')
 if 'trim' in opt:                                                              # scraps of other clothes hanging below the hem
     ty = float(opt['trim'])
@@ -94,7 +97,7 @@ while len(blob) % 4: blob.append(0)
 g['buffers'] = [{'byteLength': len(blob)}]; js = json.dumps(g, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
 with open(sys.argv[3], 'wb') as f_: f_.write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(blob)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(blob), b'BIN\0') + bytes(blob))
 # ---- hide her skin beneath it
-g0, b0 = L.load(L.BASE_GLB); nb = [n for n in g0['nodes'] if n.get('name') == 'Amy_Body'][0]; prs = g0['meshes'][nb['mesh']]['primitives']; old = json.load(open(sys.argv[4])) if sys.argv[4] != '-' else None; deep = shrink(m_, 2); tr = cKDTree(P); res = {'v': 1, 'body': 'assets/3d/characters/amy/amy_dressup_v2.glb', 'reach': reach, 'prims': []}
+g0, b0 = L.load(L.BASE_GLB); nb = [n for n in g0['nodes'] if n.get('name') == 'Amy_Body'][0]; prs = g0['meshes'][nb['mesh']]['primitives']; old = json.load(open(sys.argv[4])) if sys.argv[4] != '-' else None; deep = shrink(skin_, 2); tr = cKDTree(P); res = {'v': 1, 'body': 'assets/3d/characters/amy/amy_dressup_v2.glb', 'reach': reach, 'prims': []}
 for i, p in enumerate(prs):
     X = L.acc(g0, b0, p['attributes']['POSITION']).astype(float); I = L.acc(g0, b0, p['indices']).reshape(-1, 3).astype(int); hide = np.unpackbits(np.frombuffer(base64.b64decode(old['prims'][i]['hide']), np.uint8), bitorder='little')[:len(I)].astype(bool) if old else np.zeros(len(I), bool); n0 = hide.sum(); dd, ii = tr.query(X); un = deep[ii] & (dd < .02); hide |= un[I].all(1) & (X[I][..., 1].max(1) < .775); pad = np.zeros((len(I) + 7) // 8 * 8, np.uint8); pad[:len(I)] = hide; res['prims'].append({'verts': len(X), 'tris': len(I), 'hidden': int(hide.sum()), 'hide': base64.b64encode(np.packbits(pad, bitorder='little').tobytes()).decode()}); print('skin hidden', n0, '->', hide.sum())
 json.dump(res, open(sys.argv[5], 'w'), separators=(',', ':'))
