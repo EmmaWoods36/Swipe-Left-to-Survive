@@ -165,6 +165,13 @@ export class ModelFighter {
     this.expr = {};      // morph name -> {from,to,t}
     this.flash = 0; this.opacity = 1;
     this.parts = {};     // slot -> Object3D
+    // hairLocks: long hair that is part of the model itself but has joints of its own (test/tools/faces/slts_body_hair.py):
+    // it moves section by section, with the same motion as Amy's loose hairstyles (hairLocks.js)
+    this.ownHair = null;
+    if(entry.hairLocks) try {
+      const bones = {}; this.root.traverse(o => { if(o.isBone && !bones[o.name]) bones[o.name] = o; });
+      this.ownHair = createHairLocks(this.root, this.root, bones, entry.hairLocks === true ? {kind: 'loose'} : entry.hairLocks);
+    } catch(err){ console.warn('hair joints failed, the hair stays still', err); }
     this.play('idle');
   }
 
@@ -512,6 +519,7 @@ export class ModelFighter {
       for(const [b, q] of p.poseFix.rot) b.quaternion.multiply(q);
     }
     for(const p of Object.values(this.parts)) if(p.skirt) p.skirt.update();
+    if(this.ownHair && this.root.visible) hairs.push(this.ownHair);
     for(const h of hairs) h.update(dt);     // last, once every joint is where it will be drawn
     for(const m of this.morphMeshes){
       for(const [k, e] of Object.entries(this.expr)){
