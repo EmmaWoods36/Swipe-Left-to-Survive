@@ -100,7 +100,7 @@ def run(i,dbg=True):
             h1=sm(1.15,.8,np.hypot((rx+.34)/.20,(ry+.36)/.20))[...,None];h2=sm(1.2,.7,np.hypot((rx-.36)/.10,(ry-.34)/.10))[...,None]*.75;ball=ball*(1-h1)+np.array([250,252,255.])*h1;ball=ball*(1-h2)+np.array([235,240,245.])*h2
             out=out*(1-op[...,None])+ball*op[...,None];ink=np.maximum(ink,op)
             # brow
-            t=(uu-bin_)/(bout-bin_);bx=(x0+t*(x1-x0));by=(v-c.get('by',0)-brr*(uu-(bin_+bout)/2)*1.)/vv**.5+0*uu;bxx=bx/sc;byy=(by+ (ea*0))/sc;sx=(bxx*ic-byy*is_)*(-1 if flip else 1)+oi[0];sy=bxx*is_+byy*ic+oi[1];mpx,mpy=f32(sx*X4-.5),f32(sy*X4-.5);bm=rm(G(brow,2.))*ok*c.get('ba',.96);bt=np.stack([rm(btex[...,k]) for k in range(3)],-1);out=out*(1-bm[...,None])+bt*bm[...,None];ink=np.maximum(ink,bm)
+            t=(uu-bin_)/(bout-bin_);bx=(x0+t*(x1-x0));by=(v-c.get('by',0 if c.get('w') else 10)-brr*(uu-(bin_+bout)/2)*1.)/vv**.5+0*uu;bxx=bx/sc;byy=(by+ (ea*0))/sc;sx=(bxx*ic-byy*is_)*(-1 if flip else 1)+oi[0];sy=bxx*is_+byy*ic+oi[1];mpx,mpy=f32(sx*X4-.5),f32(sy*X4-.5);bm=rm(G(brow,2.))*ok*c.get('ba',.96);bt=np.stack([rm(btex[...,k]) for k in range(3)],-1);out=out*(1-bm[...,None])+bt*bm[...,None];ink=np.maximum(ink,bm)
     if c.get('nose'):
         nt=c['nose'][1];sd=np.exp(-((np.abs(u)-30)/13)**2)*sm(10,nt-20,v)*sm(nt+26,nt+4,v)*.10+np.exp(-(u/30)**2-((v-nt-20)/11)**2)*.18;out=out*(1-sd[...,None]*np.array([1.15,1.05,.85]));no_=np.exp(-((np.abs(u)-15)/8)**2-((v-nt-10-.02*(np.abs(u)-15)**2)/4)**2)[...,None]*.75;out=out*(1-no_)+np.array([38,34,70.])*no_
     if 'm' in c:                                                                 # a mouth of its own: the old one was a few smeared squares

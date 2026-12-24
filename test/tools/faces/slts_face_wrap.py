@@ -50,7 +50,7 @@ def wrap(i,out):
     lab=cv2.distanceTransformWithLabels((~m).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)[1];ys,xs=np.nonzero(m);nr=np.zeros(lab.max()+1,int);nr[lab[ys,xs]]=np.arange(len(ys));k=nr[lab];im=im[ys[k],xs[k]];im=im.clip(0,255).astype(np.uint8)
     x0,x1=max(r.mx-330,0),min(r.mx+330,SZ);fv=r.V[np.unique(r.T[front])];y0,y1=int(max(fv[:,1].min()-6,0)),int(min(fv[:,1].max()+6,SZ));x0,x1=int(max(min(x0,fv[:,0].min()-6),0)),int(min(max(x1,fv[:,0].max()+6),SZ));crop=im[y0:y1,x0:x1];tw=1024;crop=cv2.resize(crop,(tw,1024),interpolation=cv2.INTER_AREA);uvn=lambda q:np.stack([(q[:,0]-x0)/(x1-x0),(q[:,1]-y0)/(y1-y0)],1)
     jpg=cv2.imencode('.jpg',crop,[1,93])[1].tobytes()
-    vi=np.unique(r.T[front]);mp=np.full(len(r.P),-1);mp[vi]=np.arange(len(vi));PP=[r.P[vi]];NN=[nrm(r,vi,c.get('nb',.4))];UU=[uvn(r.V[vi])];TT=[mp[r.T[front]]];src=[vi];n0=len(vi);fv_=np.unique(r.T[r.face]);kd=cKDTree(r.P[fv_])
+    vi=np.unique(r.T[front]);mp=np.full(len(r.P),-1);mp[vi]=np.arange(len(vi));PP=[r.P[vi]];NN=[nrm(r,vi,c.get('nb',.25))];UU=[uvn(r.V[vi])];TT=[mp[r.T[front]]];src=[vi];n0=len(vi);fv_=np.unique(r.T[r.face]);kd=cKDTree(r.P[fv_])
     for p_,n_,q_,t_ in parts: PP.append(p_);NN.append(n_);UU.append(uvn(q_));TT.append(t_+n0);src.append(fv_[kd.query(p_)[1]]);n0+=len(p_)
     PP,NN,UU,TT,src=map(np.concatenate,(PP,NN,UU,TT,src));J=r.d['J'][src].astype(int);Wt=r.d['W'][src]
     # the parts of the sheets belong to the head alone, so eyes never slide on the skull
