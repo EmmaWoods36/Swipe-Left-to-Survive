@@ -337,3 +337,8 @@ rigging, like the Calamity War characters, and hair that isn't braided should mo
 - All dresses have `legs: true` now. The shimmer pieces, regular pink top, jeans, boots and Goddess pieces were not changed.
 - Known: the knit crop has a gap at the back of the cuffs; white varsity sneakers are rough at the heel; velour hoodie and
   Goddess boots are still rough; shop thumbnails show the old pictures.
+
+## Moving hair for the other women (Dec 24)
+`slts_body_hair.py <id> <in.raw.glb> <out.glb>`: Jade, Chloe, Mia, Ivy, Camila, Christy. Their hair is part of the body, so the loose part is given joints of its own; the face and everything on the skull stay exactly as made.
+In = the original `assets/3d/characters/<id>/model.glb` unpacked (`npx gltfpack -noq -kn -km -ke -si 1`). Needs `ras.so` in `SLTS_WORK` (`gcc -O3 -ffast-math -shared -fPIC slts_body_hair_ras.c -o ras.so -lm`). Switched on by `hairLocks` in `data/characterModels.js`; moved by `js/battle/hairLocks.js`.
+The repainted faces of the same day were taken back out: Amber liked the originals better. Don't redo them.

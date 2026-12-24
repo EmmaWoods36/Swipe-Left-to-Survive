@@ -54,13 +54,13 @@ export const CHARACTER_MODELS = {
   goddess_amy: {name: "Goddess Amy", group: 'transformation', status: 'approved', glb: 'assets/3d/characters/goddess_amy/model.glb', reference: 'assets/3d/references/goddess_amy/front.png', pilot: true, clips: AMY_CLIPS},
   malik: {name: "Malik", group: 'friends', status: 'approved', glb: 'assets/3d/characters/malik/model.glb', clips: CAST_CLIPS, reference: 'assets/3d/references/malik/front.png', pilot: true},   // Dec 13: Amber's Tripo model (Malik.zip), tools/build_cast_model.py
   min: {name: "Min", group: 'friends', status: 'approved', glb: 'assets/3d/characters/min/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
-  jade: {name: "Jade", group: 'friends', status: 'approved', glb: 'assets/3d/characters/jade/model.glb', clips: CAST_CLIPS, props: true},
-  chloe: {name: "Chloe", group: 'friends', status: 'approved', glb: 'assets/3d/characters/chloe/model.glb', clips: CAST_CLIPS, props: true, skullMarkerFix: 0.948},
-  mia: {name: "Mia", group: 'friends', status: 'approved', glb: 'assets/3d/characters/mia/model.glb', clips: CAST_CLIPS, mechanicsTest: true, skullMarkerFix: 0.968},
+  jade: {name: "Jade", group: 'friends', status: 'approved', glb: 'test/assets/3d/characters/jade/model.glb', clips: CAST_CLIPS, hairLocks: {kind: 'loose'}, props: true},
+  chloe: {name: "Chloe", group: 'friends', status: 'approved', glb: 'test/assets/3d/characters/chloe/model.glb', clips: CAST_CLIPS, hairLocks: {kind: 'loose'}, props: true, skullMarkerFix: 0.948},
+  mia: {name: "Mia", group: 'friends', status: 'approved', glb: 'test/assets/3d/characters/mia/model.glb', clips: CAST_CLIPS, hairLocks: {kind: 'loose'}, mechanicsTest: true, skullMarkerFix: 0.968},
   xavier: {name: "Xavier", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/xavier/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   james: {name: "James", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/james/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   andrew: {name: "Andrew", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/andrew/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
-  christy: {name: "Christy", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/christy/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
+  christy: {name: "Christy", group: 'green_flags', status: 'approved', glb: 'test/assets/3d/characters/christy/model.glb', clips: CAST_CLIPS, hairLocks: {kind: 'loose'}, mechanicsTest: true},
   two_am: {name: "Jay / The 2 A.M. Summoner", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/two_am/model.glb', clips: CAST_CLIPS},   // Dec 13: Amber's Tripo model (Jay.zip), tools/build_cast_model.py
   preference: {name: "Connor / The Preference Paladin", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/preference/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   house_date: {name: "Terrence / House Date Economist", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/house_date/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
@@ -82,9 +82,9 @@ export const CHARACTER_MODELS = {
   julian_softboi_savior: {name: "Julian Cross", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/julian_softboi_savior/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
   love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/love_bomber/model.glb', clips: CAST_CLIPS, props: true},
   normal_fake: {name: "Evan / Guy Who Seems Normal", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/normal_fake/model.glb', clips: CAST_CLIPS},   // Dec 13: clean Evan; mask + purple lightning come from data/moveVisuals.js
-  ivy_mercer: {name: "Ivy Mercer", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/ivy_mercer/model.glb', clips: CAST_CLIPS, props: true},
+  ivy_mercer: {name: "Ivy Mercer", group: 'red_flags', status: 'approved', glb: 'test/assets/3d/characters/ivy_mercer/model.glb', clips: CAST_CLIPS, hairLocks: {kind: 'loose'}, props: true},
   simone_brooks: {name: "Simone Brooks", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/simone_brooks/model.glb', clips: CAST_CLIPS, props: true},
-  camila_reyes: {name: "Camila Reyes", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/camila_reyes/model.glb', clips: CAST_CLIPS, props: true},
+  camila_reyes: {name: "Camila Reyes", group: 'red_flags', status: 'approved', glb: 'test/assets/3d/characters/camila_reyes/model.glb', clips: CAST_CLIPS, hairLocks: {kind: 'loose'}, props: true},
   algorithm: {name: "The Algorithm", group: 'boss', status: 'approved', glb: 'assets/3d/characters/algorithm/model.glb', reference: 'assets/3d/references/algorithm/front.png', clips: CAST_CLIPS, props: true},
   pattern: {name: "The Pattern", group: 'boss', status: 'approved', glb: 'assets/3d/characters/pattern/model.glb', reference: 'assets/3d/references/pattern/front.png', pilot: true, clips: CAST_CLIPS, props: true},
   eli: {name: "Eli", group: 'npc', status: 'pending', glb: 'assets/3d/characters/eli/model.glb', proposedHeightCm: 175},
