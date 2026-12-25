@@ -3,7 +3,7 @@
 //
 // Sources (all approved art, nothing generated for this):
 //   - Amy, Goddess Amy, Malik, The Pattern: expression sets from Shun's portrait pilot (V4 sheets).
-//     Amy's are shown in their Dec 13 head-to-boots versions (assets/portraits/talk/amy/extended/).
+//     Amy's are shown in their Dec 13 head-to-boots versions (test/assets/portraits/talk/amy/soft/).
 //     Malik's set is color-matched to Amy's (originals in assets/portraits/talk/malik/previous/).
 //   - Min, Chloe, Jade, Mia, Eli, Sabrina, Val: their original scene sprite sets, sorted by mood
 //     (data/talkPortraitManifest.js, built by tools/build_talk_portraits.py).
@@ -41,8 +41,12 @@ const pilot = (id, names = MOODS, alias = {}) => {
 // cover more of the screen like everybody else"). Same six moods, same faces at the same size; the rest of her now
 // continues behind the dialogue box the way everyone else's does. Her old busts stay where they were: they are the
 // fallback if a long picture fails to load, and the fight screen's health card still crops its little face from them.
-const AMY_BUSTS = pilot('amy');
-const amyLong = () => ({moods: Object.fromEntries(MOODS.map(m => [m, [`test/assets/portraits/talk/amy/extended/${m}_long.webp`]])), source: 'extended set (Dec 13)'});
+// Dec 24: "take out the paper hair" (Amber). The same twelve pictures with the soft afro from her prologue picture instead
+// of the coils that looked like rolled paper; faces and clothes unchanged (test/tools/portraits/amy_soft_afro.py). The
+// old ones are still in assets/portraits/talk/amy/, unused.
+const AMY_SOFT = 'test/assets/portraits/talk/amy/soft/';
+const AMY_BUSTS = {moods: Object.fromEntries(MOODS.map(m => [m, [`${AMY_SOFT}${m}.webp`]]))};
+const amyLong = () => ({moods: Object.fromEntries(MOODS.map(m => [m, [`${AMY_SOFT}${m}_long.webp`]])), source: 'extended set (Dec 13), soft afro (Dec 24)'});
 // A boss set has its own six moods. ChatGPT's notes with the art say how the usual six map onto them
 // (amused -> smug, skeptical -> smug, uncomfortable -> upset, angry -> menacing); defeated and triumphant are only for
 // the lines after a fight is decided.
@@ -126,7 +130,7 @@ export function bossPortrait(id, mood = 'neutral'){
 }
 // The bust-only version of a portrait, where one exists: what to show if the long picture can't load
 export function talkPortraitFallback(src){
-  const m = /\/extended\/(\w+)_long\.webp$/.exec(src || '');
+  const m = /\/(?:extended|soft)\/(\w+)_long\.webp$/.exec(src || '');
   return m && AMY_BUSTS.moods[m[1]] ? AMY_BUSTS.moods[m[1]][0] : null;
 }
 // A portrait for a small face crop (the fight screen's health cards): Amy's bust, not her head-to-boots picture

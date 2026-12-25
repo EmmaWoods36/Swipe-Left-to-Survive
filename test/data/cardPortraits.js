@@ -3,7 +3,7 @@
 // every head is the same size and in the same spot. h: picture height, t: its top, l: its left edge, all in percent
 // of the card (h and t of its height, l of its width).
 export const CARD_PORTRAITS = {
-  amy: {src: 'assets/portraits/talk/amy/neutral.webp', h: 123.3, t: -11.8, l: -8.2},
+  amy: {src: 'test/assets/portraits/talk/amy/soft/neutral.webp', h: 123.3, t: -11.8, l: -8.2},
   malik: {src: 'assets/portraits/talk/malik/determined_10.webp', h: 125.0, t: 11.5, l: -5.7},
   min: {src: 'assets/portraits/talk/min/neutral_15.webp', h: 181.2, t: -9.3, l: -32.9},
   jade: {src: 'assets/portraits/talk/jade/neutral_17.webp', h: 149.7, t: -1.1, l: -32.5},
