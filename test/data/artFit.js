@@ -12,9 +12,11 @@
 // 1.04 to 1.08. Three numbers also correct old measurements that were off (checked with the lines drawn over the
 // pictures on Dec 14): Malik's chin was read too high, which drew him about 15% big; James's and Min's too low, which
 // drew them 13% and 8% small.
+// Dec 25 (Amber: "Why is Jade so much bigger?"): measured from the drawn faces at game size (pupils to the real chin),
+// Jade, Val, Sabrina and Xavier came out 10-20% bigger than the rest, because their recorded chin lines sit too high.
 export const HEAD_FIT = {
-  amy: 1, jade: 1, chloe: 1, mia: 1, christy: 1.07,
-  andrew: 1.04, malik: 0.94, min: 1.19, xavier: 1.10, james: 1.26,
+  amy: 1, jade: 0.87, chloe: 1, mia: 1, christy: 1.07,
+  andrew: 1.04, malik: 0.94, min: 1.19, xavier: 1.00, val: 0.91, sabrina: 0.95, james: 1.26,
   camila_reyes: 1.05, ivy_mercer: 1.08
 };
 const NARROW = 1.10;   // every other villain
