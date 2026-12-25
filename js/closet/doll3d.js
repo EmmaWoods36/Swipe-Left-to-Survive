@@ -122,7 +122,7 @@ export function renderDoll3d(stage, outfit){
     const parts = partsForOutfit(outfit, {hairBaked: !!entry.hairBaked});
     Promise.allSettled(parts.map(({slot, part}) => loadGLB(part.glb).then(g => m.equipPart(slot, g, part))))
       .then(res => {
-        if(res.some((r, i) => r.status === 'rejected' && parts[i].slot === 'hair')){ m.dispose(); return fallback2d(stage, outfit); }
+        if(res.some((r, i) => r.status === 'rejected' && (parts[i].slot === 'hair' || parts[i].slot === 'head'))){ m.dispose(); return fallback2d(stage, outfit); }
         show();
       });
   }).catch(err => { console.warn('3D closet doll failed', err); if(V === v && v.token === token) fallback2d(stage, outfit); });

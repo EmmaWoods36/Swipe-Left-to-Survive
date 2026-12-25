@@ -13,7 +13,9 @@ let category = 'hair', page = 0, routes = {}, preview = null;
 let tabChosen = false;   // has the player picked a tab herself? Until then each screen opens on its most useful one
 const PAGE_SIZE = 6;
 // What a tab holds on this screen: the closet shows what she owns, the shop and fitting room what is sold
-function itemsFor(cat,mode){ return CLOSET_ITEMS.filter(i=>i.category===cat && wardrobeVisible(i) && (mode==='closet'?ownsItem(state,i):i.shopVisible!==false)); }
+// Dec 15 (Amber): hair is no longer sold at Heart & Hem. Styles are chosen at Crown & Coil in the mall; the closet still
+// lists the styles she owns so she can switch between them at home.
+function itemsFor(cat,mode){ if(cat==='hair' && mode!=='closet') return []; return CLOSET_ITEMS.filter(i=>i.category===cat && wardrobeVisible(i) && (mode==='closet'?ownsItem(state,i):i.shopVisible!==false)); }
 // Tabs for this screen: the ones with something in them. The closet also keeps a tab for anything the shop sells,
 // so an empty Dresses tab still points her to Heart & Hem. Pieces that are neither hers nor for sale (the Goddess
 // set before it unlocks) get no tab: the shop used to show empty Hats and Goddess tabs saying the collection was

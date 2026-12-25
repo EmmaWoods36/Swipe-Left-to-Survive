@@ -67,6 +67,9 @@ function speakerName(characterId){
   if(gf) return state.lang === 'ja' ? (gf.jaName || gf.name) : gf.name;
   const friend = FRIENDS[characterId];
   if(friend) return state.lang === 'ja' ? friend.jaName : friend.name;
+  // Crown & Coil staff (Dec 15): Cherise owns the salon, Cameron works the wash station
+  if(characterId === 'cherise') return state.lang === 'ja' ? 'シェリース' : 'Cherise';
+  if(characterId === 'cameron') return state.lang === 'ja' ? 'キャメロン' : 'Cameron';
   return ({val: 'Val',sabrina: 'Sabrina',eli: 'Eli'})[characterId] || characterId;
 }
 
@@ -93,6 +96,8 @@ function resolveSceneSprite(characterId, lineIndex){
 }
 
 // Build speaker registry from scene lines
+// scene sprites drawn waist-up that should not fade at the bottom (see the 'solid' class in css/game.css)
+const SOLID_SCENE_SPRITES = new Set(['cherise', 'cameron']);
 function buildSpeakerRegistry(lines){
   const registry = {};
   lines.forEach(line => {
@@ -374,6 +379,9 @@ function renderLine(){
         if(isPortrait) applyTalkFrame(img, sceneId, spritePath);   // Amy's scale, standing at their real height next to her
         // colour evened out across the cast (data/artFit.js): the washed-out sets gain colour, the villains a little light
         if(isPortrait) gradeArt(img, sceneId);
+        // Dec 15 (Amber: "why are Cherise and Cameron like fading?"): a framed sprite fades out over its bottom fifth, which
+        // suits a bust but washed out the salon staff from the waist down. Theirs stay solid down to the dialogue box.
+        spriteEl.classList.toggle('solid', !isPortrait && SOLID_SCENE_SPRITES.has(sceneId));
         if(!isPortrait) frameBust(img, spriteEl);   // expression portraits are already torso-up: same frame and scale as Amy's
       }
     }
@@ -569,7 +577,8 @@ function frameBust(img, box){
   const run = () => {
     const wrap = document.querySelector('.vn-wrap');
     // sit right on top of the panel; with portraits (no tab row) that's the box's own top edge
-    if(layer().classList.contains('with-amy')) box.style.setProperty('--vn-box-h', (boxTop() + 4) + 'px');
+    // (a solid sprite also runs down to the box itself when she is alone on screen, not to the top of the name-tab row)
+    if(layer().classList.contains('with-amy') || box.classList.contains('solid')) box.style.setProperty('--vn-box-h', (boxTop() + 4) + 'px');
     else if(wrap) box.style.setProperty('--vn-box-h', wrap.offsetHeight + 'px');
     box.classList.add('framed');
     if(!img.naturalWidth || !box.clientHeight) return;
