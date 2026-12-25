@@ -50,7 +50,6 @@ function tagHud(){
   // The "test look" marker rides in the bar next to the chips, so it takes its own space and can't sit on top of
   // anything. As a floating pill it covered the map's time-of-day chip and the LoveLoop notice, and on a phone the
   // HP chip (ChatGPT's QA, Dec 13).
-  if(!hud.querySelector('.polish-tag')){ const t = el('span', 'polish-tag', 'TEST'); t.title = 'Test look: polish pass 1'; hud.prepend(t); }
 }
 
 // ------------------------------------------------------------------ battle: faces on the health cards

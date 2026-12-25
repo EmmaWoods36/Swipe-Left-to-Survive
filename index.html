@@ -9,9 +9,9 @@
   <title>Swipe Left to Survive v2</title>
   <link rel="stylesheet" href="css/game.css?v=35" />
   <link rel="icon" href="data:,">
-  <!-- Visual polish, pass 1 (TEST). Off unless the address has ?polish=1; ?polish=0 turns it off again. -->
+  <!-- Visual polish, pass 1. On for everyone (Amber: push, Dec 24); ?polish=0 turns it off, ?polish=1 back on. -->
   <link rel="stylesheet" href="css/polish.css?v=4" />
-  <script>try{var q=new URLSearchParams(location.search).get('polish');if(q==='1')sessionStorage.setItem('slts_polish','1');if(q==='0')sessionStorage.removeItem('slts_polish');if(sessionStorage.getItem('slts_polish')==='1')document.documentElement.classList.add('polish');}catch(e){}</script>
+  <script>try{var q=new URLSearchParams(location.search).get('polish');if(q==='0')sessionStorage.setItem('slts_polish','0');if(q==='1')sessionStorage.removeItem('slts_polish');if(sessionStorage.getItem('slts_polish')!=='0')document.documentElement.classList.add('polish');}catch(e){document.documentElement.classList.add('polish');}</script>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -35,7 +35,7 @@
     </main>
   </div>
 
-  <script type="module" src="js/main.js?v=160"></script>
-  <script type="module">if(document.documentElement.classList.contains('polish')) import('./js/polish/polish.js?v=3').catch(e => console.warn('polish look not loaded', e));</script>
+  <script type="module" src="js/main.js?v=161"></script>
+  <script type="module">if(document.documentElement.classList.contains('polish')) import('./js/polish/polish.js?v=4').catch(e => console.warn('polish look not loaded', e));</script>
 </body>
 </html>
