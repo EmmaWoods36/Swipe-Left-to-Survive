@@ -771,7 +771,8 @@ body.stage3d .fighter-row{visibility:hidden}
 @media (max-height:500px) and (orientation:landscape){
   .battle-layout{grid-template-rows:auto 1fr auto}
   .battle-bars{padding:5px 10px;gap:8px}
-  .hp-card{padding:5px 9px;border-radius:12px}
+  .hp-card{padding:5px 9px;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-content:start}
+  .hp-card>.hp-label,.hp-card>.hp-stack{grid-column:1/-1}
   .hp-label{font-size:11px;margin-bottom:3px}
   .segmented{height:8px}
   .delusion-meter,.hype-meter{margin-top:3px;font-size:10px}

@@ -297,7 +297,7 @@ function setAmy(){
       const show = () => { if(!S || S.token !== token) return; swapSlot('amy', {model: m, obj: m.group, h: m.heightUnits}); applyPose(); dressing(false); };
       if(!entry.parts) return show();
       initializeWardrobe(state);
-      const parts = partsForOutfit(state.outfit, {hairBaked: !!entry.hairBaked});
+      const parts = partsForOutfit(state.outfit, {hairBaked: !!entry.hairBaked, clothesBaked: !!entry.clothesBaked});
       Promise.allSettled(parts.map(({slot, part}) => loadGLB(part.glb).then(g => m.equipPart(slot, g, part))
         .catch(err => { console.warn('closet part failed', part.glb, err); throw err || new Error('failed'); })))
         .then(res => {
