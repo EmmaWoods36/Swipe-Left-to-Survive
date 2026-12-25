@@ -771,7 +771,8 @@ body.stage3d .fighter-row{visibility:hidden}
 @media (max-height:500px) and (orientation:landscape){
   .battle-layout{grid-template-rows:auto 1fr auto}
   .battle-bars{padding:5px 10px;gap:8px}
-  .hp-card{padding:5px 9px;border-radius:12px}
+  .hp-card{padding:5px 9px;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;column-gap:12px;align-content:start}
+  .hp-card>.hp-label,.hp-card>.hp-stack{grid-column:1/-1}
   .hp-label{font-size:11px;margin-bottom:3px}
   .segmented{height:8px}
   .delusion-meter,.hype-meter{margin-top:3px;font-size:10px}
@@ -1377,3 +1378,14 @@ body.reduced-motion #dialogueLayer.boss-jolt::after,body.reduced-motion .vn-boss
 @media(max-width:700px){.salon-swatch{width:26px;height:26px;min-width:26px}.salon-colors{gap:5px;margin:5px 0 0}.salon-colors-label{flex-basis:100%;font-size:12px}}
 /* Crown & Coil has ten styles: smaller cards, four across on a wide screen, so two rows show without scrolling */
 @media(min-width:900px){.salon-screen .wardrobe-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.salon-screen .wardrobe-card{padding:7px;gap:4px}.salon-screen .wardrobe-card img{max-height:92px;object-fit:contain}.salon-screen .wardrobe-card b{font-size:12.5px;line-height:1.2}}
+
+/* ---- Christmas playtest (Amber, Dec 25) ---- */
+/* "Cherise convo sprite is enough": whenever the character stands on screen, their little name card is left out */
+#dialogueLayer:has(.vn-scene-sprite img) .vn-tabs-row{visibility:hidden}
+/* "Heart & Hem buttons overlap back button": the clothes list only takes the room that is left between the heading and
+   the bottom buttons, and scrolls inside it (it used to keep a fixed height and run over the buttons on phones) */
+.wardrobe-heading,.wardrobe-actions,.wardrobe-rules,.wardrobe-status{flex:none}
+.wardrobe-layout{grid-template-rows:minmax(0,1fr);overflow:hidden}
+.store-layout{display:flex!important;flex-direction:column}
+.store-layout .wardrobe-catalog{flex:1 1 0;height:auto}
+.wardrobe-actions{position:relative;z-index:1}

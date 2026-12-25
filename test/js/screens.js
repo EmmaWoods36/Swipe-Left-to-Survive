@@ -217,7 +217,10 @@ export function showMap(options={}){
     const sw = stage.clientWidth, sh = stage.clientHeight;
     const iw = mapImage.naturalWidth || 16, ih = mapImage.naturalHeight || 9;
     const scale = Math.max(sw / iw, sh / ih);
-    const mapW = iw * scale, mapH = ih * scale;
+    let mapW = iw * scale, mapH = ih * scale;
+    // Playtest, Dec 24 (the Mall's and the Villain apartment's signs were cut off at the right edge): a screen that is only a little
+    // narrower than the map gets the whole map, eased in to fit, instead of losing a strip of it. Phones held upright still swipe.
+    if (mapW > sw && mapW < sw * 1.3) { mapW = sw; mapH = Math.max(sh, sw * ih / iw); }
     let mapY = (sh - mapH) / 2;
     // pins sit between 20% and 90% of the map's height: keep that band visible
     mapY = Math.max(-mapH * 0.2, Math.min(sh - mapH * 0.9, mapY));   // top pins (~20%) and bottom pins (~90%) on screen

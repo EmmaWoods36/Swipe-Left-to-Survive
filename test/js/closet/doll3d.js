@@ -119,7 +119,7 @@ export function renderDoll3d(stage, outfit){
     };
     if(!entry.parts) return show();
     // pieces (her hair at least: the dress-up base is bald) go on before she is shown
-    const parts = partsForOutfit(outfit, {hairBaked: !!entry.hairBaked});
+    const parts = partsForOutfit(outfit, {hairBaked: !!entry.hairBaked, clothesBaked: !!entry.clothesBaked});
     Promise.allSettled(parts.map(({slot, part}) => loadGLB(part.glb).then(g => m.equipPart(slot, g, part))))
       .then(res => {
         if(res.some((r, i) => r.status === 'rejected' && (parts[i].slot === 'hair' || parts[i].slot === 'head'))){ m.dispose(); return fallback2d(stage, outfit); }

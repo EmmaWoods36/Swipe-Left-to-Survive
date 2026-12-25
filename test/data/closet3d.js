@@ -160,17 +160,20 @@ export function wearsNonCanonical3d(outfit){
 // (also when she has deliberately taken off a piece regular Amy has baked in: outfit.removed, set by the closet)
 const BAKED_SLOTS = ['outerwear', 'top', 'bottom', 'shoes'];
 export function removedBaked(outfit){ const r = outfit && outfit.removed; return !!r && BAKED_SLOTS.some(s => r[s]); }
+// Only her hairstyle differs from her everyday look: everything else she has on is what regular Amy wears
+function onlyHairDiffers(outfit){ return !removedBaked(outfit) && !wearsNonCanonical3d({...outfit, hair: null}); }
 export function dressedEntry(entry, outfit){
   if(!entry || !entry.dressUp || !DEV_MODELS[entry.dressUp] || !(wearsNonCanonical3d(outfit) || removedBaked(outfit))) return entry;
-  return {...entry, ...DEV_MODELS[entry.dressUp], dressUp: null};
+  return {...entry, ...DEV_MODELS[onlyHairDiffers(outfit) ? 'amy_everyday_hair' : entry.dressUp], dressUp: null};
 }
 
 // The parts to put on for an outfit (only items that already have a 3D piece)
-export function partsForOutfit(outfit, {keepHair = true, hairBaked = false} = {}){
+export function partsForOutfit(outfit, {keepHair = true, hairBaked = false, clothesBaked = false} = {}){
   if(hairBaked) keepHair = false;
   const out = [];
   if(!outfit) outfit = {};
   for(const slot of CLOSET_SLOTS){
+    if(clothesBaked && slot !== 'hair') continue;   // her everyday clothes are part of this model
     const v = outfit[slot];
     const items = Array.isArray(v) ? v : (v ? [v] : []);
     items.forEach((item, i) => {
@@ -184,7 +187,7 @@ export function partsForOutfit(outfit, {keepHair = true, hairBaked = false} = {}
   // her everyday look has the pink top under the cardigan even when the save's top slot is empty (the default
   // full-outfit/jeans order leaves it empty): show it unless she took her top off on purpose or wears a dress
   const rm = outfit.removed || {};
-  if(!outfit.top && !outfit.dress && !outfit.full && !outfit.swim && !rm.top && CLOSET_PARTS.amy_tops_009)
+  if(!clothesBaked && !outfit.top && !outfit.dress && !outfit.full && !outfit.swim && !rm.top && CLOSET_PARTS.amy_tops_009)
     out.push({slot: 'top', item: {id: 'amy_tops_009'}, part: CLOSET_PARTS.amy_tops_009, stand_in: true});
   if(keepHair && !out.some(p => p.slot === 'hair') && CLOSET_PARTS[BASE_HAIR])
     out.push({slot: 'hair', item: {id: BASE_HAIR}, part: CLOSET_PARTS[BASE_HAIR], stand_in: true});

@@ -226,6 +226,9 @@ const panFor = url => (PAN.find(([re]) => re.test(url || '')) || [0, 0])[1];
 // ...and crop the bottom off (show at most this much of the painting's height) so foreground
 // furniture at the bottom edge isn't under the fighters' feet
 const CROP = [[/apartment_night|bg_apartment_night/, 0.8]];
+// On phones the fight moves over to the open floor instead: the middle of the screen sits this far across the painting.
+const PHONE_CENTER = [[/(\/|bg_)apartment_(night|sunset|day)/, 0.67]];
+const phoneCenterFor = url => (PHONE_CENTER.find(([re]) => re.test(url || '')) || [0, null])[1];
 const cropFor = url => (CROP.find(([re]) => re.test(url || '')) || [0, 1])[1];
 
 const SET_VERT = `varying vec3 vW;
@@ -253,7 +256,7 @@ function makeSet(map, url, heavy){
   const line = floorLineFor(url), pan = panFor(url), crop = cropFor(url);
   const _p = new THREE.Vector3(), _d = new THREE.Vector3();
   // Called whenever the camera's resting pose changes (resize, portrait/landscape)
-  function aim(camera, base, look){
+  function aim(camera, base, look, phone = false){
     proj.fov = camera.fov; proj.aspect = camera.aspect; proj.updateProjectionMatrix();
     proj.position.set(0, base.y, base.z); proj.lookAt(look.x, look.y, look.z); proj.updateMatrixWorld();
     mat.uniforms.projVP.value.multiplyMatrices(proj.projectionMatrix, proj.matrixWorldInverse);
@@ -267,8 +270,12 @@ function makeSet(map, url, heavy){
     const qFeet = _p.y * 0.5 + 0.5, vLine = 1 - line, TOP = 0.985;     // TOP: a hair of overscan for camera sway
     let a = (TOP - vLine) / Math.max(0.05, 1 - (qFeet + 0.11));
     a = Math.min(a, 0.96 / k, 1 / Math.max(0.2, 1 - qFeet + 0.03));
-    a = Math.max(0.55, Math.min(a, crop));
-    let v0 = TOP - a, panNow = pan;   // v0: the height of the painting that sits at the bottom of the screen
+    const center = phone ? phoneCenterFor(url) : null;
+    a = Math.max(0.55, Math.min(a, center == null ? crop : 1));
+    if(center != null) a = Math.min(a, 0.66 / k);   // close enough that both fighters fit on the open floor
+    let v0 = TOP - a, panNow = center == null ? pan : (center - 0.5) / (a * k);
+    // where one of the limits above won, their feet could land up on the painted wall: slide the painting up until they're on its floor
+    if(phone) v0 = Math.max(0, Math.min(v0, vLine - 0.16 * a - qFeet * a));   // v0: the height of the painting that sits at the bottom of the screen
     const fit = window.SLTS_POLISH && window.SLTS_POLISH.fit({url, qFeet, k, a, v0, pan});   // test look (?polish=1): js/polish/polish.js
     if(fit){ a = fit.a; v0 = fit.v0; panNow = fit.pan; }
     const sx = a * k;
@@ -357,7 +364,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       if(window.SLTS_POLISH) window.SLTS_POLISH.model({THREE, scene, renderer, group: m.group, fighters: [amy, enemy], quality: QUALITY.tier});   // test look (?polish=1)
       const amb = ambientFor(id); if(amb) attachAmbient(fxCtx, f, amb);   // halos / chain rings stay separate from the body
       // 3D Amy wears the closet pieces that have 3D versions (the rest: her base outfit; her afro if her hair isn't built yet)
-      if(entry.parts && f.side === 'amy') for(const {slot, part} of partsForOutfit(amyOutfit, {hairBaked: !!entry.hairBaked}))
+      if(entry.parts && f.side === 'amy') for(const {slot, part} of partsForOutfit(amyOutfit, {hairBaked: !!entry.hairBaked, clothesBaked: !!entry.clothesBaked}))
         loadGLB(part.glb).then(g => { if(f.model === m) m.equipPart(slot, g, part); }).catch(err => console.warn('closet part failed', part.glb, err));
     }).catch(err => { console.warn('3D model failed, keeping 2D art for', id, err); f.awaitingModel = false; if(S && S.token === stageToken){ f.card.visible = f.rim.visible = true; } });
   }
@@ -455,11 +462,13 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     cam.look.y = giant ? (portrait ? tallest * 0.22 : tallest * 0.44) : (portrait ? 0.05 : 1.05);
     // Below 361px the portrait HUD and commands can cover the arena. Keep the
     // fighters in the visible band without changing the battle controls.
-    if(portrait && r.width <= 360 && storyBattle){
+    // Sideways phones too (playtest, Dec 24: the buttons hid everyone's legs).
+    const lowScreen = !portrait && r.height < 480;
+    if((portrait && r.width <= 360 && storyBattle) || lowScreen){
       const bars = stage.querySelector('.battle-bars'), actions = stage.querySelector('.battle-actions');
       if(bars && actions){
         const top = Math.max(8, bars.getBoundingClientRect().bottom - r.top + 10);
-        const bottom = Math.min(r.height - 8, actions.getBoundingClientRect().top - r.top - 25);
+        const bottom = Math.min(r.height - 8, actions.getBoundingClientRect().top - r.top - (lowScreen ? 8 : 25));
         if(bottom - top >= 64){
           const z0 = cam.base.z, y0 = cam.base.y, aim = Math.atan2(cam.look.y - y0, z0);
           const topRay = Math.atan((1 - 2 * top / r.height) * vTan);
@@ -476,7 +485,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       }
     }
     if(window.SLTS_POLISH) window.SLTS_POLISH.frame({cam, camera, portrait, giant, tallest, reach, units: UNITS, stage, redo: resize});   // test look (?polish=1): js/polish/polish.js
-    set.aim(camera, cam.base, cam.look);   // re-project the set from the new resting camera
+    set.aim(camera, cam.base, cam.look, portrait || lastHeight < 480);   // re-project the set from the new resting camera
   }
   resize();
   const ro = new ResizeObserver(resize); ro.observe(stage);
@@ -648,7 +657,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       if(b.life > 0.9){ scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); bursts.splice(i, 1); }
     }
     if(S && S.tick) S.tick(dt);
-    if(!set.ready && bgTex.image && bgTex.image.width){ set.ready = true; set.aim(camera, cam.base, cam.look); }   // painting loaded: fit to its real shape
+    if(!set.ready && bgTex.image && bgTex.image.width){ set.ready = true; set.aim(camera, cam.base, cam.look, portrait || lastHeight < 480); }   // painting loaded: fit to its real shape
     // camera: gentle drift, plus focus / orbit / zoom / shake from battle events
     cam.focusX += (cam.focusTarget - cam.focusX) * Math.min(1, dt * 4);
     cam.orbit += (cam.orbitTarget - cam.orbit) * Math.min(1, dt * 3);
@@ -918,7 +927,7 @@ export function preloadFighters(ids, amyOutfit = null){
     let entry = modelFor(id); if(!entry) continue;
     if(id === 'amy') entry = dressedEntry(entry, amyOutfit);
     jobs.push(loadGLB(entry.glb));
-    if(id === 'amy' && entry.parts) for(const {part} of partsForOutfit(amyOutfit, {hairBaked: !!entry.hairBaked})) jobs.push(loadGLB(part.glb));
+    if(id === 'amy' && entry.parts) for(const {part} of partsForOutfit(amyOutfit, {hairBaked: !!entry.hairBaked, clothesBaked: !!entry.clothesBaked})) jobs.push(loadGLB(part.glb));
   }
   jobs.push(loadGLB('assets/3d/vfx/ghost.glb'));
   return Promise.allSettled(jobs);

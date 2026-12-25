@@ -133,7 +133,9 @@ const INK_DEFAULT = 'soft';   // Amber picked the thinner plum line (Dec 14); ?i
 const SHOE = 0.17;          // a fighter's front shoe reaches about this share of their height toward the viewer
 // Per-painting placement for fit(): [which backgrounds, feet line, pan, zoom]. Anything not listed uses 0.965, no pan, zoom 1.
 const ROOMS = [
-  [/apartment_night|bg_apartment_night/, 0.95, 0],
+  // Amy's apartment (playtest, Dec 24: Amy stood right through the coffee table). The open floor is the right half of the rug and the
+  // boards beside it, in front of the table's legs: the fight moves over there, a little closer in.
+  [/(\/|bg_)apartment_(night|sunset|day)/, 0.88, 0.25, 1.45, [0.47, 0.87]],
   // Beachside Café (ChatGPT's QA, Dec 13: "Amy looks like she's standing on a chair"). The front of this painting is
   // tables and chairs from edge to edge; the only open floor is around the round rug in front of the counter, a quarter
   // of the painting wide. So the fight moves in on the rug: the painting is shown half again as large, centred on the

@@ -122,6 +122,12 @@ export const DEV_MODELS = {
     fit: {id: 'regular_amy_v3', snugBelow: 0.56, scale: [[0.15, 1], [0.21, 0.83], [0.58, 0.83], [0.69, 1]],
       axis: [[0.101, 0.124, -0.013], [0.342, 0.082, 0.021], [0.545, 0.055, 0.013], [0.62, 0, 0.013]]}
   },
+  // Dec 24 (playtest: a new hairstyle subtly changed her boots, waist and jacket). With only her hair changed she keeps regular
+  // Amy's own body and clothes, not the dress-up base and its fitted copies: the same model with its head as a separate piece.
+  // Built by tools/split_everyday_amy.py. clothesBaked: her everyday outfit is part of it, so partsForOutfit adds hair only.
+  amy_everyday_hair: {
+    glb: 'assets/3d/characters/amy/amy_everyday_split.glb', clips: AMY_CLIPS, parts: true, hairBaked: true, clothesBaked: true
+  },
   // regular Amy for the Studio until she's approved for battle (same file as CHARACTER_MODELS.amy)
   amy_regular_v1: {
     glb: 'assets/3d/characters/amy/model.glb', clips: AMY_CLIPS, dressUp: 'amy_dressup_v2'
