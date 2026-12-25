@@ -48,9 +48,17 @@ function loomFrame(L, headroom, box){
   return {height: h, top: 1 - L.show * h + LIFT};
 }
 
+// Measured by hand (Dec 25), as [eye line, chin] fractions like the generated file: the salon staff, whose pictures are scene
+// sprites and so were never in the generated list, and Roman, whose leaning pose the tool could not match.
+const HAND_FACES = {
+  cherise: {cherise_awkward_smile: [0.2521, 0.3563], cherise_consult: [0.2396, 0.3469], cherise_delighted: [0.2458, 0.3625], cherise_excited: [0.2500, 0.3573], cherise_happy: [0.2500, 0.3573], cherise_love: [0.2604, 0.3646], cherise_phone: [0.2604, 0.3594], cherise_playful: [0.2521, 0.3552], cherise_question: [0.2604, 0.3594], cherise_reveal: [0.2500, 0.3490], cherise_shock: [0.2469, 0.3646], cherise_tea: [0.2760, 0.3979], cherise_welcome: [0.2500, 0.3542]},
+  cameron: {cameron_amused: [0.1729, 0.2896], cameron_curious: [0.1906, 0.3052], cameron_deadpan: [0.1698, 0.2823], cameron_delighted: [0.1740, 0.2865], cameron_phone: [0.1781, 0.2917], cameron_shock: [0.1677, 0.2896], cameron_tea: [0.2167, 0.3229], cameron_wash: [0.1750, 0.2865], cameron_welcome: [0.1677, 0.2792]},
+  roman_industry_mystery: {neutral: [0.2224, 0.3479]}
+};
+
 // [eye, chin] for one portrait file of one character, or null if not measured
 export function faceOf(id, src){
-  const faces = TALK_FACES[id];
+  const faces = HAND_FACES[id] || TALK_FACES[id];
   if(!faces || !src) return null;
   const name = decodeURIComponent(String(src).split('/').pop() || '').replace(/\.webp$/, '');
   return faces[name] || null;

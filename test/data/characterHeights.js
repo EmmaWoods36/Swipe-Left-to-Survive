@@ -18,7 +18,7 @@ export const HEIGHTS_CM = {
 
   // the people who work where Amy goes: no height given yet, so the average for their gender
   // (the rule above) until Amber says otherwise
-  val: 162, sabrina: 162, eli: 175,
+  val: 162, sabrina: 162, eli: 175, cherise: 162, cameron: 175,
 
   // green flags
   xavier: 185, james: 181, andrew: 178, christy: 165,
