@@ -893,6 +893,9 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
       atk.flash = 0.8;
       const spec = runMoveVisual(side, moveName, 'attack');
       if(atk.model && !atk.modelOff){ if(!spec) atk.model.play('special'); if(!motionReduced()) closeUp(side, 0.9); }
+      // the other fighter sees it coming (Dec 26); the hit, a guard or a dodge takes over from there
+      const df = fighters[side === 'amy' ? 'enemy' : 'amy'];
+      if(df.model && !df.modelOff && df.model.hasFaceKeys){ df.model.setExpression('shocked'); setTimeout(()=>{ if(df.model && df.model.expression === 'surprised') df.model.setExpression('neutral'); }, 1500); }
       if(motionReduced()) return;
       cam.orbitTarget = side === 'amy' ? -0.42 : 0.42; cam.zoomTarget = 2.4; cam.focusTarget = atk.baseX * 0.6;
       setTimeout(()=>{ cam.orbitTarget = 0; cam.zoomTarget = 0; cam.focusTarget = 0; }, 1150);

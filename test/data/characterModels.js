@@ -51,13 +51,13 @@ export const CHARACTER_MODELS = {
   // closet has her in anything else in 3D, fights and the Studio switch to the dress-up base + those pieces
   // (dressUp). 'review' = preview with ?model=amy:amy (and goddess_amy:goddess_amy) until Amber approves.
   amy: {name: "Amy", group: 'hero', status: 'approved', glb: 'test/assets/3d/characters/amy/model.glb', reference: 'assets/3d/references/amy/front.png', pilot: true, clips: AMY_CLIPS, dressUp: 'amy_dressup_v2', chinUp: true},
-  goddess_amy: {name: "Goddess Amy", group: 'transformation', status: 'approved', glb: 'assets/3d/characters/goddess_amy/model.glb', reference: 'assets/3d/references/goddess_amy/front.png', pilot: true, clips: AMY_CLIPS},
-  malik: {name: "Malik", group: 'friends', status: 'approved', glb: 'assets/3d/characters/malik/model.glb', clips: CAST_CLIPS, reference: 'assets/3d/references/malik/front.png', pilot: true},   // Dec 13: Amber's Tripo model (Malik.zip), tools/build_cast_model.py
+  goddess_amy: {name: "Goddess Amy", group: 'transformation', status: 'approved', glb: 'test/assets/3d/characters/goddess_amy/model.glb', reference: 'assets/3d/references/goddess_amy/front.png', pilot: true, clips: AMY_CLIPS},
+  malik: {name: "Malik", group: 'friends', status: 'approved', glb: 'test/assets/3d/characters/malik/model.glb', clips: CAST_CLIPS, reference: 'assets/3d/references/malik/front.png', pilot: true},   // Dec 13: Amber's Tripo model (Malik.zip), tools/build_cast_model.py
   min: {name: "Min", group: 'friends', status: 'approved', glb: 'test/assets/3d/characters/min/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   jade: {name: "Jade", group: 'friends', status: 'approved', glb: 'test/assets/3d/characters/jade/model.glb', clips: CAST_CLIPS, hairLocks: {kind: 'loose'}, props: true},
   chloe: {name: "Chloe", group: 'friends', status: 'approved', glb: 'test/assets/3d/characters/chloe/model.glb', clips: CAST_CLIPS, hairLocks: {kind: 'loose'}, props: true, skullMarkerFix: 0.948},
   mia: {name: "Mia", group: 'friends', status: 'approved', glb: 'test/assets/3d/characters/mia/model.glb', clips: CAST_CLIPS, hairLocks: {kind: 'loose'}, mechanicsTest: true, skullMarkerFix: 0.968},
-  xavier: {name: "Xavier", group: 'green_flags', status: 'approved', glb: 'assets/3d/characters/xavier/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
+  xavier: {name: "Xavier", group: 'green_flags', status: 'approved', glb: 'test/assets/3d/characters/xavier/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   james: {name: "James", group: 'green_flags', status: 'approved', glb: 'test/assets/3d/characters/james/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   andrew: {name: "Andrew", group: 'green_flags', status: 'approved', glb: 'test/assets/3d/characters/andrew/model.glb', clips: CAST_CLIPS, mechanicsTest: true},
   christy: {name: "Christy", group: 'green_flags', status: 'approved', glb: 'test/assets/3d/characters/christy/model.glb', clips: CAST_CLIPS, hairLocks: {kind: 'loose'}, mechanicsTest: true},
@@ -80,10 +80,10 @@ export const CHARACTER_MODELS = {
   nico_boundary_pusher: {name: "Nico Hart", group: 'red_flags', status: 'approved', glb: 'test/assets/3d/characters/nico_boundary_pusher/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster (file labelled "Roman"), build_cast_model
   blake_disruptor: {name: "Blake Sterling", group: 'red_flags', status: 'approved', glb: 'test/assets/3d/characters/blake_disruptor/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model; face still on ChatGPT's hold list
   julian_softboi_savior: {name: "Julian Cross", group: 'red_flags', status: 'approved', glb: 'test/assets/3d/characters/julian_softboi_savior/model.glb', clips: CAST_CLIPS},   // Dec 13: ChatGPT review roster, build_cast_model
-  love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/love_bomber/model.glb', clips: CAST_CLIPS, props: true},
-  normal_fake: {name: "Evan / Guy Who Seems Normal", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/normal_fake/model.glb', clips: CAST_CLIPS},   // Dec 13: clean Evan; mask + purple lightning come from data/moveVisuals.js
+  love_bomber: {name: "Adrian Vale", group: 'red_flags', status: 'approved', glb: 'test/assets/3d/characters/love_bomber/model.glb', clips: CAST_CLIPS, props: true},
+  normal_fake: {name: "Evan / Guy Who Seems Normal", group: 'red_flags', status: 'approved', glb: 'test/assets/3d/characters/normal_fake/model.glb', clips: CAST_CLIPS},   // Dec 13: clean Evan; mask + purple lightning come from data/moveVisuals.js
   ivy_mercer: {name: "Ivy Mercer", group: 'red_flags', status: 'approved', glb: 'test/assets/3d/characters/ivy_mercer/model.glb', clips: CAST_CLIPS, hairLocks: {kind: 'loose'}, props: true},
-  simone_brooks: {name: "Simone Brooks", group: 'red_flags', status: 'approved', glb: 'assets/3d/characters/simone_brooks/model.glb', clips: CAST_CLIPS, props: true},
+  simone_brooks: {name: "Simone Brooks", group: 'red_flags', status: 'approved', glb: 'test/assets/3d/characters/simone_brooks/model.glb', clips: CAST_CLIPS, props: true},
   camila_reyes: {name: "Camila Reyes", group: 'red_flags', status: 'approved', glb: 'test/assets/3d/characters/camila_reyes/model.glb', clips: CAST_CLIPS, hairLocks: {kind: 'loose'}, props: true},
   algorithm: {name: "The Algorithm", group: 'boss', status: 'approved', glb: 'assets/3d/characters/algorithm/model.glb', reference: 'assets/3d/references/algorithm/front.png', clips: CAST_CLIPS, props: true},
   pattern: {name: "The Pattern", group: 'boss', status: 'approved', glb: 'assets/3d/characters/pattern/model.glb', reference: 'assets/3d/references/pattern/front.png', pilot: true, clips: CAST_CLIPS, props: true},
@@ -126,11 +126,11 @@ export const DEV_MODELS = {
   // Amy's own body and clothes, not the dress-up base and its fitted copies: the same model with its head as a separate piece.
   // Built by tools/split_everyday_amy.py. clothesBaked: her everyday outfit is part of it, so partsForOutfit adds hair only.
   amy_everyday_hair: {
-    glb: 'assets/3d/characters/amy/amy_everyday_split.glb', clips: AMY_CLIPS, parts: true, hairBaked: true, clothesBaked: true
+    glb: 'test/assets/3d/characters/amy/amy_everyday_split.glb', clips: AMY_CLIPS, parts: true, hairBaked: true, clothesBaked: true
   },
   // regular Amy for the Studio until she's approved for battle (same file as CHARACTER_MODELS.amy)
   amy_regular_v1: {
-    glb: 'assets/3d/characters/amy/model.glb', clips: AMY_CLIPS, dressUp: 'amy_dressup_v2'
+    glb: 'test/assets/3d/characters/amy/model.glb', clips: AMY_CLIPS, dressUp: 'amy_dressup_v2'
   },
   amy_base_v1: {
     glb: 'assets/3d/characters/amy/amy_base_v1.glb',

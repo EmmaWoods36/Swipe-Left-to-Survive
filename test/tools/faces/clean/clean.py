@@ -48,6 +48,24 @@ def eye(im,up,lo,iris,r,col,white=(196,205,214),lash=7,dark=(22,22,30),skin=(.62
     im=over(im,mask(ribbon(U+[0,-lash*.25],[lash*.5,lash,lash*1.05,lash*.45] if not isinstance(lash,(list,tuple)) else lash),.9)*.95,dark)
     if crease is not None: im=mult(im,mask(ribbon(curve(crease),[1,4,4.5,1]),1.8)*.8,(.5,.57,.68))
     return im
+def toon(im,up,lo,iris,r,col,white=(196,214,232),lash=13,dark=(8,10,20),skin=(.66,.72,.82),crease=None,flick=1.,squash=1.08,glow=1.95):
+    """a drawn, animated eye like the ones in her art: big iris tucked under the lid, warm light pooling at the bottom, black lash line, bright catch-light"""
+    U,Lw=curve(up),curve(lo);op=mask(np.r_[U,Lw[::-1]],.9);yy,xx=np.mgrid[0:SZ,0:SZ].astype(np.float32);cx,cy=iris;w=np.linalg.norm(U[-1]-U[0])
+    im=mult(im,G(cv2.dilate(op,np.ones((9,9))),9)*.5,skin)
+    dx=np.abs(xx-U[:,0].mean())/(np.ptp(U[:,0])/2);wh=np.ones_like(im)*np.array(white,np.float32)*(1-.30*np.clip(dx,0,1)**3)[...,None]
+    d=np.hypot(xx-cx,(yy-cy)/squash)/r;v=(yy-cy)/r;c=np.array(col,np.float32)
+    I=c*(.50+(glow-.50)*sm(-.25,.95,v))[...,None];I=I*(1-.80*sm(.80,.97,d))[...,None]                                  # dark on top, glowing below, dark ring
+    p=sm(.57,.49,d);I=I*(1-p[...,None])+np.array([6,6,10])*p[...,None]
+    a=sm(1.03,.96,d)[...,None];E=wh*(1-a)+I*a
+    ud=np.interp(xx[0],U[:,0],U[:,1]) if U[0,0]<U[-1,0] else np.interp(xx[0],U[::-1,0],U[::-1,1]);E=E*(1-.62*np.exp(-np.maximum(yy-ud[None]-lash*.35,0)/(r*.30)))[...,None]
+    for ox,oy,q,k in((-.36,-.26,.25,1.),(.34,.42,.12,.8)):
+        h=np.exp(-(np.hypot(xx-(cx+r*ox),(yy-(cy+r*oy))/1.15)/(r*q))**6)*k;E=E*(1-h[...,None])+254*h[...,None]
+    im=im*(1-op[...,None])+E*op[...,None]
+    im=over(im,mask(ribbon(Lw,[1,2,4,5,2]),1.1)*.75,np.array(dark)+[14,20,44])
+    e=U[-1]-U[0];tip=U[-1]+e/w*w*.09*flick+np.array([0,-w*.045*flick]);P=np.r_[U[::8],U[-1:]][:, :];n=len(P);W=np.interp(np.linspace(0,1,n),[0,.2,.5,.8,1],[lash*.45,lash*.85,lash,lash*1.1,lash*.95])
+    im=over(im,mask(ribbon(np.r_[P+[0,-lash*.30]],list(W)),.9),dark);im=over(im,mask(ribbon(curve([tuple(U[int(len(U)*.86)]+[0,-lash*.3]),tuple(U[-1]+[0,-lash*.25]),tuple(tip)]),[lash*.9,lash*.8,1]),.9),dark)
+    if crease is not None: im=mult(im,mask(ribbon(curve(crease),[1,4.5,5.5,1.5]),1.6)*.9,(.42,.48,.60))
+    return im
 def behind(f,m):
     vis=np.zeros(len(f.T),bool);vis[np.unique(f.id[(f.id>=0)&(m>.003)])]=True
     c=f.V[f.T].mean(1);x=np.clip(c[:,0].astype(int),0,SZ-1);y=np.clip(c[:,1].astype(int),0,SZ-1);h=np.where(f.id>=0,f.z,-1e9);lo=cv2.erode(h.astype(np.float32),np.ones((9,9)));hi=cv2.dilate(h.astype(np.float32),np.ones((9,9)))
@@ -152,14 +170,18 @@ class Work(F):
         for x in skip:m=m*(1-pmask(x,5))
         u=s.im.clip(0,255).astype(np.uint8);md=G(np.stack([cv2.medianBlur(u[...,k],19) for k in range(3)],-1),2);d=np.abs(s.im-md).max(-1);skn=(md[...,2]-md[...,0]>25)
         k=((d>4)&(d<38)&skn).astype(np.float32);k=np.clip(G(cv2.dilate(k,np.ones((3,3))),1.2)*1.4,0,1)*m;s.im=s.im*(1-k[...,None])+md*k[...,None];s.M=np.maximum(s.M,sm(0,.15,k))
-    def ey(s,a,b,up,dn,ix,iy,r,col,female=False,clear=None,crease=14,peak=.48,**kw):
+    def ey(s,a,b,up,dn,ix,iy,r,col,female=False,clear=None,crease=14,peak=.48,big=None,**kw):
         """a, b: inner and outer corner; up, dn: how far the lids open; ix, iy: iris centre"""
+        if big: up,dn=up*big[0],dn*big[1];r=np.linalg.norm(np.array(b)-a)*big[2]
         a,b=np.array(a,float),np.array(b,float);P=lambda t,h:tuple(a+(b-a)*t+np.array([0,h]));L_=lambda k,d:[tuple(a),P(.22,-k*.70+d),P(peak,-k+d),P(.78,-k*.72+d),tuple(b)]
         U,D=L_(up,0),[tuple(a),P(.28,dn*.8),P(.58,dn),P(.84,dn*.62),tuple(b)];w=np.linalg.norm(b-a);c=(a+b)/2
         pc=clear or [tuple(c+np.array([np.cos(t)*w*.62,np.sin(t)*(up+crease*.9 if np.sin(t)<0 else dn+24)])) for t in np.linspace(0,2*np.pi,24)[:-1]]
         s.sk(pc,q=14,soft=4);o=dict(white=(132,160,190),lash=11 if female else 10,dark=(6,10,24) if female else (6,12,28),skin=(.68,.75,.84),low=4.);o.update(kw)
         cr=[P(.10,-up*.55-crease*.75),P(.32,-up*.92-crease),P(.62,-up*.95-crease),P(.95,-up*.3-crease*.8)]
-        s.im=eye(s.im,U,D,(ix,iy),r,col,crease=cr if crease else None,**o)
+        if big:
+            t=(ix-a[0])/(b[0]-a[0]);bot=(a+(b-a)*t)[1]+dn*np.interp(t,[0,.28,.58,.84,1],[0,.8,1,.62,0]);kk={k:v for k,v in kw.items()}
+            s.im=toon(s.im,U,D,(ix,bot-r*1.08*.90),r,col,crease=cr if crease else None,**kk)
+        else: s.im=eye(s.im,U,D,(ix,iy),r,col,crease=cr if crease else None,**o)
         if female:
             v=(b-a)/w;tip=b+v*w*.13+np.array([0,-w*.10]);s.im=over(s.im,mask(ribbon(curve([P(.80,-up*.66),tuple(b+np.array([0,-2.])),tuple(tip)]),[4,8,1]),1.)*.95,o['dark'])
         m=pmask(pc,6);g=pmask([tuple(c+np.array([np.cos(t)*w*.80,np.sin(t)*(up+crease+16)])) for t in np.linspace(0,2*np.pi,24)[:-1]],4);s.M=np.maximum(s.M,np.maximum(m,g));s.pl=np.maximum(s.pl,m);s.cp.append(pc)

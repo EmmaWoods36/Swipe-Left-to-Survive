@@ -79,6 +79,16 @@ const HOLD = new Set(['defeat', 'victory']);
 // Handoff expression set; older names map onto it
 export const EXPRESSIONS = ['neutral', 'smile', 'laugh', 'surprised', 'annoyed', 'angry', 'sad', 'concerned', 'embarrassed', 'disgusted', 'determined', 'smirk'];
 const EXPR_ALIAS = {happy: 'smile', shocked: 'surprised', smug: 'smirk', hurt: 'concerned'};
+// Dec 26 (Amber): everyone's faces have six shape keys (Happy, Excited, Hurt, Defeated, Shocked, Triumphant; Neutral is the face at rest).
+// Built by tools/faces/clean/expr.py. The older names are mixes of them.
+export const FACE_KEYS = ['Happy', 'Excited', 'Hurt', 'Defeated', 'Shocked', 'Triumphant'];
+const KEY_MIX = {
+  neutral: {}, happy: {Happy: 1}, excited: {Excited: 1}, hurt: {Hurt: 1}, defeated: {Defeated: 1}, shocked: {Shocked: 1}, triumphant: {Triumphant: 1},
+  smile: {Happy: 1}, laugh: {Excited: 1}, surprised: {Shocked: 1}, annoyed: {Defeated: 0.5}, angry: {Hurt: 0.8}, sad: {Defeated: 1}, concerned: {Hurt: 0.6},
+  embarrassed: {Defeated: 0.5}, disgusted: {Hurt: 0.6}, determined: {Triumphant: 1}, smirk: {Triumphant: 1}
+};
+// which face goes with which move, for fighters who have the six keys
+const KEY_FACE = {punch: 'determined', kick: 'determined', cast: 'excited', signature: 'triumphant', ultimate: 'excited', throw: 'determined', hit_reaction: 'hurt', guard: 'concerned', dodge: 'happy', victory: 'triumphant', defeat: 'defeated', idle: 'neutral', transform: 'excited', talk: 'happy'};
 
 // What a 2D pose image means, so the engine's existing pose changes drive the model
 export function actionFromArt(src = ''){
@@ -114,7 +124,7 @@ export class ModelFighter {
       if(o.isMesh){
         o.frustumCulled = false;   // skinned bounds lag behind animation; avoid popping
         o.material = Array.isArray(o.material) ? o.material.map(m => this._own(m)) : this._own(o.material);
-        if(o.morphTargetDictionary && o.morphTargetInfluences) this.morphMeshes.push(o);
+        if(o.morphTargetDictionary && o.morphTargetInfluences){ this.morphMeshes.push(o); if('Triumphant' in o.morphTargetDictionary && 'Hurt' in o.morphTargetDictionary) this.hasFaceKeys = true; }
       }
     });
     // entry.fit: this body is narrowed to regular Amy's measurements, and so is each piece put on it (bodyFit.js)
@@ -218,7 +228,8 @@ export class ModelFighter {
     this.current = next; this.currentName = action; this.lastPlay = now;
     // matching face
     const face = {punch: 'determined', kick: 'determined', cast: 'angry', signature: 'determined', ultimate: 'angry', hit_reaction: 'surprised', guard: 'determined', dodge: 'smirk', victory: 'smile', defeat: 'sad', idle: 'neutral', transform: 'determined'}[action];
-    if(face) this.setExpression(face);
+    const mine = (this.hasFaceKeys && KEY_FACE[action]) || face;
+    if(mine) this.setExpression(mine);
     return true;
   }
 
@@ -236,6 +247,7 @@ export class ModelFighter {
 
   // Facial expression via morph targets (blendshapes), eased in over ~0.25 s
   setExpression(name){
+    const asked = String(name).toLowerCase();
     name = EXPR_ALIAS[name] || name;
     if(!this.morphMeshes.length) return false;
     const table = this.entry.expressions && this.entry.expressions[name];
@@ -243,6 +255,7 @@ export class ModelFighter {
     // everything else relaxes to 0
     for(const m of this.morphMeshes) for(const k of Object.keys(m.morphTargetDictionary)) targets[k] = 0;
     if(table) Object.assign(targets, table);
+    else if(this.hasFaceKeys && KEY_MIX[asked]) Object.assign(targets, KEY_MIX[asked]);
     else for(const m of this.morphMeshes) for(const k of Object.keys(m.morphTargetDictionary)) if(k.toLowerCase() === name.toLowerCase()) targets[k] = 1;
     for(const [k, v] of Object.entries(targets)) this.expr[k] = {to: v};
     this.expression = name;
