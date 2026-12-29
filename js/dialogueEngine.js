@@ -9,7 +9,7 @@ import {GREEN_FLAGS} from '../data/greenFlags.js';
 import {SCENE_SPRITES} from '../data/sceneSprites.js';
 import {FRIENDS} from '../data/characters.js';
 import {talkPortraitActive, talkPortrait, talkPortraitFallback, bossPortrait, moodFor, amyPortraitId, lineText as portraitSeed} from '../data/talkPortraits.js';
-import {applyTalkFrame} from '../data/talkFraming.js';
+import {applyTalkFrame, faceOf} from '../data/talkFraming.js';
 import {startParticles} from './scenes/bossCinematic.js';
 import {AudioManager} from './audioManager.js';
 
@@ -369,7 +369,8 @@ function renderLine(){
       const lastOwn = sceneId ? current.lines.slice(0, current.index + 1).filter(l => l.character === sceneId).pop() : null;
       const portrait = sceneId && talkPortrait(sceneId, moodFor(lastOwn), portraitSeed(lastOwn));
       const spritePath = line.sceneSprite || line.reactions?.[sceneId] || portrait || resolveSceneSprite(sceneId,Math.max(0,turn));
-      const isPortrait = !!portrait && spritePath === portrait;
+      // measured scene art (the salon staff) stands at Amy's scale too, like everyone else's portraits (Dec 25)
+      const isPortrait = (!!portrait && spritePath === portrait) || !!faceOf(sceneId, spritePath);
       spriteEl.classList.toggle('talk-portrait', isPortrait);
       if(isPortrait){ spriteEl.classList.remove('framed'); spriteEl.style.setProperty('--vn-box-top', boxTop() + 'px'); footShade(); }
       spriteEl.classList.toggle('speaking', !isPortrait || speakerId === sceneId);

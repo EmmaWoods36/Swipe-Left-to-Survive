@@ -109,14 +109,14 @@ export const NPC_CONVERSATIONS = {
   eli: [
     [
       {character:'eli', speaker:{en:'Eli',ja:'エリ'}, text:{en:'Hey, Amy. Slow day, huh? You want the usual?',ja:'や、エイミー。暇な日だね。いつものでいい？'}},
-      {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'The usual being judgment and coffee?',ja:'いつものって批判とコーヒー？'}},
-      {character:'eli', speaker:{en:'Eli',ja:'エリ'}, text:{en:'Free coffee and honest opinions. Best deal in the city.',ja:'無料コーヒーと正直な意見。街で一番のお得なセットだよ。'}}
+      {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'The usual being judgment and a massage?',ja:'いつものって批判とマッサージ？'}},
+      {character:'eli', speaker:{en:'Eli',ja:'エリ'}, text:{en:'Loose shoulders and honest opinions. Best deal in the city.',ja:'肩こり解消と正直な意見。街で一番のお得なセットだよ。'}}
     ]
   ],
   sabrina: [
     [
-      {character:'sabrina', speaker:{en:'Sabrina',ja:'サブリナ'}, text:{en:'Amy! Come in, come in. You look like you need a cocktail and a reality check.',ja:'エイミー！おいで、おいで。カクテルと現実確認が必要そうな顔してるよ。'}},
-      {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Can I get the reality check without the cocktail?',ja:'カクテルなしで現実確認だけもらえる？'}},
+      {character:'sabrina', speaker:{en:'Sabrina',ja:'サブリナ'}, text:{en:'Amy! Come in, come in. You look like you need a new outfit and a reality check.',ja:'エイミー！おいで、おいで。新しい服と現実確認が必要そうな顔してるよ。'}},
+      {character:'amy', speaker:{en:'Amy',ja:'エイミー'}, text:{en:'Can I get the reality check without the outfit?',ja:'服は抜きで、現実確認だけもらえる？'}},
       {character:'sabrina', speaker:{en:'Sabrina',ja:'サブリナ'}, text:{en:'No. They come as a pair. That\'s the deal.',ja:'ダメ。セットなの。それがルール。'}}
     ]
   ],

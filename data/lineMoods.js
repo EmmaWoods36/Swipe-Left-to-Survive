@@ -31,8 +31,8 @@ export const LINE_MOODS = {
   "Which one? You'll need to be more specific.": "skeptical",
   "I know. I checked his ID. He's older than my dad's vintage wine.": "skeptical",
   "I'm not ATTRACTING them, they're being assigned to me by an algorithm.": "skeptical",
-  "The usual being judgment and coffee?": "skeptical",
-  "Can I get the reality check without the cocktail?": "skeptical",
+  "The usual being judgment and a massage?": "skeptical",
+  "Can I get the reality check without the outfit?": "skeptical",
   "Bad dates keep bringing me back.": "uncomfortable",
   "You remembered my name.": "amused",
   "That's... the nicest thing a stranger has said to me in months.": "amused",
@@ -236,10 +236,10 @@ export const LINE_MOODS = {
  },
  "eli": {
   "Hey, Amy. Slow day, huh? You want the usual?": "neutral",
-  "Free coffee and honest opinions. Best deal in the city.": "neutral"
+  "Loose shoulders and honest opinions. Best deal in the city.": "neutral"
  },
  "sabrina": {
-  "Amy! Come in, come in. You look like you need a cocktail and a reality check.": "amused",
+  "Amy! Come in, come in. You look like you need a new outfit and a reality check.": "amused",
   "No. They come as a pair. That's the deal.": "neutral"
  },
  "val": {
