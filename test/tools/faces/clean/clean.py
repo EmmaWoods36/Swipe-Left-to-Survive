@@ -70,7 +70,7 @@ def behind(f,m):
     vis=np.zeros(len(f.T),bool);vis[np.unique(f.id[(f.id>=0)&(m>.003)])]=True
     c=f.V[f.T].mean(1);x=np.clip(c[:,0].astype(int),0,SZ-1);y=np.clip(c[:,1].astype(int),0,SZ-1);h=np.where(f.id>=0,f.z,-1e9);lo=cv2.erode(h.astype(np.float32),np.ones((9,9)));hi=cv2.dilate(h.astype(np.float32),np.ones((9,9)))
     a=m[y,x];zz=f.z[y,x];ok=f.id[y,x]>=0
-    near=(a>.25)&(c[:,2]>lo[y,x]-14)&(c[:,2]<hi[y,x]+2)&(hi[y,x]-lo[y,x]<120);deep=(a>.6)&(np.abs(c[:,2]-zz)<130)          # deep: layers hidden just under the face that peek out when the head turns
+    near=(a>.25)&(c[:,2]>lo[y,x]-14)&(c[:,2]<hi[y,x]+2)&(hi[y,x]-lo[y,x]<120);deep=(a>.6)&(np.abs(c[:,2]-zz)<getattr(f,'deepz',130))          # deep: layers hidden just under the face that peek out when the head turns
     q=f.V[f.T];nn=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]);nz=np.abs(nn[:,2])/np.maximum(np.linalg.norm(nn,axis=1),1e-9)          # pieces seen edge-on keep their own paint (the front picture would smear along them)
     return (vis|((near|deep)&ok))&f.keep&(nz>getattr(f,'edge',.2))
 def bake(f,new,m,up=2):
@@ -92,6 +92,10 @@ def bake(f,new,m,up=2):
         S=(vx.reshape(-1,3)[tt[np.maximum(id,0)]]*bc[...,None]).sum(2);a_=cv2.remap(m.astype(np.float32),f32(S[...,0]),f32(S[...,1]),1)*hit;c_=cv2.remap(new.astype(np.float32),f32(S[...,0]),f32(S[...,1]),1)
         out=out*(1-a_[...,None])+c_*a_[...,None];done|=hit
     f.tx=np.clip(out,0,255).round().astype(np.uint8);f.own=(own,vis,T);return f
+def gutter(f,r=14):
+    """the empty space between patches takes the colour of the nearest patch, so no thin light lines show along the seams"""
+    h,w=f.tx.shape[:2];X=np.stack([f.UV[:,0]*w-.5,f.UV[:,1]*h-.5,np.zeros(len(f.UV))],1);T=f.T;A3=X[T];ar=(A3[:,1,0]-A3[:,0,0])*(A3[:,2,1]-A3[:,0,1])-(A3[:,1,1]-A3[:,0,1])*(A3[:,2,0]-A3[:,0,0]);T=T.copy();T[ar<0]=T[ar<0][:,::-1]
+    full=raster(X,T,None,w,h)[0]>=0;m=cv2.erode(full.astype(np.uint8),np.ones((3,3)))>0 if getattr(f,'crisp',0) else full;d,l=cv2.distanceTransformWithLabels((~m).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);ys,xs=np.nonzero(m);n=np.zeros(l.max()+1,int);n[l[ys,xs]]=np.arange(len(ys));t=((~full)&(d<r))|((~m)&(d<3.2)&bool(getattr(f,'crisp',0)));k=n[l[t]];f.tx[t]=f.tx[ys[k],xs[k]];return f
 def plain(f,m,rough=.92,metal=0.):
     """old bumps and shine taken out of the side pictures wherever m says"""
     f.side=getattr(f,'side',{})
@@ -114,6 +118,17 @@ def firm(f,p,y0=760,y1=850):
     m=pmask(p,10);z=np.where(f.id>=0,f.z,-1e9);x=np.clip(f.V[:,0].round().astype(int),0,SZ-1);y=np.clip(f.V[:,1].round().astype(int),0,SZ-1)
     k=m[y,x]*(1-sm(y0,y1,f.V[:,1]))*(np.abs(f.V[:,2]-z[y,x])<170);J=f.d['J'].copy();Wt=f.d['W']/np.maximum(f.d['W'].sum(1,keepdims=True),1e-9);n=np.arange(len(k));off=1-np.where(J==h,Wt,0).sum(1);c=int(((off>.02)&(k>.3)).sum())
     has=(J==h)&(Wt>0);slot=np.where(has.any(1),has.argmax(1),Wt.argmin(1));Wt=Wt*(1-k[:,None]);new=~has.any(1)&(k>0);Wt[new,slot[new]]=0;J[new,slot[new]]=h;Wt[n,slot]+=k;f.d['J']=J;f.d['W']=Wt/Wt.sum(1,keepdims=True);f.firmed=True;print(f.i,'re-tied to the head:',c);return f
+def press(f,p,s=16,reach=48,soft=6,loose=None):
+    """little raised boxes, pits and steps inside outline p are pressed flat onto the skin around them (every point, hidden ones too). loose: points inside this outline whose piece floats free of the face are taken away"""
+    from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components as ccs
+    if loose is not None:
+        _,wv=np.unique(np.round(f.P*2e4).astype(int),axis=0,return_inverse=True);wv=wv.ravel();q=wv[f.T];_,lb=ccs(coo_matrix((np.ones(2*len(q)),(np.r_[q[:,0],q[:,1]],np.r_[q[:,1],q[:,2]])),(wv.max()+1,)*2),False);lt=lb[q[:,0]];sz=np.bincount(lt,minlength=lb.max()+1)
+        c=f.V[f.T].mean(1);x,y=[np.clip(c[:,k].astype(int),0,SZ-1) for k in(0,1)];h=(pmask(loose,0)[y,x]>.5)&(c[:,2]>200)&(sz[lt]<90)
+        for q_ in np.unique(lt[h]):
+            if (h&(lt==q_)).sum()>.6*sz[q_]:f.keep&=lt!=q_;print(f.i,'loose piece taken away,',sz[q_],'triangles')
+    f.flat();z=np.where(f.id>=0,f.z,0).astype(np.float32);hit=(f.id>=0).astype(np.float32);med=cv2.medianBlur(z,5);S=G(med*hit,s)/np.maximum(G(hit,s),1e-3);m=pmask(p,soft)
+    x,y=[np.clip(f.V[:,k].round().astype(int),0,SZ-1) for k in(0,1)];used=np.zeros(len(f.V),bool);used[f.T[f.keep]]=True;dz=S[y,x]-f.V[:,2];k=m[y,x]*(np.abs(dz)<reach)*used;d=dz*k;R=rot(A[f.i][0]);f.V[:,2]+=d;f.P=f.P+np.outer(d/PX,np.array([0,0,1.])@R)
+    gx=cv2.Sobel(S,cv2.CV_32F,1,0)/8;gy=cv2.Sobel(S,cv2.CV_32F,0,1)/8;n=np.stack([-gx[y,x],gy[y,x],np.ones(len(x))],1);n/=np.linalg.norm(n,axis=1)[:,None];N=f.d['N']*(1-k[:,None])+(n@R)*k[:,None];f.d['N']=N/np.maximum(np.linalg.norm(N,axis=1),1e-6)[:,None];f.moved=True;q=f.V[f.T];ar=np.abs((q[:,1,0]-q[:,0,0])*(q[:,2,1]-q[:,0,1])-(q[:,1,1]-q[:,0,1])*(q[:,2,0]-q[:,0,0]));f.keep&=~((k[f.T].min(1)>.5)&(ar<20));f.flat();print(f.i,'pressed',int((np.abs(d)>2).sum()),'points');return f
 def light(f,m):
     """small bits of the face that were turned away from the light (inside out, or with a stray surface direction) are turned back, so they shade like the skin beside them"""
     vis=behind(f,m);c=f.V[f.T].mean(1);x=np.clip(c[:,0].astype(int),0,SZ-1);y=np.clip(c[:,1].astype(int),0,SZ-1);q=f.V[f.T];nn=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]);nz=np.abs(nn[:,2])/np.maximum(np.linalg.norm(nn,axis=1),1e-9);t=vis&(m[y,x]>.35)&(np.abs(c[:,2]-f.z[y,x])<60)&(nz>.42)
@@ -196,7 +211,7 @@ class Work(F):
             fm=pmask(s.face,10);s.M=np.maximum(s.M,G(sk*flat,2)*fm*(s.id>=0));s.pl=np.maximum(s.pl,G(sk,3)*fm)
         s.M=s.M*(s.id>=0);new=s.im.clip(0,255);s.new=s.o0*(1-s.M[...,None])+new*s.M[...,None]
         s.pl=np.maximum(s.pl,np.clip(G(cv2.dilate((s.M>.25).astype(np.float32),np.ones((15,15))),5),0,1)*(s.id>=0));plain(s,s.pl)
-        bake(s,new,s.M,up or (2 if s.tx.shape[0]<=2048 else 1));s.after=s.flat()
+        bake(s,new,s.M,up or (2 if s.tx.shape[0]<=2048 else 1));gutter(s);s.after=s.flat()
         for p in s.un:                                                             # skin under loose strands of hair, seen from the side
             k0=s.keep.copy();s.drop(p,thr=10,n=5);o=s.flat().astype(np.float32);m=pmask(p,3)*(s.id>=0);sk=((o[...,2]>120)&(o[...,2]-o[...,0]>50)).astype(np.float32)
             n=fill(o,m,ref=G(sk,1)*(1-pmask(p,0)*(sk<.5)),s=22);bake(s,n,m,1);plain(s,m);light(s,m);s.keep=k0;s.flat()
@@ -214,3 +229,28 @@ if __name__=='__main__':
         m=np.isin(f.id,np.where(f.l==k)[0]);im[m]=(im[m]*.35+rng.randint(60,255,3)*.65)
     for k,n,q,v in r[:40]:cv2.putText(im,str(k),(q[0]-10,q[1]),0,.45,(0,0,0),3);cv2.putText(im,str(k),(q[0]-10,q[1]),0,.45,(255,255,255),1)
     cv2.imwrite(f'fc/cp_{i}.png',im[200:950,250:950])
+
+def veil(i,path,pic,polys,lift=2.2):
+    """a smooth thin piece of skin laid over a torn or stepped spot, carrying the finished picture; its rim sinks under the face so no edge shows"""
+    shutil_=__import__('shutil');shutil_.copy(path,f'ch/zv{i}.raw.glb');A['zv'+i]=A[i];g,b,D,jn=load('zv'+i);b=bytearray(b);d=D[0];f=F('zv'+i);f.flat();R=rot(A[i][0]);cc=np.array(A[i][1:]);hd=[n for n,j in enumerate(jn) if j.lower().split(':')[-1].strip('_')=='head'][0]
+    z=np.where(f.id>=0,f.z,0).astype(np.float32);hit=(f.id>=0).astype(np.float32);S=G(z*hit,5)/np.maximum(G(hit,5),1e-3);Vs=[];Ns=[];Us=[];Ts=[];o=0
+    bx=(240,200,960,1000);tw=1440
+    for p in polys:
+        p=np.array(p,float);x0,y0=p.min(0)-14;x1,y1=p.max(0)+14;gx,gy=np.meshgrid(np.arange(x0,x1+4,4.),np.arange(y0,y1+4,4.));m=pmask([tuple(q) for q in p],5);at=lambda I:cv2.remap(I.astype(np.float32),f32(gx),f32(gy),1)
+        top=cv2.dilate(z,np.ones((7,7)));sm_=G(np.minimum(np.maximum(S,top),S+7),4);zz=at(S)*(1-at(m))+at(sm_)*at(m)+lift*at(m)-9*(1-sm(.25,.75,at(m)));gX=cv2.Sobel(G(S,6),cv2.CV_32F,1,0)/8;gY=cv2.Sobel(G(S,6),cv2.CV_32F,0,1)/8;n=np.stack([-at(gX),at(gY),np.ones_like(gx)],-1);n/=np.linalg.norm(n,axis=-1,keepdims=True)
+        h,w=gx.shape;I=np.arange(h*w).reshape(h,w);a_,b_,c_,e_=I[:-1,:-1].ravel(),I[:-1,1:].ravel(),I[1:,:-1].ravel(),I[1:,1:].ravel();t=np.concatenate([np.c_[a_,c_,b_],np.c_[b_,c_,e_]]);t=t[(at(m).ravel()[t]>.05).any(1)]
+        Vs.append(np.stack([gx,gy,zz],-1).reshape(-1,3));Ns.append(n.reshape(-1,3));Us.append(np.stack([(gx-bx[0])/(bx[2]-bx[0]),(gy-bx[1])/(bx[3]-bx[1])],-1).reshape(-1,2));Ts.append(t+o);o+=h*w
+    V=np.concatenate(Vs);N=np.concatenate(Ns);U=np.concatenate(Us);T=np.concatenate(Ts);u=np.unique(T);mp=np.full(len(V),-1);mp[u]=np.arange(len(u));T=mp[T];V,N,U=V[u],N[u],U[u];nd=d['node'];P=(np.c_[(V[:,0]-SZ/2)/PX,(SZ/2-V[:,1])/PX,V[:,2]/PX]@R+cc-np.array(nd.get('translation',[0,0,0])))/np.array(nd.get('scale',[1,1,1]))
+    def bv(q):
+        while len(b)%4:b.append(0)
+        g['bufferViews'].append(dict(buffer=0,byteOffset=len(b),byteLength=len(q)));b.extend(q);return len(g['bufferViews'])-1
+    def acc(q,ct,ty,mm=False):
+        q=np.ascontiguousarray(q,ct);e=dict(bufferView=bv(q.tobytes()),componentType={'<f4':5126,'<u2':5123,'<u4':5125}[ct],count=len(q),type=ty)
+        if mm:e['min'],e['max']=q.min(0).tolist(),q.max(0).tolist()
+        g['accessors'].append(e);return len(g['accessors'])-1
+    im=cv2.resize(pic[bx[1]:bx[3],bx[0]:bx[2]].clip(0,255).astype(np.uint8),(tw,tw*(bx[3]-bx[1])//(bx[2]-bx[0])),interpolation=cv2.INTER_CUBIC);g['images'].append(dict(bufferView=bv(cv2.imencode('.jpg',im,[1,94])[1].tobytes()),mimeType='image/jpeg'))
+    bt=dict(g['textures'][d['m']['pbrMetallicRoughness']['baseColorTexture']['index']]);bt.pop('extensions',None);bt['source']=len(g['images'])-1;g['textures'].append(bt);g['materials'].append(dict(name='Face_Smooth',pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(g['textures'])-1),metallicFactor=0,roughnessFactor=.92)))
+    J=np.zeros((len(V),4),int);J[:,0]=hd;W=np.zeros((len(V),4));W[:,0]=1
+    g['meshes'][nd['mesh']]['primitives'].append(dict(attributes=dict(POSITION=acc(P,'<f4','VEC3',True),NORMAL=acc(N@R,'<f4','VEC3'),TEXCOORD_0=acc(U,'<f4','VEC2'),JOINTS_0=acc(J,'<u2','VEC4'),WEIGHTS_0=acc(W,'<f4','VEC4')),indices=acc(T.reshape(-1),'<u4','SCALAR'),material=len(g['materials'])-1))
+    while len(b)%4:b.append(0)
+    g['buffers'][0]={'byteLength':len(b)};js=json.dumps(g,separators=(',',':')).encode();js+=b' '*(-len(js)%4);open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(js)+len(b))+struct.pack('<II',len(js),0x4E4F534A)+js+struct.pack('<II',len(b),0x004E4942)+bytes(b));print(i,'smooth piece laid,',len(T),'triangles')
