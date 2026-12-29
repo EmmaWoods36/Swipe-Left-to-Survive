@@ -369,7 +369,7 @@ export function mountStage3D({stage, bgUrl, amyEl, enemyEl, enemyColor='#ff4060'
     }).catch(err => { console.warn('3D model failed, keeping 2D art for', id, err); f.awaitingModel = false; if(S && S.token === stageToken){ f.card.visible = f.rim.visible = true; } });
   }
   // The ghosting move (a red flag leaves Amy on read): Amber's 3D ghost floats where they stood
-  const GHOST_GLB = 'assets/3d/vfx/ghost.glb';
+  const GHOST_GLB = 'test/assets/3d/vfx/ghost.glb';
   loadGLB(GHOST_GLB).catch(() => {});   // ready before anyone ghosts (no 2D ghost first)
   function showGhost3d(f){
     loadGLB(GHOST_GLB).then(g => {
@@ -932,7 +932,7 @@ export function preloadFighters(ids, amyOutfit = null){
     jobs.push(loadGLB(entry.glb));
     if(id === 'amy' && entry.parts) for(const {part} of partsForOutfit(amyOutfit, {hairBaked: !!entry.hairBaked, clothesBaked: !!entry.clothesBaked})) jobs.push(loadGLB(part.glb));
   }
-  jobs.push(loadGLB('assets/3d/vfx/ghost.glb'));
+  jobs.push(loadGLB('test/assets/3d/vfx/ghost.glb'));
   return Promise.allSettled(jobs);
 }
 export function disposeStage3D(){

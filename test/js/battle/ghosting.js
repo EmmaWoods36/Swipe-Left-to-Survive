@@ -3,7 +3,7 @@
 // out of nowhere like nothing happened.
 // Story mode: only red flags (and bosses, except The Pattern) can ghost. Amy, green flags
 // and supports never do. Arcade (Versus): anyone can, Amy included.
-export const GHOST_ART = 'assets/vfx/misc/ghost.webp';
+export const GHOST_ART = 'test/assets/vfx/misc/ghost.webp';
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
