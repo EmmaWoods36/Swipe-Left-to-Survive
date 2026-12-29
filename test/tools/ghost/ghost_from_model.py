@@ -11,9 +11,10 @@ for m in g['meshes']:
         if g['materials'][p['material']]['name']!='Periwinkle lining': continue
         P,o,a=arr(p['attributes']['POSITION']);N,_,_=arr(p['attributes']['NORMAL']);P=P.copy()
         c=np.array([0,1.1,-.02]);inw=np.where(((c-P)*N).sum(1,keepdims=True)>0,N,-N)       # toward the hollow inside
-        k=np.clip((P[:,1:2]-.55)/.35,0,1);k=k*k*(3-2*k);P+=inw*k*.012
+        k=np.clip((P[:,1:2]-.55)/.35,0,1);k=k*k*(3-2*k);P+=inw*k*.02
         BIN[o:o+P.nbytes]=P.astype('<f4').tobytes();a['min'],a['max']=[[float(x) for x in f(0)] for f in(P.min,P.max)]
 for m in g['materials']:                                                            # the fight lights are strong: a slightly deeper white keeps her folds visible
+    if m['name']=='Moon white': m['doubleSided']=False      # slimming folds a few tiny triangles over at the crown; drawn from the outside only, they never show as dark dots
     if m['name']=='Moon white': m['pbrMetallicRoughness']['baseColorFactor']=[.60,.61,.72,1]
     if m['name']=='Periwinkle lining': m['pbrMetallicRoughness']['baseColorFactor']=[.36,.42,.66,1]
 j=json.dumps(g).encode();j+=b' '*(-len(j)%4);t=tempfile.mktemp(suffix='.glb')
