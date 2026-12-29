@@ -29,6 +29,8 @@ def hairmask(i,g,b,d,HX):
     I,J=A.nonzero();k=ok[I]&ok[J];_,l=cc(coo_matrix((np.ones(k.sum()),(I[k],J[k])),(nf,nf)),False);sz=np.bincount(l[ok],minlength=l.max()+1);top=ok&(tc[:,1]>HX[1]+.045);main=np.bincount(l[top],minlength=l.max()+1);keep=(main>30)|((sz>25)&(np.bincount(l[ok],weights=tc[ok][:,1],minlength=l.max()+1)/np.maximum(sz,1)>HX[1]-.10));hm=ok&keep[l]
     # crumbs left over on the other side of the cut go with the hair
     k=~hm[I]&~hm[J];_,l2=cc(coo_matrix((np.ones(k.sum()),(I[k],J[k])),(nf,nf)),False);s2=np.bincount(l2);near=np.asarray(A@hm.astype(float)).ravel()>0;tch=np.bincount(l2,near,minlength=len(s2));hm|=(~hm)&(s2[l2]<60)&(tch[l2]>0)&(y_>c['y0']-.01)&~((z_>.02)&(np.abs(x_)<.055))
+    # shaded skin on her neck and throat is not hair, whatever its colour
+    if i in('christy','jade'): hm&=~((np.hypot(x_/.056,(z_+.006)/.062)<1)&(y_<HX[1]-.045)&(z_>-.045))
     return hm,tc,w
 def build(i,src,out,show=None):
     c=CFG[i];g,b=L.load(src);b=bytearray(b);node=[n for n in g['nodes'] if 'mesh' in n and any(g['materials'][p['material']]['name'].endswith('_Skin') for p in g['meshes'][n['mesh']]['primitives'])][0];me=g['meshes'][node['mesh']];pr=[p for p in me['primitives'] if g['materials'][p['material']]['name'].endswith('_Skin')][0];A=pr['attributes'];rd=lambda k:L.acc(g,b,k)
@@ -45,6 +47,10 @@ def build(i,src,out,show=None):
     # smooth it over the strands
     E=np.concatenate([iv[TT][:,[0,1]],iv[TT][:,[1,2]],iv[TT][:,[2,0]]]);M=coo_matrix((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),(len(cn),)*2).tocsr();M.data[:]=1;dg=np.asarray(M.sum(1)).ravel();f=ac.copy()
     for _ in range(6): f=.5*f+.5*(M@f)/np.maximum(dg,1)
+    # where the hair is joined to her body it does not move, and it loosens over the next few points: nothing can tear open there
+    bw=cKDTree(np.unique(np.round(P[T[~hm]].reshape(-1,3)*2e4),axis=0));pin=np.zeros(len(cn));pin[iv]=(bw.query(np.round(X*2e4))[0]<1.5)&((i!='christy')|((np.hypot(X[:,0]-H0[0],X[:,2]-H0[2])<.085)&(X[:,1]<H0[1]+.02))|(X[:,1]<H0[1]-.055));rp=1-pin
+    for r_ in(.35,.7): nb_=np.asarray(M@(rp<r_-.01).astype(float)).ravel()>0;rp=np.where(nb_,np.minimum(rp,r_),rp)
+    if i in('christy','jade'): f*=rp
     free=np.clip(f,0,1)[iv];free[free<.03]=0
     m=np.nonzero(free>.45)[0];Y=X[m][:,[0,2]].copy();rng=np.random.default_rng(3);K=c['n'];cen=Y[[rng.integers(len(Y))]]
     while len(cen)<K: dd=((Y[:,None]-cen[None])**2).sum(-1).min(1);cen=np.concatenate([cen,Y[[dd.argmax()]]])
@@ -74,7 +80,9 @@ def build(i,src,out,show=None):
     # little loose bits ride whole with the strand beside them
     _,lb=cc(coo_matrix((np.ones(2*len(TT)),(np.r_[iv[TT][:,0],iv[TT][:,1]],np.r_[iv[TT][:,1],iv[TT][:,2]])),(iv.max()+1,)*2),False);lv=lb[iv];sz=np.bincount(lb[iv[TT][:,0]],minlength=lb.max()+1);big=sz[lv]>160;kd=cKDTree(X[big]);bi=np.nonzero(big)[0]
     for q in np.unique(lv[~big]):
-        s=np.nonzero(lv==q)[0];dd,k=kd.query(X[s]);k=bi[k[dd.argmin()]];J[s]=J[k];Wt[s]=Wt[k]
+        s=np.nonzero(lv==q)[0]
+        if i in('christy','jade') and pin[iv[s]].any(): continue
+        dd,k=kd.query(X[s]);k=bi[k[dd.argmin()]];J[s]=J[k];Wt[s]=Wt[k]
     # what the hair used to cover: the maker left holes in the back of her clothes there. A lining, just inside, in the colour of the cloth beside it
     body=~hm;arm=(d['W']*np.isin(d['J'],[k for k,x in enumerate(jn) if 'Arm' in x or 'Hand' in x])).sum(1);ys0,ys1=c['y0']-.03,H0[1]-(.075 if i=='mia' else .012);cx,cz=H0[0],H0[2]-.018;tb=T[body];q=P[tb];rng=np.random.default_rng(1);w_=rng.dirichlet([1,1,1],(len(tb),24));S_=np.einsum('tkc,tcd->tkd',w_,q).reshape(-1,3);aw=np.einsum('tkc,tc->tk',w_,arm[tb]).reshape(-1);sv=np.repeat(tb[:,0],24)
     m_=(aw<.6)&(S_[:,1]>ys0)&(S_[:,1]<ys1)&(np.abs(S_[:,0]-cx)<.125);S_,sv=S_[m_],sv[m_];na,ny=72,int((ys1-ys0)/.006);an=np.arctan2(S_[:,0]-cx,-(S_[:,2]-cz));rr=np.hypot(S_[:,0]-cx,S_[:,2]-cz);ok=np.abs(an)<1.75;S_,sv,an,rr=S_[ok],sv[ok],an[ok],rr[ok];ai=((an+1.75)/3.5*(na-1)).round().astype(int);yi=((S_[:,1]-ys0)/(ys1-ys0)*(ny-1)).round().astype(int);R2=np.zeros((ny,na));np.maximum.at(R2,(yi,ai),rr)

@@ -230,17 +230,22 @@ if __name__=='__main__':
     for k,n,q,v in r[:40]:cv2.putText(im,str(k),(q[0]-10,q[1]),0,.45,(0,0,0),3);cv2.putText(im,str(k),(q[0]-10,q[1]),0,.45,(255,255,255),1)
     cv2.imwrite(f'fc/cp_{i}.png',im[200:950,250:950])
 
-def veil(i,path,pic,polys,lift=2.2):
-    """a smooth thin piece of skin laid over a torn or stepped spot, carrying the finished picture; its rim sinks under the face so no edge shows"""
+def veil(i,path,pic,polys,lift=2.2,skip=None,under=None):
+    """a smooth thin piece of skin laid over a torn or stepped spot, carrying the finished picture; its rim fades out into the face so no edge shows"""
     shutil_=__import__('shutil');shutil_.copy(path,f'ch/zv{i}.raw.glb');A['zv'+i]=A[i];g,b,D,jn=load('zv'+i);b=bytearray(b);d=D[0];f=F('zv'+i);f.flat();R=rot(A[i][0]);cc=np.array(A[i][1:]);hd=[n for n,j in enumerate(jn) if j.lower().split(':')[-1].strip('_')=='head'][0]
-    z=np.where(f.id>=0,f.z,0).astype(np.float32);hit=(f.id>=0).astype(np.float32);S=G(z*hit,5)/np.maximum(G(hit,5),1e-3);Vs=[];Ns=[];Us=[];Ts=[];o=0
+    z=np.where(f.id>=0,f.z,0).astype(np.float32);hit=(f.id>=0).astype(np.float32)
+    if skip is not None:                                                       # hair lying over the face is left out: the skin carries on underneath it
+        hz_=hit*(1-np.where(np.arange(SZ)[None]<600,cv2.dilate(skip.astype(np.float32),np.ones((19,19))),skip));hit=hit*(1-skip);w_=G(np.dstack([pic]*1).astype(np.float32)*hit[...,None],10)/np.maximum(G(hit,10),1e-3)[...,None];w2=G(pic.astype(np.float32)*hit[...,None],40)/np.maximum(G(hit,40),1e-3)[...,None];k=np.clip(G(hit,10)/.15,0,1)[...,None];fillp=w_*k+w2*(1-k) if under is None else under;sk_=G(cv2.dilate(skip.astype(np.float32),np.ones((5,5))),1.5)[...,None];pic=pic*(1-sk_)+fillp*sk_
+        hit=hz_;z=z*hit                                                       # depth is read well clear of the hair, so the piece never climbs onto it
+    S=G(z*hit,5)/np.maximum(G(hit,5),1e-3);wide=G(z*hit,28)/np.maximum(G(hit,28),1e-3);kk=np.clip(G(hit,5)/.3,0,1);S=S*kk+wide*(1-kk);z=np.where(hit>0,z,S).astype(np.float32);Vs=[];Ns=[];Us=[];Ts=[];As=[];o=0;big=skip is not None;deep=np.ones((SZ,SZ),np.float32)
+    if big:deep=1-sm(6,26,cv2.distanceTransform((skip>.5).astype(np.uint8),2,5))   # only a little way in under the hair
     bx=(240,200,960,1000);tw=1440
     for p in polys:
-        p=np.array(p,float);x0,y0=p.min(0)-14;x1,y1=p.max(0)+14;gx,gy=np.meshgrid(np.arange(x0,x1+4,4.),np.arange(y0,y1+4,4.));m=pmask([tuple(q) for q in p],5);at=lambda I:cv2.remap(I.astype(np.float32),f32(gx),f32(gy),1)
-        top=cv2.dilate(z,np.ones((7,7)));sm_=G(np.minimum(np.maximum(S,top),S+7),4);zz=at(S)*(1-at(m))+at(sm_)*at(m)+lift*at(m)-9*(1-sm(.25,.75,at(m)));gX=cv2.Sobel(G(S,6),cv2.CV_32F,1,0)/8;gY=cv2.Sobel(G(S,6),cv2.CV_32F,0,1)/8;n=np.stack([-at(gX),at(gY),np.ones_like(gx)],-1);n/=np.linalg.norm(n,axis=-1,keepdims=True)
+        p=np.array(p,float);x0,y0=p.min(0)-14;x1,y1=p.max(0)+14;gx,gy=np.meshgrid(np.arange(x0,x1+4,4.),np.arange(y0,y1+4,4.));m=pmask([tuple(q) for q in p],11 if big else 5)*deep;at=lambda I:cv2.remap(I.astype(np.float32),f32(gx),f32(gy),1)
+        top=cv2.dilate(z,np.ones((7,7)));sm_=G(np.minimum(np.maximum(S,top),S+7),4);zz=at(S)*(1-at(m))+at(sm_)*at(m)+lift*(np.maximum(at(m),.55) if big else at(m))-(6*(1-sm(0,.12,at(m))) if big else 9*(1-sm(.25,.75,at(m))));gX=cv2.Sobel(G(S,6),cv2.CV_32F,1,0)/8;gY=cv2.Sobel(G(S,6),cv2.CV_32F,0,1)/8;n=np.stack([-at(gX),at(gY),np.ones_like(gx)],-1);n/=np.linalg.norm(n,axis=-1,keepdims=True)
         h,w=gx.shape;I=np.arange(h*w).reshape(h,w);a_,b_,c_,e_=I[:-1,:-1].ravel(),I[:-1,1:].ravel(),I[1:,:-1].ravel(),I[1:,1:].ravel();t=np.concatenate([np.c_[a_,c_,b_],np.c_[b_,c_,e_]]);t=t[(at(m).ravel()[t]>.05).any(1)]
-        Vs.append(np.stack([gx,gy,zz],-1).reshape(-1,3));Ns.append(n.reshape(-1,3));Us.append(np.stack([(gx-bx[0])/(bx[2]-bx[0]),(gy-bx[1])/(bx[3]-bx[1])],-1).reshape(-1,2));Ts.append(t+o);o+=h*w
-    V=np.concatenate(Vs);N=np.concatenate(Ns);U=np.concatenate(Us);T=np.concatenate(Ts);u=np.unique(T);mp=np.full(len(V),-1);mp[u]=np.arange(len(u));T=mp[T];V,N,U=V[u],N[u],U[u];nd=d['node'];P=(np.c_[(V[:,0]-SZ/2)/PX,(SZ/2-V[:,1])/PX,V[:,2]/PX]@R+cc-np.array(nd.get('translation',[0,0,0])))/np.array(nd.get('scale',[1,1,1]))
+        Vs.append(np.stack([gx,gy,zz],-1).reshape(-1,3));Ns.append(n.reshape(-1,3));Us.append(np.stack([(gx-bx[0])/(bx[2]-bx[0]),(gy-bx[1])/(bx[3]-bx[1])],-1).reshape(-1,2));Ts.append(t+o);As.append(sm(.1,.85,at(m)).ravel());o+=h*w
+    V=np.concatenate(Vs);N=np.concatenate(Ns);U=np.concatenate(Us);T=np.concatenate(Ts);u=np.unique(T);mp=np.full(len(V),-1);mp[u]=np.arange(len(u));T=mp[T];V,N,U=V[u],N[u],U[u];AL=np.concatenate(As)[u];nd=d['node'];P=(np.c_[(V[:,0]-SZ/2)/PX,(SZ/2-V[:,1])/PX,V[:,2]/PX]@R+cc-np.array(nd.get('translation',[0,0,0])))/np.array(nd.get('scale',[1,1,1]))
     def bv(q):
         while len(b)%4:b.append(0)
         g['bufferViews'].append(dict(buffer=0,byteOffset=len(b),byteLength=len(q)));b.extend(q);return len(g['bufferViews'])-1
@@ -248,9 +253,12 @@ def veil(i,path,pic,polys,lift=2.2):
         q=np.ascontiguousarray(q,ct);e=dict(bufferView=bv(q.tobytes()),componentType={'<f4':5126,'<u2':5123,'<u4':5125}[ct],count=len(q),type=ty)
         if mm:e['min'],e['max']=q.min(0).tolist(),q.max(0).tolist()
         g['accessors'].append(e);return len(g['accessors'])-1
+    if big:                                                                    # the old broken skin draws back a little under it, so no bit of it pokes through when the face moves
+        mm=np.max([pmask([tuple(q) for q in p],11) for p in polys],0)*(1-cv2.dilate(skip.astype(np.float32),np.ones((9,9))));x_,y_=[np.clip(f.V[:,k].round().astype(int),0,SZ-1) for k in(0,1)];dz=f.V[:,2]-S[y_,x_];k_=sm(.80,.99,mm[y_,x_])*(np.abs(dz)<40);dn=-(13+np.maximum(dz,0)*.6)*k_;Pn=f.P+np.outer(dn/PX,np.array([0,0,1.])@R)
+        d['p']['attributes']=dict(d['p']['attributes'],POSITION=acc((Pn-np.array(nd.get('translation',[0,0,0])))/np.array(nd.get('scale',[1,1,1])),'<f4','VEC3',True))
     im=cv2.resize(pic[bx[1]:bx[3],bx[0]:bx[2]].clip(0,255).astype(np.uint8),(tw,tw*(bx[3]-bx[1])//(bx[2]-bx[0])),interpolation=cv2.INTER_CUBIC);g['images'].append(dict(bufferView=bv(cv2.imencode('.jpg',im,[1,94])[1].tobytes()),mimeType='image/jpeg'))
-    bt=dict(g['textures'][d['m']['pbrMetallicRoughness']['baseColorTexture']['index']]);bt.pop('extensions',None);bt['source']=len(g['images'])-1;g['textures'].append(bt);g['materials'].append(dict(name='Face_Smooth',pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(g['textures'])-1),metallicFactor=0,roughnessFactor=.92)))
+    bt=dict(g['textures'][d['m']['pbrMetallicRoughness']['baseColorTexture']['index']]);bt.pop('extensions',None);bt['source']=len(g['images'])-1;g['textures'].append(bt);g['materials'].append(dict(name='Face_Smooth',pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(g['textures'])-1),metallicFactor=0,roughnessFactor=.92),**(dict(alphaMode='BLEND') if big else {})))
     J=np.zeros((len(V),4),int);J[:,0]=hd;W=np.zeros((len(V),4));W[:,0]=1
-    g['meshes'][nd['mesh']]['primitives'].append(dict(attributes=dict(POSITION=acc(P,'<f4','VEC3',True),NORMAL=acc(N@R,'<f4','VEC3'),TEXCOORD_0=acc(U,'<f4','VEC2'),JOINTS_0=acc(J,'<u2','VEC4'),WEIGHTS_0=acc(W,'<f4','VEC4')),indices=acc(T.reshape(-1),'<u4','SCALAR'),material=len(g['materials'])-1))
+    g['meshes'][nd['mesh']]['primitives'].append(dict(attributes=dict(POSITION=acc(P,'<f4','VEC3',True),NORMAL=acc(N@R,'<f4','VEC3'),TEXCOORD_0=acc(U,'<f4','VEC2'),JOINTS_0=acc(J,'<u2','VEC4'),WEIGHTS_0=acc(W,'<f4','VEC4'),**(dict(COLOR_0=acc(np.c_[np.ones((len(V),3)),AL],'<f4','VEC4')) if big else {})),indices=acc(T.reshape(-1),'<u4','SCALAR'),material=len(g['materials'])-1))
     while len(b)%4:b.append(0)
     g['buffers'][0]={'byteLength':len(b)};js=json.dumps(g,separators=(',',':')).encode();js+=b' '*(-len(js)%4);open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(js)+len(b))+struct.pack('<II',len(js),0x4E4F534A)+js+struct.pack('<II',len(b),0x004E4942)+bytes(b));print(i,'smooth piece laid,',len(T),'triangles')

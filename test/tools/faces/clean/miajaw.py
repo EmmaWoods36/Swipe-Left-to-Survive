@@ -15,10 +15,10 @@ def main(src='ch/mia.clean.glb',out='ch/mia.jaw.glb'):
     ia,_,ra=raster(ca,ta);ib,_,rb=raster(cb,sh);rad=np.where(ib>=0,rb,np.where(ia>=0,ra,0)).astype(np.float32);hit=((ib>=0)|(ia>=0)).astype(np.float32)
     rad=G(rad*hit,9)/np.maximum(G(hit,9),1e-3)
     # the new shape: an egg whose tip is the chin. height: middle depth, front depth, half width, back depth
-    K=np.array([[690,255,581,290,200],[740,255,584,264,200],[780,255,585,236,170],[815,262,587,200,140],[845,292,589,163,110],[870,330,586,127,85],[892,374,577,92,68],[908,412,562,62,48],[919,444,542,36,30],[925,468,522,17,14],[927.5,492,493,0,0]],float)
+    K=np.array([[690,255,581,296,200],[740,255,584,288,200],[780,255,587,264,170],[815,264,590,222,136],[845,298,592,170,104],[870,340,591,125,80],[892,386,584,82,62],[908,424,571,52,44],[919,455,553,28,27],[926,478,534,13,12],[929,500,505,0,0]],float)
     from scipy.interpolate import PchipInterpolator as PI
-    tt=np.r_[np.linspace(700,870,35),870+57.5*np.sin(np.linspace(0,np.pi/2,20))[1:]];zc,fr,wd,bk=[PI(K[:,0],K[:,k])(tt) for k in(1,2,3,4)]
-    na=73;th=np.linspace(-np.pi,np.pi,na);Y=np.repeat(tt[:,None],na,1);TH=np.repeat(th[None],len(tt),0);s,co=np.sin(TH),np.cos(TH);p=2.25;rr=lambda a:np.sign(a)*np.abs(a)**(2/p)
+    tt=np.r_[np.linspace(700,870,35),870+59*np.sin(np.linspace(0,np.pi/2,20))[1:]];zc,fr,wd,bk=[PI(K[:,0],K[:,k])(tt) for k in(1,2,3,4)]
+    na=73;th=np.linspace(-np.pi,np.pi,na);Y=np.repeat(tt[:,None],na,1);TH=np.repeat(th[None],len(tt),0);s,co=np.sin(TH),np.cos(TH);p=2.05;rr=lambda a:np.sign(a)*np.abs(a)**(2/p)
     ex=wd[:,None]*rr(s);ez=zc[:,None]+np.where(co>0,(fr-zc)[:,None],bk[:,None])*rr(co)
     # superellipse angle -> where the old surface is looked up
     ang=np.arctan2(ex,ez-ZA);ro=cv2.remap(rad,f32(ang*AN+600),f32(Y),1,borderMode=cv2.BORDER_REPLICATE);ox,oz=ro*np.sin(ang),ZA+ro*np.cos(ang)
@@ -53,7 +53,7 @@ def main(src='ch/mia.clean.glb',out='ch/mia.jaw.glb'):
     yy=np.linspace(y0,y1,H)[:,None];xx=np.linspace(x0,x1,W)[None];full=im[...,:3].astype(np.float32)
     im[...,3]=(im[...,3]*(1-sm(752,772,yy))).astype(np.uint8);g['images'][si]=dict(bufferView=bv(cv2.imencode('.png',im)[1].tobytes()),mimeType='image/png')
     # below the mouth: one even tone, a soft light on the chin, a little shade under the lip and toward the edge
-    lo=sm(838,858,yy)*np.ones_like(xx);tone=np.median(full[int((760-y0)/(y1-y0)*H):int((770-y0)/(y1-y0)*H),int(.36*W):int(.40*W)].reshape(-1,3),0);sk_=np.ones_like(full)*tone;ed=(sm(120,250,np.abs(xx-MX))*np.ones_like(yy))[...,None];sk_=sk_*(1-ed*np.array([.24,.20,.09]));gl=np.exp(-((xx-MX)/36)**2-((yy-882)/16)**2)[...,None]*.30;sk_=sk_*(1-gl)+np.array([158,204,255])*gl
+    lo=sm(838,858,yy)*np.ones_like(xx);tone=np.median(full[int((760-y0)/(y1-y0)*H):int((770-y0)/(y1-y0)*H),int(.36*W):int(.40*W)].reshape(-1,3),0);sk_=np.ones_like(full)*tone;wy=np.maximum(PI(K[:,0],K[:,3])(np.clip(yy,690,929)),14);ed=(sm(.60,1.02,np.abs(xx-MX)/wy)*sm(770,850,yy))[...,None];sk_=sk_*(1-ed*np.array([.40,.34,.17]));gl=np.exp(-((xx-MX)/22)**2-((yy-886)/15)**2)[...,None]*.42;sk_=sk_*(1-gl)+np.array([158,204,255])*gl
     side=(sm(150,190,np.abs(xx-MX))*sm(745,775,yy));kk=np.maximum(lo,side)[...,None];full=full*(1-kk)+sk_*kk;g['images'].append(dict(bufferView=bv(cv2.imencode('.jpg',full.clip(0,255).astype(np.uint8),[1,94])[1].tobytes()),mimeType='image/jpeg'))
     bt=dict(g['textures'][d1['m']['pbrMetallicRoughness']['baseColorTexture']['index']],source=len(g['images'])-1);g['textures'].append(bt);g['materials'].append(dict(name='Mia_Jaw',pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(g['textures'])-1),metallicFactor=0,roughnessFactor=.7)))
     uv=np.stack([(Q[...,0]-x0)/(x1-x0),(np.minimum(Y,y1-3)-y0)/(y1-y0)],-1).reshape(-1,2).clip(.002,.998)
