@@ -38,6 +38,27 @@ def old_young(w):
     w.spot([(320,370),(395,370),(395,440),(540,440),(540,500),(320,490)],thr=8);w.spot([(765,380),(850,380),(850,500),(660,500),(660,455),(760,440)],thr=8)
     w.ey((510,424),(384,416),14,10,452,415,17,(58,58,54),crease=12);w.ey((650,416),(782,404),17,11,712,408,18,(58,58,54),crease=12);w.lines(FACE,[B(380,560,800,900),B(330,310,560,400),B(620,310,860,390)])
 @who
+def glam(w,a,b,up,dn):
+    """eye makeup over a drawn eye: a, b inner and outer corner; up, dn how far the lids open"""
+    a,b=np.array(a,float),np.array(b,float);L=np.linalg.norm(b-a);s=np.sign(b[0]-a[0]);n=np.array([0,-1.]);P=lambda t,h:a+(b-a)*t+np.array([0,h])
+    lid=curve([tuple(a),tuple(P(.22,-up*.70)),tuple(P(.48,-up)),tuple(P(.78,-up*.72)),tuple(b)]);low=curve([tuple(a),tuple(P(.28,dn*.8)),tuple(P(.58,dn)),tuple(P(.84,dn*.62)),tuple(b)]);N=len(lid);at=lambda c,t:c[int(np.clip(t,0,1)*(len(c)-1))]
+    op=mask(np.r_[lid,low[::-1]],1.);tip=b+np.array([s*L*.20,-L*.17])
+    # shadow: copper up to the crease, smoky black-brown close to the lashes and out along the wing
+    sh=np.zeros((SZ,SZ),np.float32)
+    top=np.array([at(lid,t)+[s*L*.07*max(t-.4,0),-(10+34*np.sin(np.pi*np.minimum(t*.80+.10,1)))] for t in np.linspace(0.02,1,16)]);cop=G(mask(np.r_[lid,np.array([tip+[0,-4]]),top[::-1]],2),7);w.im=over(w.im,np.clip(cop*1.2,0,1)*.80*(1-op),(24,40,122))
+    mid=np.array([at(lid,t)+[s*L*.05*max(t-.4,0),-(7+17*np.sin(np.pi*np.minimum(t*.62+.14,1)))] for t in np.linspace(.04,1,16)]);sm_=G(mask(np.r_[lid,np.array([tip]),mid[::-1]],2),4.5);w.im=over(w.im,np.clip(sm_*1.2,0,1)*.80*(1-op),(16,17,40))
+    lo_=np.array([at(low,t)+[0,5+6*t] for t in np.linspace(.35,1,12)]);w.im=over(w.im,G(mask(ribbon(lo_,[4,8,12,13,12]),2),4)*.55*(1-op),(18,24,62))
+    ink=(6,7,14);d=np.zeros((SZ,SZ),np.float32)
+    # heavy lash band, then the lashes themselves, fanning out
+    band=np.array([at(lid,t)+[0,-3-5*np.sin(np.pi*np.minimum(t*.7+.1,1))] for t in np.linspace(0,1,22)]);d=np.maximum(d,mask(ribbon(band,list(np.interp(np.linspace(0,1,22),[0,.15,.5,.85,1],[5,12,19,21,15]))),.9))
+    d=np.maximum(d,mask(ribbon(curve([tuple(at(lid,.80)+[0,-6]),tuple(b+[s*L*.03,-9]),tuple(tip)]),[17,13,1]),.9))
+    for t,l in zip(np.linspace(.20,.97,11),[13,16,19,22,25,28,31,33,34,33,30]):
+        r=at(lid,t)+[0,-9];an=np.deg2rad(-14+66*t);e=r+l*np.array([s*np.sin(an),-np.cos(an)]);m=(r+e)/2+np.array([s*l*.12,l*.05]);d=np.maximum(d,mask(ribbon(curve([tuple(r),tuple(m),tuple(e)]),[8,5,.8]),.8))
+    d=np.maximum(d,mask(ribbon(low[len(low)//5:],[1.5,3,5,6,5]),1.)*.92)
+    for t,l in zip(np.linspace(.50,.92,5),[5,6,7,8,8]):
+        r=at(low,t)+[0,1];an=np.deg2rad(-5+50*t);e=r+l*np.array([s*np.sin(an),np.cos(an)]);d=np.maximum(d,mask(ribbon(np.array([r,(r+e)/2,e]),[3.4,2.2,.7]),.9)*.7)
+    w.im=over(w.im,d,ink);w.M=np.maximum(w.M,np.clip(np.maximum(d,np.maximum(cop,sm_))*1.3,0,1))
+
 def christy(w):
     """Dec 29: warm, rested skin with a blush, a clean nose, clear brows and a small smile, as in her art"""
     press(w,[(372,572),(520,572),(520,640),(440,665),(372,645)],loose=[(370,550),(520,560),(520,660),(370,660)]);press(w,[(668,572),(812,565),(812,625),(740,650),(672,640)]);press(w,[(752,470),(812,494),(836,530),(842,590),(836,640),(770,640),(745,560)],s=16,loose=[(790,500),(826,515),(840,555),(840,610),(795,615)])
@@ -85,7 +106,9 @@ def jade(w):
     w.im=over(w.im,mask(ribbon(curve([(512,474),(484,456),(458,444),(430,436)]),[12,22,24,18]),1.8)*.95,(27,29,42))
     ln=[(484,820),(530,808),(570,802),(598,807),(640,803),(690,807),(720,814)];up=curve([(720,812),(664,790),(622,776),(598,786),(572,776),(536,790),(484,818)]);col=np.median(w.im[792:802,630:650].reshape(-1,3),0);w.im=over(w.im,mask(np.r_[curve(ln),up],2)*.9,tuple(col));w.im=over(w.im,mask(ribbon(curve(ln),[3,5,6,6,6,5,3]),1.2)*.85,(28,30,74))
     w.M=np.maximum(w.M,pmask([(474,770),(730,770),(730,826),(474,832)],4))
-    w.ey((668,572),(862,520),50,38,764,540,52,(24,54,116),big=(1.,1.,.262),female=True,crease=17);w.ey((508,588),(322,548),50,38,412,560,52,(24,54,116),big=(1.,1.,.262),female=True,crease=17)
+    # her eyes with her makeup on: smoky copper lids, heavy black lashes, a wing, lined below
+    for a,b,ix,iy in(((668,572),(862,520),764,542),((508,588),(322,548),412,562)):
+        w.ey(a,b,46,37,ix,iy,52,(20,40,104),big=(1.,1.,.262),female=True,crease=17);glam(w,a,b,46,37)
     w.under=w.im.copy();h=G(H,1)[...,None];w.im=w.im*(1-h)+keep*h;w.M=w.M*(1-H)+M0*H
     w.lines([(480,240),(780,240),(880,420),(880,640),(780,830),(600,920),(420,830),(330,680),(480,460)],[B(296,430,530,660),B(630,350,920,630),B(470,770,730,890),B(500,660,680,770)])
 @who
