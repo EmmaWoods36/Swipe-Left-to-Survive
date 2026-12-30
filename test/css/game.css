@@ -1364,7 +1364,7 @@ body.reduced-motion #dialogueLayer.boss-jolt::after,body.reduced-motion .vn-boss
 
 /* Opening splash: "Tap to start", shown only when the browser is holding the music back until the first touch (js/main.js) */
 #emma-woods-splash{cursor:pointer}
-.splash-tap{position:absolute;left:50%;transform:translateX(-50%);bottom:max(8%,calc(env(safe-area-inset-bottom) + 26px));white-space:nowrap;padding:11px 26px;border-radius:999px;background:rgba(26,10,30,.72);border:1px solid rgba(255,255,255,.4);box-shadow:0 6px 26px rgba(0,0,0,.45),0 0 22px rgba(255,95,196,.35);color:#fff;font-weight:900;letter-spacing:.22em;text-transform:uppercase;font-size:clamp(13px,1.9vw,20px);pointer-events:none;animation:splashTap 1.7s ease-in-out infinite}
+.splash-tap{position:absolute;left:50%;transform:translateX(-50%);bottom:max(8%,calc(env(safe-area-inset-bottom) + 54px));white-space:nowrap;padding:11px 26px;border-radius:999px;background:rgba(26,10,30,.72);border:1px solid rgba(255,255,255,.4);box-shadow:0 6px 26px rgba(0,0,0,.45),0 0 22px rgba(255,95,196,.35);color:#fff;font-weight:900;letter-spacing:.22em;text-transform:uppercase;font-size:clamp(13px,1.9vw,20px);pointer-events:none;animation:splashTap 1.7s ease-in-out infinite}
 @keyframes splashTap{0%,100%{opacity:.6}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.splash-tap{animation:none;opacity:1}}
 
@@ -1389,3 +1389,6 @@ body.reduced-motion #dialogueLayer.boss-jolt::after,body.reduced-motion .vn-boss
 .store-layout{display:flex!important;flex-direction:column}
 .store-layout .wardrobe-catalog{flex:1 1 0;height:auto}
 .wardrobe-actions{position:relative;z-index:1}
+/* AI disclosure */
+.splash-ai{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 8px);width:min(92vw,680px);margin:0;padding:5px 12px;border-radius:10px;background:rgba(26,10,34,.72);color:#fff;font-size:12px;line-height:1.35;text-align:center;box-sizing:border-box}
+.ai-note{margin:14px 0 0;font-size:12.5px;line-height:1.4;opacity:.85}

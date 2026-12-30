@@ -1,6 +1,6 @@
 import {state,setLanguage,hasSaveData,loadGame,saveGame,autosave,startPassiveClock,getClockPeriod,isDayZeroSleepLocked} from './state.js';
 import {updateStaticText,tx} from './localization.js';
-import {showTitle,showMap,configureScreens,renderHud,clearStage,screenLayer,showApartmentMenu,showMallMenu,redrawCityScreen} from './screens.js';
+import {AI_NOTE,showTitle,showMap,configureScreens,renderHud,clearStage,screenLayer,showApartmentMenu,showMallMenu,redrawCityScreen} from './screens.js';
 import {startOpening} from './scenes/opening.js';
 import {startNextBattle,configureBattleRoutes,startGreenFlagBattle,startBattle,refreshBattleLanguage} from './battle/battleEngine.js';
 import {showCloset,showBoutique,showFittingRoom,configureCloset} from './closet/closetEngine.js';
@@ -42,6 +42,10 @@ function showSplash(onComplete){
   const splash = document.createElement('div');
   splash.id = 'emma-woods-splash';
   splash.innerHTML = '<img src="assets/splash/emma_woods_studio_splash.jpeg" alt="Emma Woods Studio" />';
+  const aiNote = document.createElement('p');
+  aiNote.className = 'splash-ai';
+  aiNote.textContent = AI_NOTE();
+  splash.append(aiNote);
   document.body.prepend(splash);
   AudioManager.playSceneMusic('title');
   let dismissed = false;

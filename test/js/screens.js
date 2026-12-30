@@ -130,6 +130,7 @@ export function showTitle({startGame, showMap, showCloset, showPhoto, continueGa
       <p class="subtitle">${tx('A turn-based dating survival RPG.','ターン制恋愛サバイバルRPG。')}</p>
       <p>${tx('Amy thought she was looking for love. LoveLoop thought she was looking for a boss rush.','エイミーは恋愛くらい普通にできると思っていた。LoveLoopはボスラッシュだと思っていた。')}</p>
       <div id="titleButtons" class="menu-grid"></div>
+      <p class="ai-note">${AI_NOTE()}</p>
     </section></div>`;
   const g = document.getElementById('titleButtons');
   // Show Continue button if save data exists
@@ -153,6 +154,9 @@ export function showTitle({startGame, showMap, showCloset, showPhoto, continueGa
   renderHud();
 }
 
+// AI disclosure: opening splash, title screen and credits.
+export const AI_NOTE = () => tx('AI was used to create this game, including its artwork. Original concept and creative direction by Emma Woods.', 'このゲームの制作（イラストを含む）にはAIを使用しています。原案・クリエイティブディレクション：Emma Woods');
+
 // Who made the music. CC BY songs must be credited: keep the artist, source and licence links.
 const BY3 = ['CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'];
 const CC0 = ['CC0', 'https://creativecommons.org/publicdomain/zero/1.0/'];
@@ -175,6 +179,7 @@ function showMusicCredits(){
   screenLayer().innerHTML = `
     <div class="center-screen"><section class="panel" style="max-height:86vh;overflow-y:auto">
       <h2>${tx('Music Credits','音楽クレジット')}</h2>
+      <p class="ai-note">${AI_NOTE()}</p>
       <ul style="list-style:none;margin:0 0 16px;padding:0;text-align:left">${MUSIC_CREDITS.map(([title, artist, [name, url], page]) =>
         `<li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.16)"><b>${link('https://opengameart.org/content/' + page, title)}</b><br><small>${artist} · ${link(url, name)}</small></li>`).join('')}</ul>
       <div id="creditsBack" class="menu-grid"></div>
