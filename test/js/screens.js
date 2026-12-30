@@ -143,6 +143,7 @@ export function showTitle({startGame, showMap, showCloset, showPhoto, continueGa
   g.append(button(t('map'), showMap));
   g.append(button(t('closet'), showCloset));
   g.append(button(t('dateFit'), showPhoto));
+  g.append(button(tx('Music Credits ♪','音楽クレジット ♪'), showMusicCredits));
   // Versus: unlocked after finishing the story once
   import('./profile.js').then(({hasClearedGame}) => {
     const open = hasClearedGame();
@@ -150,6 +151,35 @@ export function showTitle({startGame, showMap, showCloset, showPhoto, continueGa
     if(document.getElementById('titleButtons') === g) g.append(vb);
   });
   renderHud();
+}
+
+// Who made the music. CC BY songs must be credited: keep the artist, source and licence links.
+const BY3 = ['CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/'];
+const CC0 = ['CC0', 'https://creativecommons.org/publicdomain/zero/1.0/'];
+const MUSIC_CREDITS = [
+  ['The Time Has Come', 'Joshua Stephen Kartes (JSKNYC)', BY3, 'the-time-has-come'],
+  ['Dark Ambience Loop', 'Iwan Gabovitch, qubodup.net', BY3, 'dark-ambience-loop'],
+  ['Melancholy Piano BGM', 'syncopika', BY3, 'melancholy-piano-bgm'],
+  ['DownTempo Avenue', 'David McKee (ViRiX Dreamcore), virixcore.net', BY3, 'upbeat-visual-novel-music'],
+  ['Just Saying Tho', 'hernandack', CC0, 'short-loops-background-music-pack'],
+  ['Swinging Sweet', 'hernandack', CC0, 'short-loops-background-music-pack'],
+  ['Chill Lofi', 'omfgdude, loop by qubodup', CC0, 'chill-lofi-inspired-loop-edit'],
+  ['Lofi Hip Hop', 'omfgdude', CC0, 'lofi-hip-hop-loop'],
+  ['Emotional Piano', 'extenz', CC0, 'emotional-piano-loop'],
+  ['Sad Orchestral Theme', 'Gichco (obscure music)', CC0, 'sad-orchestral-theme'],
+  ['Upbeat Loop', 'BenjaTheMaker', CC0, 'upbeat-short-music-loop-vorbis-oog'],
+  ['Up in the Sky', "Memoraphile @ You're Perfect Studio", CC0, 'up-in-the-sky'],
+];
+function showMusicCredits(){
+  const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener" style="color:inherit">${text}</a>`;
+  screenLayer().innerHTML = `
+    <div class="center-screen"><section class="panel" style="max-height:86vh;overflow-y:auto">
+      <h2>${tx('Music Credits','音楽クレジット')}</h2>
+      <ul style="list-style:none;margin:0 0 16px;padding:0;text-align:left">${MUSIC_CREDITS.map(([title, artist, [name, url], page]) =>
+        `<li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.16)"><b>${link('https://opengameart.org/content/' + page, title)}</b><br><small>${artist} · ${link(url, name)}</small></li>`).join('')}</ul>
+      <div id="creditsBack" class="menu-grid"></div>
+    </section></div>`;
+  document.getElementById('creditsBack').append(button(tx('Back','戻る'), () => showTitle(titleRoutes), 'primary'));
 }
 
 // A secret route's own story beat (unlocked replay, after The Pattern): its own button, never the hangout
