@@ -40,6 +40,7 @@ const AudioManager = {
     levelup: 'assets/audio/sfx/levelup.wav',
     match: 'assets/audio/sfx/match.wav',
     swipe: 'assets/audio/sfx/swipe.wav',
+    special: 'assets/audio/sfx/special.wav',   // a red flag ghosts Amy (this one used to be missing, so it was silent)
   },
 
   // Scene to track mapping
